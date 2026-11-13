@@ -24,9 +24,11 @@ const ui = {
   stop: el<HTMLButtonElement>('stop'),
   consoleCount: el<HTMLSpanElement>('console-count'),
   consoleList: el<HTMLUListElement>('console'),
+  consoleEmpty: el<HTMLDivElement>('console-empty'),
   clearConsole: el<HTMLButtonElement>('clear-console'),
   networkCount: el<HTMLSpanElement>('network-count'),
   networkList: el<HTMLUListElement>('network'),
+  networkEmpty: el<HTMLDivElement>('network-empty'),
   collapseAll: el<HTMLButtonElement>('collapse-all'),
   clearNetwork: el<HTMLButtonElement>('clear-network'),
 }
@@ -218,12 +220,16 @@ function render(data: CaptureData): void {
   ui.copyUrl.disabled = !pageUrl
 
   ui.consoleCount.textContent = String(data.console.length)
+  ui.consoleList.hidden = data.console.length === 0
+  ui.consoleEmpty.hidden = data.console.length > 0
   ui.consoleList.replaceChildren(
     ...data.console.map((entry) => item(entry.at, entry.message, entry.level)),
   )
   ui.consoleList.scrollTop = ui.consoleList.scrollHeight
 
   ui.networkCount.textContent = String(data.network.length)
+  ui.networkList.hidden = data.network.length === 0
+  ui.networkEmpty.hidden = data.network.length > 0
   const openGroups = openKeys('details.group-details')
   const openRequests = openKeys('details.request')
   ui.networkList.replaceChildren(

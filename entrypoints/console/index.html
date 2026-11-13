@@ -72,22 +72,152 @@
       </div>
     </header>
     <main>
-      <section>
+      <section class="pane">
         <div class="pane-head">
-          <h2>Console (<span id="console-count">0</span>)</h2>
-          <button id="clear-console" type="button">Clear</button>
-        </div>
-        <ul id="console"></ul>
-      </section>
-      <section>
-        <div class="pane-head">
-          <h2>API requests (<span id="network-count">0</span>)</h2>
-          <div class="actions">
-            <button id="collapse-all" type="button">Collapse All</button>
-            <button id="clear-network" type="button">Clear</button>
+          <div class="pane-title">
+            <span class="pane-icon" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m4 17 6-6-6-6" />
+                <path d="M12 19h8" />
+              </svg>
+            </span>
+            <div class="pane-heading">
+              <h2>Console (<span id="console-count">0</span>)</h2>
+              <p class="pane-sub">Browser console logs (log, info, warn, error)</p>
+            </div>
+          </div>
+          <div class="pane-actions">
+            <button id="clear-console" class="tool-btn" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h18" />
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+              </svg>
+              Clear
+            </button>
           </div>
         </div>
-        <ul id="network"></ul>
+        <div class="pane-body">
+          <ul id="console" hidden></ul>
+          <div id="console-empty" class="empty">
+            <svg class="empty-svg" viewBox="0 0 210 150" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="console-window" x1="42" y1="46" x2="168" y2="130" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#c4b5fd" />
+                  <stop offset="1" stop-color="#7c3aed" />
+                </linearGradient>
+              </defs>
+              <rect x="42" y="46" width="126" height="84" rx="10" fill="rgba(124, 92, 255, 0.08)" stroke="url(#console-window)" stroke-width="2.5" />
+              <g stroke="url(#console-window)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M68 82l10 9-10 9" />
+                <path d="M86 100h16" />
+              </g>
+              <g stroke="#a78bfa" stroke-width="2.5" stroke-linecap="round">
+                <path d="M180 30l7-9" />
+                <path d="M188 44l11-4" />
+                <path d="M170 22l1 10" />
+              </g>
+              <g>
+                <circle cx="56" cy="58" r="2.5" fill="#4ade80" />
+                <circle cx="65" cy="58" r="2.5" fill="#fbbf24" />
+                <circle cx="74" cy="58" r="2.5" fill="#a78bfa" />
+              </g>
+            </svg>
+            <h3>No console logs yet</h3>
+            <p>Press Start to begin capturing console logs.</p>
+          </div>
+        </div>
+      </section>
+      <section class="pane">
+        <div class="pane-head">
+          <div class="pane-title">
+            <span class="pane-icon" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" />
+                <path d="m22 12.18-9.17 4.16a2 2 0 0 1-1.66 0L2 12.18" />
+                <path d="m22 17.18-9.17 4.16a2 2 0 0 1-1.66 0L2 17.18" />
+              </svg>
+            </span>
+            <div class="pane-heading">
+              <h2>API Requests (<span id="network-count">0</span>)</h2>
+              <p class="pane-sub">Captured network requests (XHR / Fetch)</p>
+            </div>
+          </div>
+          <div class="pane-actions">
+            <button id="collapse-all" class="tool-btn" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+              Collapse All
+            </button>
+            <button id="clear-network" class="tool-btn" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h18" />
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+              </svg>
+              Clear
+            </button>
+          </div>
+        </div>
+        <div class="pane-body">
+          <ul id="network" hidden></ul>
+          <div id="network-empty" class="empty">
+            <svg class="empty-svg" viewBox="0 0 210 150" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="network-window" x1="42" y1="46" x2="168" y2="130" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#c4b5fd" />
+                  <stop offset="1" stop-color="#7c3aed" />
+                </linearGradient>
+              </defs>
+              <rect x="42" y="46" width="126" height="84" rx="10" fill="rgba(124, 92, 255, 0.08)" stroke="url(#network-window)" stroke-width="2.5" />
+              <g stroke="url(#network-window)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M94 84h30" />
+                <path d="m117 77 7 7-7 7" />
+                <path d="M126 100H96" />
+                <path d="m103 93-7 7 7 7" />
+              </g>
+              <g stroke="#a78bfa" stroke-width="2.5" stroke-linecap="round">
+                <path d="M180 30l7-9" />
+                <path d="M188 44l11-4" />
+                <path d="M170 22l1 10" />
+              </g>
+              <g>
+                <circle cx="56" cy="58" r="2.5" fill="#4ade80" />
+                <circle cx="65" cy="58" r="2.5" fill="#fbbf24" />
+                <circle cx="74" cy="58" r="2.5" fill="#a78bfa" />
+              </g>
+            </svg>
+            <h3>No API requests yet</h3>
+            <p>No network requests captured.<br />Press Start to begin capturing API requests (XHR / Fetch).</p>
+            <div class="empty-chips">
+              <div class="chip">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m16 18 6-6-6-6" />
+                  <path d="m8 6-6 6 6 6" />
+                </svg>
+                XHR / Fetch
+              </div>
+              <div class="chip">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" />
+                  <path d="m22 12.18-9.17 4.16a2 2 0 0 1-1.66 0L2 12.18" />
+                  <path d="m22 17.18-9.17 4.16a2 2 0 0 1-1.66 0L2 17.18" />
+                </svg>
+                Request &amp; Response
+              </div>
+              <div class="chip">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+                  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+                  <path d="M8 13h8" />
+                  <path d="M8 17h8" />
+                </svg>
+                Headers &amp; Body
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
     <script type="module" src="./main.ts"></script>
