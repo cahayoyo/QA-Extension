@@ -5,7 +5,7 @@ export default defineConfig({
     name: 'QA Linkreator',
     description: 'QA helper for Linkreator: record steps, errors, and generate bug reports.',
     version: '0.1.0',
-    permissions: ['storage', 'activeTab', 'sidePanel', 'webRequest'],
+    permissions: ['storage', 'activeTab', 'sidePanel', 'webRequest', 'scripting'],
     host_permissions: [
       'https://linkreator.id/*',
       'https://staging.linkreator.id/*',

@@ -3,6 +3,7 @@ import type {
   CaptureData,
   CaptureResponse,
   ConsoleEntry,
+  MetaResponse,
   NetworkEntry,
   PageInfo,
   RuntimeMessage,
@@ -28,6 +29,7 @@ type TabState = {
   steps: StepEvent[]
   console: ConsoleEntry[]
   network: NetworkEntry[]
+  recording: boolean
 }
 
 const pending = new Map<number, Map<string, number>>()
@@ -45,6 +47,7 @@ async function loadState(tabId: number): Promise<TabState> {
     steps: raw?.steps ?? [],
     console: raw?.console ?? [],
     network: raw?.network ?? [],
+    recording: raw?.recording ?? false,
   }
 }
 
@@ -77,10 +80,42 @@ async function activeTabId(): Promise<number | null> {
   return tabs[0]?.id ?? null
 }
 
+async function requestPage(tabId: number): Promise<PageInfo | null> {
+  try {
+    return (await browser.tabs.sendMessage(tabId, { type: 'qa:refresh' })) as PageInfo
+  } catch {
+    return null
+  }
+}
+
+async function refreshTabPage(tabId: number): Promise<PageInfo | null> {
+  let page = await requestPage(tabId)
+  if (!page) {
+    // content script may be missing after an extension reload; inject it once
+    try {
+      await browser.scripting.executeScript({
+        target: { tabId },
+        // WXT types force a leading slash, Chrome expects it relative to the extension root.
+        files: ['content-scripts/content.js'] as never,
+      })
+      page = await requestPage(tabId)
+    } catch {
+      page = null
+    }
+  }
+  if (page) {
+    await mutate(tabId, (state) => {
+      state.page = page
+    })
+    return page
+  }
+  return (await loadState(tabId)).page
+}
+
 async function handle(
   message: RuntimeMessage,
   sender: { tab?: { id?: number } },
-): Promise<CaptureResponse | ScreenshotResponse | { ok: true }> {
+): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | { ok: true }> {
   const senderTabId = sender.tab?.id
 
   switch (message.type) {
@@ -95,6 +130,7 @@ async function handle(
     case 'qa:step': {
       if (senderTabId != null) {
         await mutate(senderTabId, (state) => {
+          if (!state.recording) return
           push(state.steps, message.payload, MAX_STEPS)
         })
       }
@@ -103,16 +139,31 @@ async function handle(
     case 'qa:console': {
       if (senderTabId != null) {
         await mutate(senderTabId, (state) => {
+          if (!state.recording) return
           push(state.console, message.payload, MAX_CONSOLE)
         })
       }
       return { ok: true }
     }
+    case 'qa:record': {
+      const tabId = await activeTabId()
+      if (tabId != null) {
+        await mutate(tabId, (state) => {
+          state.recording = message.payload.active
+        })
+      }
+      return { ok: true }
+    }
+    case 'qa:meta': {
+      const tabId = await activeTabId()
+      if (tabId == null) return { ok: true, data: null }
+      return { ok: true, data: await refreshTabPage(tabId) }
+    }
     case 'qa:capture': {
       const tabId = await activeTabId()
       const data: CaptureData = tabId != null
         ? await loadState(tabId)
-        : { page: null, steps: [], console: [], network: [] }
+        : { page: null, steps: [], console: [], network: [], recording: false }
       return { ok: true, data }
     }
     case 'qa:clear': {
@@ -161,6 +212,7 @@ export default defineBackground(() => {
     const startedAt = pendingOf(details.tabId).get(details.requestId) ?? Date.now()
     pendingOf(details.tabId).delete(details.requestId)
     void mutate(details.tabId, (state) => {
+      if (!state.recording) return
       push(
         state.network,
         {
@@ -179,6 +231,7 @@ export default defineBackground(() => {
     if (details.tabId < 0) return
     pendingOf(details.tabId).delete(details.requestId)
     void mutate(details.tabId, (state) => {
+      if (!state.recording) return
       push(
         state.network,
         {

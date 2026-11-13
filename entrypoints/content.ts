@@ -233,6 +233,16 @@ async function sendPage(): Promise<void> {
   void browser.runtime.sendMessage({ type: 'qa:page', payload: readPage(user, stats) })
 }
 
+async function refreshPage(): Promise<PageInfo> {
+  cachedUser = null
+  cachedAt = 0
+  cachedStats = null
+  statsCachedAt = 0
+  const user = await fetchUser()
+  const stats = user?.id ? await fetchStats(user.id) : null
+  return readPage(user, stats)
+}
+
 function sendStep(step: StepEvent): void {
   void browser.runtime.sendMessage({ type: 'qa:step', payload: step })
 }
@@ -247,6 +257,12 @@ export default defineContentScript({
 
   main() {
     void sendPage()
+
+    browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+      if ((message as { type?: string } | null)?.type !== 'qa:refresh') return
+      void refreshPage().then(sendResponse)
+      return true
+    })
 
     document.addEventListener(
       'click',

@@ -69,6 +69,10 @@ header {
   margin-bottom: 6px;
 }
 
+.meta > .actions {
+  margin-top: 8px;
+}
+
 .url {
   font-size: 11px;
   color: var(--muted);
@@ -117,6 +121,10 @@ header {
   flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 10px;
+}
+
+.actions:last-child {
+  margin-bottom: 0;
 }
 
 button {
@@ -208,6 +216,14 @@ form {
   display: grid;
   gap: 8px;
   margin-bottom: 10px;
+}
+
+details > form {
+  margin: 6px 0 0;
+}
+
+details > form + .actions {
+  margin-top: 10px;
 }
 
 label {

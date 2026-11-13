@@ -59,18 +59,25 @@ export type CaptureData = {
   steps: StepEvent[]
   console: ConsoleEntry[]
   network: NetworkEntry[]
+  recording: boolean
 }
 
 export type RuntimeMessage =
   | { type: 'qa:page'; payload: PageInfo }
   | { type: 'qa:step'; payload: StepEvent }
   | { type: 'qa:console'; payload: ConsoleEntry }
+  | { type: 'qa:record'; payload: { active: boolean } }
+  | { type: 'qa:meta' }
   | { type: 'qa:capture' }
   | { type: 'qa:clear' }
   | { type: 'qa:screenshot' }
 
 export type CaptureResponse =
   | { ok: true; data: CaptureData }
+  | { ok: false; error: string }
+
+export type MetaResponse =
+  | { ok: true; data: PageInfo | null }
   | { ok: false; error: string }
 
 export type ScreenshotResponse =

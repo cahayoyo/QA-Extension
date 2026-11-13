@@ -1,7 +1,7 @@
 import { browser } from 'wxt/browser'
 import { envLabel } from '../../utils/env'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
-import type { CaptureData, CaptureResponse, PageInfo, ScreenshotResponse } from '../../utils/types'
+import type { CaptureData, CaptureResponse, MetaResponse, PageInfo, ScreenshotResponse } from '../../utils/types'
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id)
@@ -42,6 +42,8 @@ const ui = {
   actual: el<HTMLTextAreaElement>('actual'),
   copy: el<HTMLButtonElement>('copy'),
   clearForm: el<HTMLButtonElement>('clear-form'),
+  start: el<HTMLButtonElement>('start'),
+  stop: el<HTMLButtonElement>('stop'),
   preview: el<HTMLPreElement>('preview'),
   stepCount: el<HTMLSpanElement>('step-count'),
   steps: el<HTMLOListElement>('steps'),
@@ -115,6 +117,12 @@ function renderMeta(page: PageInfo | null): void {
   setStatus(ui.affiliateStatus, user ? statusLabel(user.accountVerified) : '')
 }
 
+function renderRecording(): void {
+  const active = current?.recording ?? false
+  ui.start.disabled = active
+  ui.stop.disabled = !active
+}
+
 function render(): void {
   renderMeta(current?.page ?? null)
 
@@ -148,6 +156,26 @@ function render(): void {
   )
 
   updatePreview()
+  renderRecording()
+}
+
+async function refreshMeta(): Promise<void> {
+  ui.capture.disabled = true
+  try {
+    const response = (await browser.runtime.sendMessage({ type: 'qa:meta' })) as MetaResponse
+    if (response?.ok) {
+      const page = response.data
+      current = current
+        ? { ...current, page }
+        : { page, steps: [], console: [], network: [], recording: false }
+      renderMeta(page)
+      updatePreview()
+    }
+  } catch {
+    // keep showing the previous data
+  } finally {
+    ui.capture.disabled = false
+  }
 }
 
 async function refresh(): Promise<void> {
@@ -213,6 +241,20 @@ async function clearForm(): Promise<void> {
   }
 }
 
+async function setRecording(active: boolean): Promise<void> {
+  try {
+    await browser.runtime.sendMessage({ type: 'qa:record', payload: { active } })
+    if (current) current = { ...current, recording: active }
+  } catch {
+    // keep the previous recording state
+  }
+  if (active) {
+    renderRecording()
+    return
+  }
+  await refresh()
+}
+
 async function copyShot(): Promise<void> {
   if (!shotDataUrl) return
   try {
@@ -223,11 +265,13 @@ async function copyShot(): Promise<void> {
   }
 }
 
-ui.capture.addEventListener('click', () => void refresh())
+ui.capture.addEventListener('click', () => void refreshMeta())
 ui.clear.addEventListener('click', clearData)
 ui.shot.addEventListener('click', () => void takeShot())
 ui.copy.addEventListener('click', () => void copyReport())
 ui.clearForm.addEventListener('click', () => void clearForm())
+ui.start.addEventListener('click', () => void setRecording(true))
+ui.stop.addEventListener('click', () => void setRecording(false))
 ui.copyShot.addEventListener('click', () => void copyShot())
 ui.removeShot.addEventListener('click', removeShot)
 

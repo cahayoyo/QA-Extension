@@ -34,6 +34,7 @@ const base: CaptureData = {
   steps: [],
   console: [],
   network: [],
+  recording: false,
 }
 
 const form = {
