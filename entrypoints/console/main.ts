@@ -102,6 +102,33 @@ function block(title: string, body: Node, copy?: string): HTMLDivElement {
   return wrap
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg'
+
+function chevron(): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('width', '14')
+  svg.setAttribute('height', '14')
+  svg.setAttribute('fill', 'none')
+  svg.setAttribute('stroke', 'currentColor')
+  svg.setAttribute('stroke-width', '2.5')
+  svg.setAttribute('stroke-linecap', 'round')
+  svg.setAttribute('stroke-linejoin', 'round')
+  svg.setAttribute('aria-hidden', 'true')
+  const path = document.createElementNS(SVG_NS, 'path')
+  path.setAttribute('d', 'm9 18 6-6-6-6')
+  svg.append(path)
+  return svg
+}
+
+function chevronBox(): HTMLSpanElement {
+  const box = document.createElement('span')
+  box.className = 'chev'
+  box.setAttribute('aria-hidden', 'true')
+  box.append(chevron())
+  return box
+}
+
 function nameOf(url: string): string {
   try {
     const parsed = new URL(url)
@@ -118,10 +145,20 @@ function networkItem(entry: NetworkEntry): HTMLLIElement {
   details.className = 'request'
   details.dataset.at = String(entry.at)
   const summary = document.createElement('summary')
-  summary.textContent = `${stamp(entry.at)} ${entry.method} ${entry.status || 'ERR'} ${nameOf(
-    entry.url,
-  )} (${entry.durationMs} ms)`
   summary.title = entry.url
+  const time = document.createElement('span')
+  time.className = 'at'
+  time.textContent = stamp(entry.at)
+  const method = document.createElement('span')
+  method.className = 'method'
+  method.textContent = entry.method
+  const name = document.createElement('span')
+  name.className = 'req-name'
+  name.textContent = nameOf(entry.url)
+  const code = document.createElement('span')
+  code.className = `code ${entry.status >= 400 || entry.status === 0 ? 'bad' : 'ok'}`
+  code.textContent = `${entry.status || 'ERR'} · ${entry.durationMs} ms`
+  summary.append(chevronBox(), time, method, name, code)
   if (entry.status >= 400 || entry.status === 0) details.classList.add('failed')
 
   details.append(summary, block('URL', document.createTextNode(entry.url), entry.url))
@@ -148,7 +185,14 @@ function item(at: number, text: string, cls = ''): HTMLLIElement {
   const time = document.createElement('span')
   time.className = 'at'
   time.textContent = stamp(at)
-  li.append(time, text)
+  const icon = document.createElement('span')
+  icon.className = 'log-icon'
+  icon.textContent = cls === 'error' ? '×' : '!'
+  icon.setAttribute('aria-hidden', 'true')
+  const msg = document.createElement('span')
+  msg.className = 'msg'
+  msg.textContent = text
+  li.append(time, icon, msg)
   return li
 }
 
@@ -164,7 +208,7 @@ function groupHead(group: ReturnType<typeof groupNetwork>[number]): HTMLElement 
   const count = document.createElement('span')
   count.className = 'count'
   count.textContent = `${group.entries.length} req`
-  head.append(time, label, count)
+  head.append(chevronBox(), time, label, count)
   return head
 }
 
