@@ -37,6 +37,12 @@ export type PageStats = {
   totalDirectPaymentPaidTransaction: number
   totalDirectPaymentPendingTransaction: number
   totalDirectPaymentExpiredTransaction: number
+  tokenCsAiPro: number
+  tokenDigital: number
+  tokenEvent: number
+  tokenAppointment: number
+  tokenGroupChat: number
+  tokenOnlineCourse: number
   balance: number
   pendingBalance: number
   remainingWithdrawalLimit: number

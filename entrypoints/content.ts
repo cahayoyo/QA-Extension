@@ -236,21 +236,34 @@ function numberList(data: Record<string, unknown> | null, key: string): number[]
     .filter((item) => Number.isFinite(item))
 }
 
+// /api/credit/{id} returns total_credit keyed by product type.
+function creditsOf(value: unknown): Record<string, number> | null {
+  const raw = recordOf(recordOf(value)?.total_credit)
+  if (!raw) return null
+  const credits: Record<string, number> = {}
+  for (const [key, amount] of Object.entries(raw)) {
+    credits[key.toLowerCase().replace(/[\s-]+/g, '_')] = toNumber(amount) ?? 0
+  }
+  return credits
+}
+
 async function fetchStats(userId: string): Promise<PageStats | null> {
   if (!userId) return null
   if (Date.now() - statsCachedAt < USER_CACHE_MS) return cachedStats
 
-  const [status, balance, withdrawal, summary] = await Promise.all([
+  const [status, balance, withdrawal, summary, credit] = await Promise.all([
     getJson('/api/user/dashboard/status'),
     getJson(`/api/user/${userId}/balance`),
     getJson('/api/user/withdrawal/status'),
     getJson('/api/user/transaction/summary'),
+    getJson(`/api/credit/${userId}`),
   ])
   const statusData = recordOf(status)
   const balanceData = recordOf(balance)
   const withdrawalData = recordOf(withdrawal)
   const summaryData = recordOf(summary)
-  if (!statusData && !balanceData && !withdrawalData && !summaryData) return null
+  const credits = creditsOf(credit)
+  if (!statusData && !balanceData && !withdrawalData && !summaryData && !credits) return null
 
   cachedStats = {
     totalProduct: numberOf(statusData, 'total_product'),
@@ -272,6 +285,12 @@ async function fetchStats(userId: string): Promise<PageStats | null> {
     totalDirectPaymentPaidTransaction: numberOf(summaryData, 'total_direct_payment_paid_transaction'),
     totalDirectPaymentPendingTransaction: numberOf(summaryData, 'total_direct_payment_pending_transaction'),
     totalDirectPaymentExpiredTransaction: numberOf(summaryData, 'total_direct_payment_expired_transaction'),
+    tokenCsAiPro: credits?.waba ?? 0,
+    tokenDigital: credits?.digital ?? 0,
+    tokenEvent: credits?.event ?? 0,
+    tokenAppointment: credits?.appointment ?? 0,
+    tokenGroupChat: credits?.group_chat ?? 0,
+    tokenOnlineCourse: credits?.course ?? 0,
     balance: numberOf(balanceData, 'balance'),
     pendingBalance: numberOf(balanceData, 'pending_balance'),
     remainingWithdrawalLimit: numberOf(withdrawalData, 'remaining_withdrawal_limit_per_day'),

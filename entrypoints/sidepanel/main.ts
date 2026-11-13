@@ -37,6 +37,12 @@ const ui = {
   affiliateStatus: el<HTMLSpanElement>('affiliate-status'),
   physicalProductStatus: el<HTMLSpanElement>('physical-product-status'),
   hasPhysicalProduct: el<HTMLSpanElement>('has-physical-product'),
+  tokenCsAiPro: el<HTMLSpanElement>('token-cs-ai-pro'),
+  tokenDigital: el<HTMLSpanElement>('token-digital'),
+  tokenEvent: el<HTMLSpanElement>('token-event'),
+  tokenAppointment: el<HTMLSpanElement>('token-appointment'),
+  tokenGroupChat: el<HTMLSpanElement>('token-group-chat'),
+  tokenOnlineCourse: el<HTMLSpanElement>('token-online-course'),
   totalProduct: el<HTMLSpanElement>('total-product'),
   totalSubdomain: el<HTMLSpanElement>('total-subdomain'),
   totalLandingPage: el<HTMLSpanElement>('total-landing-page'),
@@ -140,11 +146,11 @@ const STATUS_TONES: Record<string, string> = {
   Rejected: 'status-rejected',
   Active: 'status-verified',
   Allowed: 'status-verified',
-  Have: 'status-verified',
+  Yes: 'status-verified',
   'Not Active': 'status-rejected',
   Inactive: 'status-unverified',
   Banned: 'status-rejected',
-  "Don't Have": 'status-unverified',
+  No: 'status-unverified',
 }
 
 function setStatus(node: HTMLSpanElement, value: string): void {
@@ -229,7 +235,13 @@ function renderMeta(page: PageInfo | null): void {
   setStatus(ui.kyc, user?.kyc || '')
   setStatus(ui.affiliateStatus, user ? statusLabel(user.accountVerified) : '')
   setStatus(ui.physicalProductStatus, statusWord(user?.physicalProductBanned, 'Banned', 'Allowed'))
-  setStatus(ui.hasPhysicalProduct, statusWord(user?.hasPhysicalProduct, 'Have', "Don't Have"))
+  setStatus(ui.hasPhysicalProduct, statusWord(user?.hasPhysicalProduct, 'Yes', 'No'))
+  ui.tokenCsAiPro.textContent = stats ? String(stats.tokenCsAiPro) : '-'
+  ui.tokenDigital.textContent = stats ? String(stats.tokenDigital) : '-'
+  ui.tokenEvent.textContent = stats ? String(stats.tokenEvent) : '-'
+  ui.tokenAppointment.textContent = stats ? String(stats.tokenAppointment) : '-'
+  ui.tokenGroupChat.textContent = stats ? String(stats.tokenGroupChat) : '-'
+  ui.tokenOnlineCourse.textContent = stats ? String(stats.tokenOnlineCourse) : '-'
 }
 
 function renderRecording(): void {
