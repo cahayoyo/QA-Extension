@@ -8,6 +8,9 @@ export type PageUser = {
   phone: string
   phoneVerified: boolean
   accountVerified: boolean
+  twoFaEnabled: boolean | null
+  physicalProductBanned: boolean | null
+  hasPhysicalProduct: boolean | null
   role: string
   package: string
   kyc: string
@@ -18,9 +21,16 @@ export type PageStats = {
   totalSubdomain: number
   totalLandingPage: number
   totalCreatorLink: number
+  totalOwnedGroupChat: number
+  totalPaidGroupChat: number
+  totalPaidCourse: number
+  totalAffiliateTransaction: number
   balance: number
   pendingBalance: number
   remainingWithdrawalLimit: number
+  autoWithdrawalEnabled: boolean | null
+  autoWithdrawalMode: string
+  autoWithdrawalHours: number[] | null
 }
 
 export type PageInfo = {

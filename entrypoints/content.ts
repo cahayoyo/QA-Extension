@@ -54,6 +54,11 @@ function isVerifiedFlag(value: unknown): boolean {
   return value === true || value === 1 || value === '1' || value === 'true'
 }
 
+function flagOrNull(value: unknown): boolean | null {
+  if (value === undefined || value === null || value === '') return null
+  return isVerifiedFlag(value)
+}
+
 function kycOf(data: Record<string, unknown>): string {
   const status = String(data.kyc_approval_status ?? '').toLowerCase()
   if (status === 'rejected') return 'Rejected'
@@ -77,6 +82,9 @@ function normalizeUser(raw: Record<string, unknown>): NonNullable<PageInfo['user
     phone: pick(data, ['phone', 'phone_number', 'whatsapp', 'whatsapp_number', 'no_hp']),
     phoneVerified: isVerifiedFlag(data.phone_verified),
     accountVerified: isVerifiedFlag(data.account_verified),
+    twoFaEnabled: flagOrNull(data.two_fa_login_enabled),
+    physicalProductBanned: null,
+    hasPhysicalProduct: null,
     role: pick(data, ['role', 'user_type', 'account_type']),
     package: packageNameOf(data),
     kyc: kycOf(data),
@@ -137,6 +145,20 @@ async function fetchKyc(): Promise<string> {
   return kycOf(data as Record<string, unknown>)
 }
 
+type ProductStatus = {
+  physicalProductBanned: boolean | null
+  hasPhysicalProduct: boolean | null
+}
+
+async function fetchProductStatus(): Promise<ProductStatus | null> {
+  const data = recordOf(await getJson('/api/user/product/status'))
+  if (!data) return null
+  return {
+    physicalProductBanned: flagOrNull(data.is_physical_product_banned),
+    hasPhysicalProduct: flagOrNull(data.has_physical_product),
+  }
+}
+
 function recordOf(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -151,6 +173,15 @@ function numberOf(data: Record<string, unknown> | null, key: string): number {
     if (Number.isFinite(parsed)) return parsed
   }
   return 0
+}
+
+function numberList(data: Record<string, unknown> | null, key: string): number[] | null {
+  const value = data?.[key]
+  if (typeof value === 'number') return [value]
+  if (!Array.isArray(value)) return null
+  return value
+    .map((item) => (typeof item === 'number' ? item : Number(item)))
+    .filter((item) => Number.isFinite(item))
 }
 
 async function fetchStats(userId: string): Promise<PageStats | null> {
@@ -174,9 +205,16 @@ async function fetchStats(userId: string): Promise<PageStats | null> {
       numberOf(statusData, 'total_landing_page_custom') +
       numberOf(statusData, 'total_landing_page_template'),
     totalCreatorLink: numberOf(statusData, 'total_landing_page_creator_link'),
+    totalOwnedGroupChat: numberOf(statusData, 'total_owned_group_chat'),
+    totalPaidGroupChat: numberOf(statusData, 'total_paid_group_chat'),
+    totalPaidCourse: numberOf(statusData, 'total_paid_course'),
+    totalAffiliateTransaction: numberOf(statusData, 'total_affiliate_transaction'),
     balance: numberOf(balanceData, 'balance'),
     pendingBalance: numberOf(balanceData, 'pending_balance'),
     remainingWithdrawalLimit: numberOf(withdrawalData, 'remaining_withdrawal_limit_per_day'),
+    autoWithdrawalEnabled: flagOrNull(withdrawalData?.auto_withdrawal_enabled),
+    autoWithdrawalMode: String(withdrawalData?.auto_withdrawal_mode ?? ''),
+    autoWithdrawalHours: numberList(withdrawalData, 'auto_withdrawal_hours'),
   }
   statsCachedAt = Date.now()
   return cachedStats
@@ -193,12 +231,17 @@ async function fetchUser(): Promise<PageInfo['user']> {
   }
 
   const user = normalizeUser(profile as Record<string, unknown>)
-  const [kyc, packageName] = await Promise.all([
+  const [kyc, packageName, product] = await Promise.all([
     fetchKyc(),
     user.package ? Promise.resolve('') : fetchPackage(user.id),
+    fetchProductStatus(),
   ])
   if (kyc) user.kyc = kyc
   if (packageName) user.package = packageName
+  if (product) {
+    user.physicalProductBanned = product.physicalProductBanned
+    user.hasPhysicalProduct = product.hasPhysicalProduct
+  }
 
   cachedUser = user
   cachedAt = Date.now()

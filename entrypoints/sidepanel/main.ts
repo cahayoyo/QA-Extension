@@ -6,6 +6,7 @@ import type {
   CaptureResponse,
   MetaResponse,
   PageInfo,
+  PageStats,
   ScreenshotResponse,
   VideoClip,
   VideoEndedMessage,
@@ -28,16 +29,26 @@ const ui = {
   emailStatus: el<HTMLSpanElement>('email-status'),
   phone: el<HTMLSpanElement>('phone'),
   phoneStatus: el<HTMLSpanElement>('phone-status'),
+  twoFa: el<HTMLSpanElement>('two-fa-status'),
   packageName: el<HTMLSpanElement>('package'),
   kyc: el<HTMLSpanElement>('kyc'),
   affiliateStatus: el<HTMLSpanElement>('affiliate-status'),
+  physicalProductStatus: el<HTMLSpanElement>('physical-product-status'),
+  hasPhysicalProduct: el<HTMLSpanElement>('has-physical-product'),
   totalProduct: el<HTMLSpanElement>('total-product'),
   totalSubdomain: el<HTMLSpanElement>('total-subdomain'),
   totalLandingPage: el<HTMLSpanElement>('total-landing-page'),
   totalCreatorLink: el<HTMLSpanElement>('total-creator-link'),
+  totalOwnedGroupChat: el<HTMLSpanElement>('total-owned-group-chat'),
+  totalPaidGroupChat: el<HTMLSpanElement>('total-paid-group-chat'),
+  totalPaidCourse: el<HTMLSpanElement>('total-paid-course'),
+  totalAffiliateTransaction: el<HTMLSpanElement>('total-affiliate-transaction'),
   balance: el<HTMLSpanElement>('balance'),
   pendingBalance: el<HTMLSpanElement>('pending-balance'),
   remainingWithdrawalLimit: el<HTMLSpanElement>('remaining-withdrawal-limit'),
+  autoWithdrawal: el<HTMLSpanElement>('auto-withdrawal'),
+  autoWithdrawalMode: el<HTMLSpanElement>('auto-withdrawal-mode'),
+  autoWithdrawalHours: el<HTMLSpanElement>('auto-withdrawal-hours'),
   capture: el<HTMLButtonElement>('capture'),
   clear: el<HTMLButtonElement>('clear'),
   shot: el<HTMLButtonElement>('shot'),
@@ -106,17 +117,45 @@ function statusLabel(verified: boolean): string {
   return verified ? 'Verified' : 'Unverified'
 }
 
+function statusWord(value: boolean | null | undefined, on: string, off: string): string {
+  return value == null ? '' : value ? on : off
+}
+
+const STATUS_TONES: Record<string, string> = {
+  Verified: 'status-verified',
+  Unverified: 'status-unverified',
+  'In Process': 'status-in-process',
+  Rejected: 'status-rejected',
+  Active: 'status-verified',
+  Allowed: 'status-verified',
+  Have: 'status-verified',
+  'Not Active': 'status-rejected',
+  Inactive: 'status-unverified',
+  Banned: 'status-rejected',
+  "Don't Have": 'status-unverified',
+}
+
 function setStatus(node: HTMLSpanElement, value: string): void {
   node.textContent = value || '-'
-  node.className = ''
-  if (value === 'Verified') node.classList.add('status-verified')
-  if (value === 'Unverified') node.classList.add('status-unverified')
-  if (value === 'In Process') node.classList.add('status-in-process')
-  if (value === 'Rejected') node.classList.add('status-rejected')
+  node.className = STATUS_TONES[value] ?? ''
 }
 
 function rupiah(value: number): string {
   return `Rp ${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(value)}`
+}
+
+function autoModeLabel(stats: PageStats | null): string {
+  if (stats?.autoWithdrawalEnabled !== true) return '-'
+  if (stats.autoWithdrawalMode === 'daily') return 'Setiap Hari'
+  if (stats.autoWithdrawalMode === 'amount') return 'Berdasarkan Nominal'
+  return stats.autoWithdrawalMode || '-'
+}
+
+function autoHoursLabel(stats: PageStats | null): string {
+  if (stats?.autoWithdrawalEnabled !== true || stats.autoWithdrawalMode !== 'daily') return '-'
+  const hours = stats.autoWithdrawalHours
+  if (!hours || hours.length === 0) return '-'
+  return hours.map((hour) => `${String(hour).padStart(2, '0')}:00`).join(', ')
 }
 
 function renderMeta(page: PageInfo | null): void {
@@ -131,17 +170,27 @@ function renderMeta(page: PageInfo | null): void {
   setStatus(ui.emailStatus, user ? statusLabel(user.emailVerified) : '')
   ui.phone.textContent = user?.phone || '-'
   setStatus(ui.phoneStatus, user ? statusLabel(user.phoneVerified) : '')
+  setStatus(ui.twoFa, statusWord(user?.twoFaEnabled, 'Active', 'Not Active'))
   ui.packageName.textContent = user?.package || '-'
   ui.totalProduct.textContent = stats ? String(stats.totalProduct) : '-'
   ui.totalSubdomain.textContent = stats ? String(stats.totalSubdomain) : '-'
   ui.totalLandingPage.textContent = stats ? String(stats.totalLandingPage) : '-'
   ui.totalCreatorLink.textContent = stats ? String(stats.totalCreatorLink) : '-'
+  ui.totalOwnedGroupChat.textContent = stats ? String(stats.totalOwnedGroupChat) : '-'
+  ui.totalPaidGroupChat.textContent = stats ? String(stats.totalPaidGroupChat) : '-'
+  ui.totalPaidCourse.textContent = stats ? String(stats.totalPaidCourse) : '-'
+  ui.totalAffiliateTransaction.textContent = stats ? String(stats.totalAffiliateTransaction) : '-'
   ui.balance.textContent = stats ? rupiah(stats.balance) : '-'
   ui.pendingBalance.textContent = stats ? rupiah(stats.pendingBalance) : '-'
   ui.remainingWithdrawalLimit.textContent = stats ? String(stats.remainingWithdrawalLimit) : '-'
+  setStatus(ui.autoWithdrawal, statusWord(stats?.autoWithdrawalEnabled, 'Active', 'Inactive'))
+  ui.autoWithdrawalMode.textContent = autoModeLabel(stats)
+  ui.autoWithdrawalHours.textContent = autoHoursLabel(stats)
 
   setStatus(ui.kyc, user?.kyc || '')
   setStatus(ui.affiliateStatus, user ? statusLabel(user.accountVerified) : '')
+  setStatus(ui.physicalProductStatus, statusWord(user?.physicalProductBanned, 'Banned', 'Allowed'))
+  setStatus(ui.hasPhysicalProduct, statusWord(user?.hasPhysicalProduct, 'Have', "Don't Have"))
 }
 
 function renderRecording(): void {
