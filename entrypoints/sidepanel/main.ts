@@ -9,6 +9,7 @@ import type {
   PageInfo,
   PageStats,
   PageUpdatedMessage,
+  RecordResponse,
   ScreenshotResponse,
   VideoClip,
   VideoEndedMessage,
@@ -120,6 +121,7 @@ let current: CaptureData | null = null
 let shotDataUrl: string | null = null
 let video: VideoState | null = null
 let clip: VideoClip | null = null
+let recordTab: number | null = null
 let videoTimer: number | null = null
 
 const MAX_MS = 3 * 60 * 1000
@@ -410,10 +412,12 @@ async function refreshMeta(): Promise<void> {
   }
 }
 
-async function refresh(): Promise<void> {
+async function refresh(tabId?: number | null): Promise<void> {
   setCaptureLoading(true)
   try {
-    const response = (await browser.runtime.sendMessage({ type: 'qa:capture' })) as CaptureResponse
+    const response = (await browser.runtime.sendMessage(
+      tabId != null ? { type: 'qa:capture', payload: { tabId } } : { type: 'qa:capture' },
+    )) as CaptureResponse
     if (response?.ok) {
       current = response.data
       render()
@@ -826,17 +830,33 @@ async function clearForm(): Promise<void> {
 }
 
 async function setRecording(active: boolean): Promise<void> {
+  // Pin Stop to the tab that Start recorded, so switching tabs mid-run (or the
+  // console tab taking focus) does not read an empty record.
+  const target = active ? null : recordTab
   try {
-    await browser.runtime.sendMessage({ type: 'qa:record', payload: { active } })
+    const response = (await browser.runtime.sendMessage({
+      type: 'qa:record',
+      payload: {
+        active,
+        ...(target != null ? { tabId: target } : {}),
+      },
+    })) as RecordResponse
+    if (!response?.ok) {
+      alert(response?.error ?? 'Recording could not be started')
+      return
+    }
+    if (active) recordTab = response.tabId
     if (current) current = { ...current, recording: active }
-  } catch {
-    // keep the previous recording state
+  } catch (error) {
+    alert(String(error))
+    return
   }
   if (active) {
     renderRecording()
     return
   }
-  await refresh()
+  await refresh(target)
+  recordTab = null
 }
 
 async function copyShot(): Promise<void> {

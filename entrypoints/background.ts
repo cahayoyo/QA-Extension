@@ -10,6 +10,7 @@ import type {
   OffscreenResponse,
   PageInfo,
   RuntimeMessage,
+  RecordResponse,
   ScreenshotResponse,
   StepEvent,
   VideoClip,
@@ -43,6 +44,7 @@ type TabState = {
 }
 
 const pending = new Map<number, Map<string, number>>()
+const queues = new Map<number, Promise<unknown>>()
 
 function stateKey(tabId: number): string {
   return `${STATE_PREFIX}${tabId}`
@@ -66,9 +68,16 @@ async function saveState(tabId: number, state: TabState): Promise<void> {
 }
 
 async function mutate(tabId: number, change: (state: TabState) => void): Promise<void> {
-  const state = await loadState(tabId)
-  change(state)
-  await saveState(tabId, state)
+  // Every handler reads-modifies-writes the same record. Without a per-tab queue
+  // overlapping saves drop entries and can reset the recording flag.
+  const previous = queues.get(tabId) ?? Promise.resolve()
+  const next = previous.then(async () => {
+    const state = await loadState(tabId)
+    change(state)
+    await saveState(tabId, state)
+  })
+  queues.set(tabId, next.catch(() => undefined))
+  return next
 }
 
 function push<T>(list: T[], item: T, max: number): void {
@@ -211,7 +220,7 @@ async function refreshTabPage(tabId: number): Promise<PageInfo | null> {
 async function handle(
   message: RuntimeMessage,
   sender: { tab?: { id?: number } },
-): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | VideoResponse | ActionResponse | { ok: true }> {
+): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | VideoResponse | ActionResponse | RecordResponse | { ok: true }> {
   const senderTabId = sender.tab?.id
 
   switch (message.type) {
@@ -246,13 +255,12 @@ async function handle(
       return { ok: true }
     }
     case 'qa:record': {
-      const tabId = await activeTabId()
-      if (tabId != null) {
-        await mutate(tabId, (state) => {
-          state.recording = message.payload.active
-        })
-      }
-      return { ok: true }
+      const tabId = message.payload.tabId ?? (await activeTabId())
+      if (tabId == null) return { ok: false, error: 'No active tab to record' }
+      await mutate(tabId, (state) => {
+        state.recording = message.payload.active
+      })
+      return { ok: true, tabId }
     }
     case 'qa:meta': {
       const tabId = await activeTabId()
@@ -260,11 +268,11 @@ async function handle(
       return { ok: true, data: await refreshTabPage(tabId) }
     }
     case 'qa:capture': {
-      const tabId = await activeTabId()
+      const tabId = message.payload?.tabId ?? (await activeTabId())
       const data: CaptureData = tabId != null
         ? await loadState(tabId)
         : { page: null, steps: [], console: [], network: [], recording: false }
-      return { ok: true, data }
+      return { ok: true, data, tabId }
     }
     case 'qa:video-start': {
       const existing = await loadVideo()

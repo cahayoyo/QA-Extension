@@ -111,9 +111,9 @@ export type RuntimeMessage =
   | { type: 'qa:page'; payload: PageInfo }
   | { type: 'qa:step'; payload: StepEvent }
   | { type: 'qa:console'; payload: ConsoleEntry }
-  | { type: 'qa:record'; payload: { active: boolean } }
+  | { type: 'qa:record'; payload: { active: boolean; tabId?: number } }
   | { type: 'qa:meta' }
-  | { type: 'qa:capture' }
+  | { type: 'qa:capture'; payload?: { tabId: number } }
   | { type: 'qa:clear' }
   | { type: 'qa:screenshot' }
   | { type: 'qa:viewport'; payload: { mode: 'mobile' | 'desktop'; screenHeight?: number } }
@@ -143,7 +143,11 @@ export type PageUpdatedMessage = {
 }
 
 export type CaptureResponse =
-  | { ok: true; data: CaptureData }
+  | { ok: true; data: CaptureData; tabId: number | null }
+  | { ok: false; error: string }
+
+export type RecordResponse =
+  | { ok: true; tabId: number | null }
   | { ok: false; error: string }
 
 export type MetaResponse =
