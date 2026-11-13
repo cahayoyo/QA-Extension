@@ -84,7 +84,7 @@ export type RuntimeMessage =
   | { type: 'qa:capture' }
   | { type: 'qa:clear' }
   | { type: 'qa:screenshot' }
-  | { type: 'qa:video-start' }
+  | { type: 'qa:video-start'; desktopStreamId?: string }
   | { type: 'qa:video-stop' }
   | { type: 'qa:video-state' }
   | { type: 'qa:video-download' }
@@ -92,7 +92,7 @@ export type RuntimeMessage =
   | { type: 'qa:video-finished'; payload: VideoClip }
 
 export type OffscreenMessage =
-  | { target: 'offscreen'; type: 'start'; streamId: string; base: string }
+  | { target: 'offscreen'; type: 'start'; streamId: string; desktopStreamId?: string; base: string }
   | { target: 'offscreen'; type: 'stop' }
   | { target: 'offscreen'; type: 'revoke'; url: string }
 

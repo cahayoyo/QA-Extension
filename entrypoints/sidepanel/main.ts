@@ -397,6 +397,18 @@ async function syncVideo(): Promise<void> {
   renderClip()
 }
 
+async function chooseScreen(): Promise<{ id?: string; cancelled: boolean }> {
+  try {
+    const id = await new Promise<string>((resolve) => {
+      browser.desktopCapture.chooseDesktopMedia(['screen', 'window'], (streamId) => resolve(streamId))
+    })
+    return id ? { id, cancelled: false } : { cancelled: true }
+  } catch {
+    // picker unavailable here: record the tab alone
+    return { cancelled: false }
+  }
+}
+
 async function toggleVideo(): Promise<void> {
   if (video) {
     ui.record.disabled = true
@@ -429,9 +441,19 @@ async function toggleVideo(): Promise<void> {
   }
 
   ui.record.disabled = true
+  setRecordStatus('Choose the browser window to record…')
+  const screen = await chooseScreen()
+  if (screen.cancelled) {
+    setRecordStatus('Screen selection cancelled', true)
+    ui.record.disabled = false
+    return
+  }
   setRecordStatus('Starting recorder…')
   try {
-    const response = (await browser.runtime.sendMessage({ type: 'qa:video-start' })) as VideoResponse
+    const response = (await browser.runtime.sendMessage({
+      type: 'qa:video-start',
+      desktopStreamId: screen.id,
+    })) as VideoResponse
     if (response?.ok && response.state) {
       video = response.state
       clip = null

@@ -12,6 +12,7 @@ export default defineConfig({
       'webRequest',
       'scripting',
       'tabCapture',
+      'desktopCapture',
       'offscreen',
       'downloads',
     ],

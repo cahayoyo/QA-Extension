@@ -276,6 +276,7 @@ async function handle(
           target: 'offscreen',
           type: 'start',
           streamId,
+          desktopStreamId: message.desktopStreamId,
           base,
         })
         if (!started?.ok) {

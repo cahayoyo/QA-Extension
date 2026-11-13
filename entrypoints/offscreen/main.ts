@@ -21,23 +21,43 @@ function pickMimeType(): string {
   return candidates.find((type) => MediaRecorder.isTypeSupported(type)) ?? ''
 }
 
-async function start(streamId: string, name: string): Promise<void> {
+function tabConstraints(streamId: string, audio: boolean): MediaStreamConstraints {
+  const source = { mandatory: { chromeMediaSource: 'tab', chromeMediaSourceId: streamId } }
+  return (audio ? { audio: source } : { video: source }) as unknown as MediaStreamConstraints
+}
+
+// A picked window/screen carries the side panel in the video; tab audio still
+// comes from tabCapture because desktop capture has no audio track.
+async function openStream(tabStreamId: string, desktopStreamId?: string): Promise<MediaStream> {
+  if (desktopStreamId) {
+    try {
+      const video = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: desktopStreamId } },
+      } as unknown as MediaStreamConstraints)
+      const audio = await navigator.mediaDevices
+        .getUserMedia(tabConstraints(tabStreamId, true))
+        .catch(() => new MediaStream())
+      return new MediaStream([...video.getVideoTracks(), ...audio.getAudioTracks()])
+    } catch {
+      // fall back to a tab-only capture
+    }
+  }
+  return navigator.mediaDevices.getUserMedia(tabConstraints(tabStreamId, false))
+}
+
+async function start(streamId: string, name: string, desktopStreamId?: string): Promise<void> {
   if (recorder && recorder.state !== 'inactive') return
 
   base = name
-  stream = await navigator.mediaDevices.getUserMedia({
-    audio: {
-      mandatory: { chromeMediaSource: 'tab', chromeMediaSourceId: streamId },
-    } as unknown as MediaTrackConstraints,
-    video: {
-      mandatory: { chromeMediaSource: 'tab', chromeMediaSourceId: streamId },
-    } as unknown as MediaTrackConstraints,
-  })
+  stream = await openStream(streamId, desktopStreamId)
 
   // The captured tab goes silent for the user unless the audio is played back.
-  audio = new AudioContext()
-  audio.createMediaStreamSource(stream).connect(audio.destination)
-  void audio.resume().catch(() => undefined)
+  if (stream.getAudioTracks().length > 0) {
+    audio = new AudioContext()
+    audio.createMediaStreamSource(stream).connect(audio.destination)
+    void audio.resume().catch(() => undefined)
+  }
 
   chunks = []
   const mimeType = pickMimeType()
@@ -109,7 +129,7 @@ browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (msg?.target !== 'offscreen') return
 
   if (msg.type === 'start') {
-    start(msg.streamId, msg.base)
+    start(msg.streamId, msg.base, msg.desktopStreamId)
       .then(() => sendResponse({ ok: true } satisfies OffscreenResponse))
       .catch((error: unknown) => sendResponse({ ok: false, error: errorText(error) } satisfies OffscreenResponse))
     return true
