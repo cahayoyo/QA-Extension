@@ -33,13 +33,11 @@ const ui = {
   shot: el<HTMLButtonElement>('shot'),
   shotPreview: el<HTMLImageElement>('shot-preview'),
   shotActions: el<HTMLDivElement>('shot-actions'),
-  downloadShot: el<HTMLButtonElement>('download-shot'),
   copyShot: el<HTMLButtonElement>('copy-shot'),
   removeShot: el<HTMLButtonElement>('remove-shot'),
   title: el<HTMLInputElement>('title'),
-  summary: el<HTMLInputElement>('summary'),
+  summary: el<HTMLTextAreaElement>('summary'),
   device: el<HTMLSelectElement>('device'),
-  severity: el<HTMLSelectElement>('severity'),
   expected: el<HTMLTextAreaElement>('expected'),
   actual: el<HTMLTextAreaElement>('actual'),
   copy: el<HTMLButtonElement>('copy'),
@@ -51,28 +49,15 @@ const ui = {
   consoleList: el<HTMLUListElement>('console'),
   networkCount: el<HTMLSpanElement>('network-count'),
   networkList: el<HTMLUListElement>('network'),
-  notice: el<HTMLParagraphElement>('notice'),
 }
 
 let current: CaptureData | null = null
 let shotDataUrl: string | null = null
-let noticeTimer: number | undefined
-
-function notify(message: string, ok = false): void {
-  ui.notice.textContent = message
-  ui.notice.classList.toggle('success', ok)
-  ui.notice.hidden = false
-  window.clearTimeout(noticeTimer)
-  noticeTimer = window.setTimeout(() => {
-    ui.notice.hidden = true
-  }, 4000)
-}
 
 function readForm(): ReportForm {
   return {
     title: ui.title.value,
     summary: ui.summary.value,
-    severity: ui.severity.value,
     device: ui.device.value as ReportForm['device'],
     expected: ui.expected.value,
     actual: ui.actual.value,
@@ -172,11 +157,9 @@ async function refresh(): Promise<void> {
     if (response?.ok) {
       current = response.data
       render()
-      return
     }
-    notify(response?.error ?? 'Failed to capture page data')
-  } catch (error) {
-    notify(error instanceof Error ? error.message : String(error))
+  } catch {
+    // keep showing the previous data
   } finally {
     ui.capture.disabled = false
   }
@@ -184,25 +167,20 @@ async function refresh(): Promise<void> {
 
 function clearData(): void {
   renderMeta(null)
-  notify('Page data cleared', true)
 }
 
 async function takeShot(): Promise<void> {
   ui.shot.disabled = true
   try {
     const response = (await browser.runtime.sendMessage({ type: 'qa:screenshot' })) as ScreenshotResponse
-    if (!response?.ok) {
-      notify(response?.error ?? 'Failed to capture screenshot')
-      return
-    }
+    if (!response?.ok) return
     shotDataUrl = response.dataUrl
     ui.shotPreview.src = response.dataUrl
     ui.shotPreview.hidden = false
     ui.shotActions.hidden = false
     updatePreview()
-    notify('Screenshot captured', true)
-  } catch (error) {
-    notify(error instanceof Error ? error.message : String(error))
+  } catch {
+    // screenshot stays as-is on failure
   } finally {
     ui.shot.disabled = false
   }
@@ -214,45 +192,25 @@ function removeShot(): void {
   ui.shotPreview.removeAttribute('src')
   ui.shotActions.hidden = true
   updatePreview()
-  notify('Screenshot removed', true)
-}
-
-function fileSlug(): string {
-  const base = ui.title.value.trim() || 'bug-report'
-  return base
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60) || 'bug-report'
-}
-
-function saveUrl(url: string, filename: string): void {
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
 }
 
 async function copyReport(): Promise<void> {
   try {
     await navigator.clipboard.writeText(ui.preview.textContent ?? '')
-    notify('Report copied to clipboard', true)
-  } catch (error) {
-    notify(error instanceof Error ? error.message : String(error))
+  } catch {
+    // clipboard may be unavailable
   }
 }
 
-function clearForm(): void {
+async function clearForm(): Promise<void> {
   ui.title.form?.reset()
-  updatePreview()
-  notify('Report form cleared', true)
-}
-
-function downloadShot(): void {
-  if (!shotDataUrl) return
-  saveUrl(shotDataUrl, `${fileSlug()}.png`)
+  if (current) current = { ...current, steps: [], console: [], network: [] }
+  render()
+  try {
+    await browser.runtime.sendMessage({ type: 'qa:clear' })
+  } catch {
+    // evidence is still cleared locally
+  }
 }
 
 async function copyShot(): Promise<void> {
@@ -260,9 +218,8 @@ async function copyShot(): Promise<void> {
   try {
     const blob = await (await fetch(shotDataUrl)).blob()
     await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })])
-    notify('Screenshot copied to clipboard', true)
-  } catch (error) {
-    notify(error instanceof Error ? error.message : String(error))
+  } catch {
+    // clipboard may be unavailable
   }
 }
 
@@ -270,15 +227,13 @@ ui.capture.addEventListener('click', () => void refresh())
 ui.clear.addEventListener('click', clearData)
 ui.shot.addEventListener('click', () => void takeShot())
 ui.copy.addEventListener('click', () => void copyReport())
-ui.clearForm.addEventListener('click', clearForm)
-ui.downloadShot.addEventListener('click', downloadShot)
+ui.clearForm.addEventListener('click', () => void clearForm())
 ui.copyShot.addEventListener('click', () => void copyShot())
 ui.removeShot.addEventListener('click', removeShot)
 
 for (const input of [ui.title, ui.summary, ui.expected, ui.actual]) {
   input.addEventListener('input', updatePreview)
 }
-ui.severity.addEventListener('change', updatePreview)
 ui.device.addEventListener('change', updatePreview)
 
 void refresh()

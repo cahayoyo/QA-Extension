@@ -4,7 +4,6 @@ import { envLabel } from './env.ts'
 export type ReportForm = {
   title: string
   summary: string
-  severity: string
   device: 'Desktop' | 'Mobile' | 'Both'
   expected: string
   actual: string

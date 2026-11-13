@@ -12,7 +12,8 @@
       <img class="partner" src="../../assets/LogoLinkreator.png" alt="Linkreator" />
     </header>
 
-    <section class="meta">
+    <details class="meta" open>
+      <summary>User Details</summary>
       <div id="page-url" class="url">-</div>
       <div class="row"><span>Environment</span><span id="env-row">-</span></div>
       <div class="spacer"></div>
@@ -34,7 +35,7 @@
       <div class="row"><span>Balance</span><span id="balance">-</span></div>
       <div class="row"><span>Pending Balance</span><span id="pending-balance">-</span></div>
       <div class="row"><span>Remaining Withdrawal Limit</span><span id="remaining-withdrawal-limit">-</span></div>
-    </section>
+    </details>
 
     <div class="actions">
       <button id="capture" class="primary" type="button">
@@ -64,13 +65,6 @@
     </div>
 
     <div id="shot-actions" class="actions" hidden>
-      <button id="download-shot" class="primary" type="button" aria-label="Download PNG">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 3v12" />
-          <path d="M7 10l5 5 5-5" />
-          <path d="M5 21h14" />
-        </svg>
-      </button>
       <button id="copy-shot" class="primary" type="button" aria-label="Copy image">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="9" y="9" width="12" height="12" rx="2" />
@@ -90,12 +84,20 @@
 
     <form id="report">
       <label>
-        Bug title
-        <input id="title" type="text" placeholder="Example: Pay button is not clickable" />
+        Ticket Title
+        <input id="title" type="text" />
       </label>
       <label>
         Summary
-        <input id="summary" type="text" placeholder="Short summary of the bug" />
+        <textarea id="summary" rows="2"></textarea>
+      </label>
+      <label>
+        Expected Result
+        <textarea id="expected" rows="2"></textarea>
+      </label>
+      <label>
+        Actual Result
+        <textarea id="actual" rows="2"></textarea>
       </label>
       <label>
         Device
@@ -104,23 +106,6 @@
           <option>Mobile</option>
           <option>Both</option>
         </select>
-      </label>
-      <label>
-        Severity
-        <select id="severity">
-          <option>Critical</option>
-          <option>High</option>
-          <option selected>Medium</option>
-          <option>Low</option>
-        </select>
-      </label>
-      <label>
-        Expected result
-        <textarea id="expected" rows="2"></textarea>
-      </label>
-      <label>
-        Actual result
-        <textarea id="actual" rows="2"></textarea>
       </label>
     </form>
 
@@ -159,8 +144,6 @@
       <summary>API requests (<span id="network-count">0</span>)</summary>
       <ul id="network"></ul>
     </details>
-
-    <p id="notice" class="notice" hidden></p>
 
     <script type="module" src="./main.ts"></script>
   </body>

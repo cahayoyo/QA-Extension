@@ -66,6 +66,7 @@ export type RuntimeMessage =
   | { type: 'qa:step'; payload: StepEvent }
   | { type: 'qa:console'; payload: ConsoleEntry }
   | { type: 'qa:capture' }
+  | { type: 'qa:clear' }
   | { type: 'qa:screenshot' }
 
 export type CaptureResponse =

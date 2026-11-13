@@ -115,6 +115,17 @@ async function handle(
         : { page: null, steps: [], console: [], network: [] }
       return { ok: true, data }
     }
+    case 'qa:clear': {
+      const tabId = await activeTabId()
+      if (tabId != null) {
+        await mutate(tabId, (state) => {
+          state.steps = []
+          state.console = []
+          state.network = []
+        })
+      }
+      return { ok: true }
+    }
     case 'qa:screenshot': {
       try {
         const dataUrl = await browser.tabs.captureVisibleTab({ format: 'png' })

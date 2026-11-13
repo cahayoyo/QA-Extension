@@ -39,7 +39,6 @@ const base: CaptureData = {
 const form = {
   title: 'Pay button is not clickable',
   summary: 'Pay button does nothing',
-  severity: 'High',
   device: 'Desktop' as const,
   expected: 'Payment opens',
   actual: 'Nothing happens',
