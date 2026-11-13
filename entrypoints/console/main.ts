@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser'
-import { jsonTokens, prettyJson } from '../../utils/json-highlight'
+import { jsonTokens, prettyJson, type JsonToken } from '../../utils/json-highlight'
 import { groupNetwork } from '../../utils/network-groups'
 import type { CaptureData, CaptureResponse, NetworkEntry } from '../../utils/types'
 
@@ -41,68 +41,154 @@ function stamp(at: number): string {
   return new Date(at).toLocaleTimeString('en-GB', { hour12: false })
 }
 
-function jsonLine(text: string): Node {
-  const frag = document.createDocumentFragment()
-  for (const token of jsonTokens(text)) {
-    if (!token.cls) {
-      frag.append(token.text)
-      continue
-    }
-    const span = document.createElement('span')
-    span.className = token.cls
-    span.textContent = token.text
-    frag.append(span)
-  }
-  return frag
-}
-
-function headerLines(list?: [string, string][]): Node {
-  const frag = document.createDocumentFragment()
-  if (!list?.length) {
-    frag.append('(none)')
-    return frag
-  }
-  for (const [name, value] of list) {
-    const key = document.createElement('span')
-    key.className = 'k'
-    key.textContent = `${name}: `
-    const val = document.createElement('span')
-    val.className = 's'
-    val.textContent = value
-    frag.append(key, val, '\n')
-  }
-  return frag
-}
-
-function block(title: string, body: Node, copy?: string): HTMLDivElement {
-  const wrap = document.createElement('div')
-  wrap.className = 'block'
-  const head = document.createElement('div')
-  head.className = 'block-title'
-  head.append(title)
-  if (copy !== undefined) {
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.className = 'copy'
-    button.textContent = 'Copy'
-    button.addEventListener('click', () => {
-      navigator.clipboard
-        .writeText(copy)
-        .then(() => {
-          button.textContent = 'Copied'
-          setTimeout(() => (button.textContent = 'Copy'), 1200)
-        })
-        .catch(() => undefined)
+function jsonLines(text: string): Node[] {
+  const lines: DocumentFragment[] = []
+  let current = document.createDocumentFragment()
+  const append = (token: JsonToken): void => {
+    token.text.split('\n').forEach((part, index) => {
+      if (index > 0) {
+        lines.push(current)
+        current = document.createDocumentFragment()
+      }
+      if (!part) return
+      if (!token.cls) {
+        current.append(part)
+        return
+      }
+      const span = document.createElement('span')
+      span.className = token.cls
+      span.textContent = part
+      current.append(span)
     })
-    head.append(button)
   }
-  const pre = document.createElement('pre')
-  pre.append(body)
-  wrap.append(head, pre)
+  for (const token of jsonTokens(text)) append(token)
+  lines.push(current)
+  return lines
+}
+
+function codeBlock(lines: Node[]): HTMLDivElement {
+  const wrap = document.createElement('div')
+  wrap.className = 'code-block'
+  lines.forEach((line, index) => {
+    const row = document.createElement('div')
+    row.className = 'code-line'
+    const no = document.createElement('span')
+    no.className = 'no'
+    no.setAttribute('aria-hidden', 'true')
+    no.textContent = String(index + 1)
+    const text = document.createElement('span')
+    text.className = 'txt'
+    text.append(line)
+    row.append(no, text)
+    wrap.append(row)
+  })
   return wrap
 }
 
+function headerBlock(list?: [string, string][]): HTMLElement {
+  if (!list?.length) return codeBlock([document.createTextNode('(none)')])
+  return codeBlock(
+    list.map(([name, value]) => {
+      const frag = document.createDocumentFragment()
+      const key = document.createElement('span')
+      key.className = 'hn'
+      key.textContent = `${name}: `
+      const val = document.createElement('span')
+      val.className = 'hv'
+      val.textContent = value
+      frag.append(key, val)
+      return frag
+    }),
+  )
+}
+
+function jsonBlock(text: string): HTMLElement {
+  return codeBlock(jsonLines(text))
+}
+
+function detailCard(title: string, content: Node, copy?: string): HTMLElement {
+  const card = document.createElement('section')
+  card.className = 'detail-card'
+  const head = document.createElement('div')
+  head.className = 'card-head'
+  const heading = document.createElement('h4')
+  heading.textContent = title
+  head.append(heading)
+  if (copy !== undefined) head.append(copyButton(copy))
+  card.append(head, content)
+  return card
+}
+
+function dataCard(title: string, body?: string): HTMLElement {
+  if (!body) {
+    const empty = document.createElement('p')
+    empty.className = 'detail-empty'
+    empty.textContent = '(none)'
+    return detailCard(title, empty)
+  }
+  return detailCard(title, jsonBlock(body), prettyJson(body) ?? body)
+}
+
+function headerColumns(entry: NetworkEntry): HTMLElement {
+  const copyText = (list?: [string, string][]): string | undefined =>
+    list?.length ? list.map(([name, value]) => `${name}: ${value}`).join('\n') : undefined
+  const cols = document.createElement('div')
+  cols.className = 'detail-cols'
+  cols.append(
+    detailCard('Request Headers', headerBlock(entry.requestHeaders), copyText(entry.requestHeaders)),
+    detailCard('Response Headers', headerBlock(entry.responseHeaders), copyText(entry.responseHeaders)),
+  )
+  return cols
+}
+
 const SVG_NS = 'http://www.w3.org/2000/svg'
+
+function svgIcon(paths: string[], size = 14): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('width', String(size))
+  svg.setAttribute('height', String(size))
+  svg.setAttribute('fill', 'none')
+  svg.setAttribute('stroke', 'currentColor')
+  svg.setAttribute('stroke-width', '2')
+  svg.setAttribute('stroke-linecap', 'round')
+  svg.setAttribute('stroke-linejoin', 'round')
+  svg.setAttribute('aria-hidden', 'true')
+  for (const d of paths) {
+    const path = document.createElementNS(SVG_NS, 'path')
+    path.setAttribute('d', d)
+    svg.append(path)
+  }
+  return svg
+}
+
+const COPY_PATHS = [
+  'M8 8h11a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z',
+  'M5 16H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1',
+]
+const CHECK_PATHS = ['M20 6 9 17l-5-5']
+
+function copyButton(text: string): HTMLButtonElement {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'copy'
+  button.title = 'Copy'
+  const copy = svgIcon(COPY_PATHS)
+  copy.setAttribute('class', 'i-copy')
+  const check = svgIcon(CHECK_PATHS)
+  check.setAttribute('class', 'i-check')
+  button.append(copy, check)
+  button.addEventListener('click', () => {
+    navigator.clipboard
+      .writeText(text)
+      .then(() => {
+        button.classList.add('copied')
+        setTimeout(() => button.classList.remove('copied'), 1200)
+      })
+      .catch(() => undefined)
+  })
+  return button
+}
 
 function chevron(): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, 'svg')
@@ -145,6 +231,7 @@ function networkItem(entry: NetworkEntry): HTMLLIElement {
   const details = document.createElement('details')
   details.className = 'request'
   details.dataset.at = String(entry.at)
+  if (entry.status >= 400 || entry.status === 0) details.classList.add('failed')
   const summary = document.createElement('summary')
   summary.title = entry.url
   const time = document.createElement('span')
@@ -163,22 +250,83 @@ function networkItem(entry: NetworkEntry): HTMLLIElement {
   dur.className = 'dur'
   dur.textContent = `${entry.durationMs} ms`
   summary.append(chevronBox(), time, method, name, code, dur)
-  if (entry.status >= 400 || entry.status === 0) details.classList.add('failed')
+  details.append(summary)
 
-  details.append(summary, block('URL', document.createTextNode(entry.url), entry.url))
-  if (entry.error) details.append(block('Error', document.createTextNode(entry.error)))
-  details.append(block('Request headers', headerLines(entry.requestHeaders)))
-  if (entry.requestBody) {
-    details.append(
-      block('Request payload', jsonLine(entry.requestBody), prettyJson(entry.requestBody) ?? entry.requestBody),
-    )
+  const overview = document.createElement('div')
+  overview.className = 'detail-body'
+
+  const info = document.createElement('section')
+  info.className = 'detail-card info-card'
+  const infoHead = document.createElement('div')
+  infoHead.className = 'card-head'
+  const infoTitle = document.createElement('h4')
+  infoTitle.textContent = 'Request'
+  infoHead.append(infoTitle)
+
+  const urlRow = document.createElement('div')
+  urlRow.className = 'info-row'
+  const urlLabel = document.createElement('span')
+  urlLabel.className = 'info-label'
+  urlLabel.textContent = 'URL'
+  const urlBox = document.createElement('div')
+  urlBox.className = 'url-box'
+  const urlText = document.createElement('code')
+  urlText.textContent = entry.url
+  urlBox.append(urlText, copyButton(entry.url))
+  urlRow.append(urlLabel, urlBox)
+
+  const methodRow = document.createElement('div')
+  methodRow.className = 'info-row'
+  const methodLabel = document.createElement('span')
+  methodLabel.className = 'info-label'
+  methodLabel.textContent = 'Method'
+  const methodBadge = document.createElement('span')
+  methodBadge.className = `method ${entry.method.toLowerCase()}`
+  methodBadge.textContent = entry.method
+  methodRow.append(methodLabel, methodBadge)
+
+  const meta = document.createElement('div')
+  meta.className = 'info-meta'
+  const pair = (label: string, value: Node): HTMLDivElement => {
+    const wrap = document.createElement('div')
+    wrap.className = 'info-pair'
+    const key = document.createElement('span')
+    key.className = 'info-label'
+    key.textContent = label
+    wrap.append(key, value)
+    return wrap
   }
-  details.append(block('Response headers', headerLines(entry.responseHeaders)))
-  if (entry.responseBody) {
-    details.append(
-      block('Response body', jsonLine(entry.responseBody), prettyJson(entry.responseBody) ?? entry.responseBody),
-    )
+  const timeValue = document.createElement('span')
+  timeValue.className = 'info-value'
+  timeValue.textContent = stamp(entry.at)
+  const statusValue = document.createElement('span')
+  statusValue.className = `code ${entry.status >= 400 || entry.status === 0 ? 'bad' : 'ok'}`
+  statusValue.textContent =
+    entry.status >= 400 || entry.status === 0 ? String(entry.status || 'ERR') : `${entry.status} OK`
+  const durationValue = document.createElement('span')
+  durationValue.className = 'info-value'
+  durationValue.textContent = `${entry.durationMs} ms`
+  meta.append(pair('Time', timeValue), pair('Status', statusValue), pair('Duration', durationValue))
+
+  info.append(infoHead, urlRow, methodRow, meta)
+  overview.append(info)
+
+  if (entry.error) {
+    const error = document.createElement('p')
+    error.className = 'detail-error'
+    error.textContent = entry.error
+    overview.append(error)
   }
+
+  overview.append(headerColumns(entry))
+  if (entry.requestBody) overview.append(dataCard('Request Payload', entry.requestBody))
+  overview.append(dataCard('Response Body', entry.responseBody))
+
+  const detail = document.createElement('div')
+  detail.className = 'detail'
+  detail.append(overview)
+  details.append(detail)
+
   li.append(details)
   return li
 }
