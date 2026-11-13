@@ -12,7 +12,14 @@ function el<T extends HTMLElement>(id: string): T {
 const tabId = Number(new URLSearchParams(location.search).get('tab'))
 
 const ui = {
-  status: el<HTMLDivElement>('status'),
+  statusPill: el<HTMLSpanElement>('status-pill'),
+  statusLabel: el<HTMLSpanElement>('status-label'),
+  statusText: el<HTMLSpanElement>('status-text'),
+  pageUrl: el<HTMLSpanElement>('page-url'),
+  copyUrl: el<HTMLButtonElement>('copy-url'),
+  menu: el<HTMLDetailsElement>('menu'),
+  menuCollapse: el<HTMLButtonElement>('menu-collapse'),
+  clearAll: el<HTMLButtonElement>('clear-all'),
   start: el<HTMLButtonElement>('start'),
   stop: el<HTMLButtonElement>('stop'),
   consoleCount: el<HTMLSpanElement>('console-count'),
@@ -25,6 +32,8 @@ const ui = {
 }
 
 let rendered = ''
+let pageUrl = ''
+let copyTimer: number | null = null
 
 function stamp(at: number): string {
   return new Date(at).toLocaleTimeString('en-GB', { hour12: false })
@@ -194,8 +203,19 @@ function render(data: CaptureData): void {
 
   ui.start.disabled = data.logs
   ui.stop.disabled = !data.logs
-  ui.status.textContent =
-    data.page && !data.logs ? 'Logging is off. Press Start to collect console and API requests.' : ''
+
+  const ready = Boolean(data.page)
+  ui.statusPill.className = `pill ${ready ? (data.logs ? 'live' : 'ready') : 'idle'}`
+  ui.statusLabel.textContent = ready ? (data.logs ? 'Logging' : 'Ready') : 'No page'
+  ui.statusText.textContent = !ready
+    ? 'Open a Linkreator page, then press Start.'
+    : data.logs
+      ? 'Logging is on. Console and API requests are being collected.'
+      : 'Logging is off. Press Start to collect console and API requests.'
+
+  pageUrl = data.page?.url ?? ''
+  ui.pageUrl.textContent = pageUrl || 'No Linkreator page detected'
+  ui.copyUrl.disabled = !pageUrl
 
   ui.consoleCount.textContent = String(data.console.length)
   ui.consoleList.replaceChildren(
@@ -217,7 +237,9 @@ function render(data: CaptureData): void {
 
 async function refresh(): Promise<void> {
   if (!Number.isFinite(tabId)) {
-    ui.status.textContent = 'Open this page from the QA panel button.'
+    ui.statusPill.className = 'pill idle'
+    ui.statusLabel.textContent = 'No page'
+    ui.statusText.textContent = 'Open this page from the QA panel button.'
     return
   }
   try {
@@ -240,6 +262,29 @@ function clear(type: 'qa:console-clear' | 'qa:network-clear'): void {
     .sendMessage({ type, payload: { tabId } })
     .then(() => refresh())
     .catch(() => undefined)
+}
+
+function clearAll(): void {
+  if (!Number.isFinite(tabId)) return
+  const payload = { tabId }
+  void Promise.all([
+    browser.runtime.sendMessage({ type: 'qa:console-clear', payload }),
+    browser.runtime.sendMessage({ type: 'qa:network-clear', payload }),
+  ])
+    .then(() => refresh())
+    .catch(() => undefined)
+}
+
+async function copyPageUrl(): Promise<void> {
+  if (!pageUrl) return
+  try {
+    await navigator.clipboard.writeText(pageUrl)
+    ui.copyUrl.classList.add('copied')
+    if (copyTimer !== null) clearTimeout(copyTimer)
+    copyTimer = window.setTimeout(() => ui.copyUrl.classList.remove('copied'), 1200)
+  } catch {
+    // clipboard may be unavailable
+  }
 }
 
 function setLogs(active: boolean): void {
@@ -266,6 +311,19 @@ function collapseAll(): void {
 
 ui.start.addEventListener('click', () => setLogs(true))
 ui.stop.addEventListener('click', () => setLogs(false))
+ui.copyUrl.addEventListener('click', () => void copyPageUrl())
+ui.clearAll.addEventListener('click', () => {
+  clearAll()
+  ui.menu.open = false
+})
+ui.menuCollapse.addEventListener('click', () => {
+  collapseAll()
+  ui.menu.open = false
+})
 ui.collapseAll.addEventListener('click', collapseAll)
 ui.clearConsole.addEventListener('click', () => clear('qa:console-clear'))
 ui.clearNetwork.addEventListener('click', () => clear('qa:network-clear'))
+
+document.addEventListener('click', (event) => {
+  if (!ui.menu.contains(event.target as Node)) ui.menu.open = false
+})

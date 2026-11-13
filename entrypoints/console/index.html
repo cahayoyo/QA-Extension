@@ -8,14 +8,68 @@
   <body>
     <header>
       <div class="head-bar">
-        <img class="brand" src="../../assets/LogoMEA.png" alt="MEA" />
-        <img class="partner" src="../../assets/LogoLinkreator.png" alt="Linkreator" />
-        <div class="actions">
-          <button id="start" type="button">Start</button>
-          <button id="stop" type="button">Stop</button>
+        <div class="head-brand">
+          <img class="brand" src="../../assets/logo-mea-dark.png" alt="MEA" />
+          <span class="divider" aria-hidden="true"></span>
+        </div>
+        <img class="partner" src="../../assets/logo-linkreator-dark.png" alt="Linkreator" />
+        <div class="head-actions">
+          <span id="status-pill" class="pill idle">
+            <span class="dot" aria-hidden="true"></span>
+            <span id="status-label">No page</span>
+          </span>
+          <button id="start" type="button" class="start">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="6 3 20 12 6 21 6 3" />
+            </svg>
+            Start
+          </button>
+          <button id="stop" type="button" class="stop" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="6" y="6" width="12" height="12" rx="1" />
+            </svg>
+            Stop
+          </button>
+          <details id="menu" class="menu">
+            <summary aria-label="Options" title="Options">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </summary>
+            <div class="menu-panel">
+              <button id="menu-collapse" type="button">Collapse all requests</button>
+              <button id="clear-all" type="button">Clear console and API requests</button>
+            </div>
+          </details>
         </div>
       </div>
-      <div id="status" class="status"></div>
+      <div class="head-sub">
+        <div class="url-bar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+          </svg>
+          <span id="page-url" class="url-text">No Linkreator page detected</span>
+          <button id="copy-url" type="button" aria-label="Copy page URL" title="Copy page URL" disabled>
+            <svg class="icon-copy" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="12" height="12" rx="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+            <svg class="icon-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          </button>
+        </div>
+        <div class="status">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 16v-4" />
+            <path d="M12 8h.01" />
+          </svg>
+          <span id="status-text"></span>
+        </div>
+      </div>
     </header>
     <main>
       <section>
