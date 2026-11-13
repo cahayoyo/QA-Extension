@@ -32,6 +32,7 @@ const ui = {
   userId: el<HTMLSpanElement>('user-id'),
   fullName: el<HTMLSpanElement>('full-name'),
   email: el<HTMLSpanElement>('email'),
+  copyEmail: el<HTMLButtonElement>('copy-email'),
   emailStatus: el<HTMLSpanElement>('email-status'),
   phone: el<HTMLSpanElement>('phone'),
   phoneStatus: el<HTMLSpanElement>('phone-status'),
@@ -172,8 +173,8 @@ const STATUS_TONES: Record<string, string> = {
   'In Process': 'status-in-process',
   Rejected: 'status-rejected',
   Active: 'status-verified',
-  Allowed: 'status-verified',
-  Yes: 'status-verified',
+  Allowed: 'status-allowed',
+  Yes: 'status-yes',
   Inactive: 'status-unverified',
   Banned: 'status-rejected',
   No: 'status-unverified',
@@ -794,6 +795,18 @@ async function copyReport(): Promise<void> {
   }
 }
 
+async function copyEmail(): Promise<void> {
+  const email = ui.email.textContent ?? ''
+  if (!email || email === '-') return
+  try {
+    await navigator.clipboard.writeText(email)
+    ui.copyEmail.classList.add('done')
+    window.setTimeout(() => ui.copyEmail.classList.remove('done'), 1200)
+  } catch {
+    // clipboard may be unavailable
+  }
+}
+
 async function clearForm(): Promise<void> {
   ui.title.form?.reset()
   if (current) current = { ...current, steps: [], console: [], network: [] }
@@ -847,6 +860,7 @@ async function copyShot(): Promise<void> {
 
 ui.capture.addEventListener('click', () => void refreshMeta())
 ui.clear.addEventListener('click', clearData)
+ui.copyEmail.addEventListener('click', () => void copyEmail())
 ui.shot.addEventListener('click', () => void takeShot())
 ui.record.addEventListener('click', () => void toggleVideo())
 ui.viewMobile.addEventListener('click', () => void setViewport('mobile'))
