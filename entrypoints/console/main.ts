@@ -133,7 +133,8 @@ function nameOf(url: string): string {
   try {
     const parsed = new URL(url)
     const path = parsed.pathname.replace(/\/+$/, '')
-    return path.split('/').pop() || parsed.hostname
+    const last = path.split('/').pop()
+    return last ? `/${last}` : parsed.hostname
   } catch {
     return url
   }
@@ -150,15 +151,18 @@ function networkItem(entry: NetworkEntry): HTMLLIElement {
   time.className = 'at'
   time.textContent = stamp(entry.at)
   const method = document.createElement('span')
-  method.className = 'method'
+  method.className = `method ${entry.method.toLowerCase()}`
   method.textContent = entry.method
   const name = document.createElement('span')
   name.className = 'req-name'
   name.textContent = nameOf(entry.url)
   const code = document.createElement('span')
   code.className = `code ${entry.status >= 400 || entry.status === 0 ? 'bad' : 'ok'}`
-  code.textContent = `${entry.status || 'ERR'} · ${entry.durationMs} ms`
-  summary.append(chevronBox(), time, method, name, code)
+  code.textContent = String(entry.status || 'ERR')
+  const dur = document.createElement('span')
+  dur.className = 'dur'
+  dur.textContent = `${entry.durationMs} ms`
+  summary.append(chevronBox(), time, method, name, code, dur)
   if (entry.status >= 400 || entry.status === 0) details.classList.add('failed')
 
   details.append(summary, block('URL', document.createTextNode(entry.url), entry.url))
