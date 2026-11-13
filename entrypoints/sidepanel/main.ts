@@ -31,6 +31,8 @@ const ui = {
   phoneStatus: el<HTMLSpanElement>('phone-status'),
   twoFa: el<HTMLSpanElement>('two-fa-status'),
   packageName: el<HTMLSpanElement>('package'),
+  packageRemainingDays: el<HTMLSpanElement>('package-remaining-days'),
+  packageExpiredAt: el<HTMLSpanElement>('package-expired-at'),
   kyc: el<HTMLSpanElement>('kyc'),
   affiliateStatus: el<HTMLSpanElement>('affiliate-status'),
   physicalProductStatus: el<HTMLSpanElement>('physical-product-status'),
@@ -43,9 +45,19 @@ const ui = {
   totalPaidGroupChat: el<HTMLSpanElement>('total-paid-group-chat'),
   totalPaidCourse: el<HTMLSpanElement>('total-paid-course'),
   totalAffiliateTransaction: el<HTMLSpanElement>('total-affiliate-transaction'),
+  totalSellerPaidTransaction: el<HTMLSpanElement>('total-seller-paid-transaction'),
+  totalSellerPendingTransaction: el<HTMLSpanElement>('total-seller-pending-transaction'),
+  totalSellerExpiredTransaction: el<HTMLSpanElement>('total-seller-expired-transaction'),
+  totalAffiliatePaidTransaction: el<HTMLSpanElement>('total-affiliate-paid-transaction'),
+  totalAffiliatePendingTransaction: el<HTMLSpanElement>('total-affiliate-pending-transaction'),
+  totalAffiliateExpiredTransaction: el<HTMLSpanElement>('total-affiliate-expired-transaction'),
+  totalDirectPaymentPaidTransaction: el<HTMLSpanElement>('total-direct-payment-paid'),
+  totalDirectPaymentPendingTransaction: el<HTMLSpanElement>('total-direct-payment-pending'),
+  totalDirectPaymentExpiredTransaction: el<HTMLSpanElement>('total-direct-payment-expired'),
   balance: el<HTMLSpanElement>('balance'),
   pendingBalance: el<HTMLSpanElement>('pending-balance'),
   remainingWithdrawalLimit: el<HTMLSpanElement>('remaining-withdrawal-limit'),
+  packageWithdrawalLimit: el<HTMLSpanElement>('package-withdrawal-limit'),
   autoWithdrawal: el<HTMLSpanElement>('auto-withdrawal'),
   autoWithdrawalMode: el<HTMLSpanElement>('auto-withdrawal-mode'),
   autoWithdrawalHours: el<HTMLSpanElement>('auto-withdrawal-hours'),
@@ -144,6 +156,21 @@ function rupiah(value: number): string {
   return `Rp ${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(value)}`
 }
 
+const MONTHS = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+]
+
+// Format the API's own offset date, so the shown clock never shifts with the machine timezone.
+function formatExpiry(iso: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso)
+  if (!match) return '-'
+  const [, year, month, day, hour, minute] = match
+  const name = MONTHS[Number(month) - 1]
+  if (!year || !day || !hour || !minute || !name) return '-'
+  return `${Number(day)} ${name} ${year}, ${hour}:${minute}`
+}
+
 function autoModeLabel(stats: PageStats | null): string {
   if (stats?.autoWithdrawalEnabled !== true) return '-'
   if (stats.autoWithdrawalMode === 'daily') return 'Setiap Hari'
@@ -172,6 +199,8 @@ function renderMeta(page: PageInfo | null): void {
   setStatus(ui.phoneStatus, user ? statusLabel(user.phoneVerified) : '')
   setStatus(ui.twoFa, statusWord(user?.twoFaEnabled, 'Active', 'Not Active'))
   ui.packageName.textContent = user?.package || '-'
+  ui.packageRemainingDays.textContent = user?.packageRemainingDays == null ? '-' : String(user.packageRemainingDays)
+  ui.packageExpiredAt.textContent = formatExpiry(user?.packageExpiredAt ?? '')
   ui.totalProduct.textContent = stats ? String(stats.totalProduct) : '-'
   ui.totalSubdomain.textContent = stats ? String(stats.totalSubdomain) : '-'
   ui.totalLandingPage.textContent = stats ? String(stats.totalLandingPage) : '-'
@@ -180,9 +209,19 @@ function renderMeta(page: PageInfo | null): void {
   ui.totalPaidGroupChat.textContent = stats ? String(stats.totalPaidGroupChat) : '-'
   ui.totalPaidCourse.textContent = stats ? String(stats.totalPaidCourse) : '-'
   ui.totalAffiliateTransaction.textContent = stats ? String(stats.totalAffiliateTransaction) : '-'
+  ui.totalSellerPaidTransaction.textContent = stats ? String(stats.totalSellerPaidTransaction) : '-'
+  ui.totalSellerPendingTransaction.textContent = stats ? String(stats.totalSellerPendingTransaction) : '-'
+  ui.totalSellerExpiredTransaction.textContent = stats ? String(stats.totalSellerExpiredTransaction) : '-'
+  ui.totalAffiliatePaidTransaction.textContent = stats ? String(stats.totalAffiliatePaidTransaction) : '-'
+  ui.totalAffiliatePendingTransaction.textContent = stats ? String(stats.totalAffiliatePendingTransaction) : '-'
+  ui.totalAffiliateExpiredTransaction.textContent = stats ? String(stats.totalAffiliateExpiredTransaction) : '-'
+  ui.totalDirectPaymentPaidTransaction.textContent = stats ? String(stats.totalDirectPaymentPaidTransaction) : '-'
+  ui.totalDirectPaymentPendingTransaction.textContent = stats ? String(stats.totalDirectPaymentPendingTransaction) : '-'
+  ui.totalDirectPaymentExpiredTransaction.textContent = stats ? String(stats.totalDirectPaymentExpiredTransaction) : '-'
   ui.balance.textContent = stats ? rupiah(stats.balance) : '-'
   ui.pendingBalance.textContent = stats ? rupiah(stats.pendingBalance) : '-'
   ui.remainingWithdrawalLimit.textContent = stats ? String(stats.remainingWithdrawalLimit) : '-'
+  ui.packageWithdrawalLimit.textContent = user?.packageWithdrawalLimit == null ? '-' : String(user.packageWithdrawalLimit)
   setStatus(ui.autoWithdrawal, statusWord(stats?.autoWithdrawalEnabled, 'Active', 'Inactive'))
   ui.autoWithdrawalMode.textContent = autoModeLabel(stats)
   ui.autoWithdrawalHours.textContent = autoHoursLabel(stats)

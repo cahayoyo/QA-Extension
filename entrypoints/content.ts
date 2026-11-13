@@ -59,6 +59,10 @@ function flagOrNull(value: unknown): boolean | null {
   return isVerifiedFlag(value)
 }
 
+function numberOrNull(data: Record<string, unknown> | null, key: string): number | null {
+  return toNumber(data?.[key])
+}
+
 function kycOf(data: Record<string, unknown>): string {
   const status = String(data.kyc_approval_status ?? '').toLowerCase()
   if (status === 'rejected') return 'Rejected'
@@ -87,6 +91,9 @@ function normalizeUser(raw: Record<string, unknown>): NonNullable<PageInfo['user
     hasPhysicalProduct: null,
     role: pick(data, ['role', 'user_type', 'account_type']),
     package: packageNameOf(data),
+    packageRemainingDays: null,
+    packageExpiredAt: '',
+    packageWithdrawalLimit: null,
     kyc: kycOf(data),
   }
 }
@@ -134,9 +141,27 @@ function packageFromResponse(value: unknown): string {
   return ''
 }
 
-async function fetchPackage(userId: string): Promise<string> {
-  if (!userId) return ''
-  return packageFromResponse(await getJson(`/api/user/${userId}/package`))
+type PackageDetails = {
+  name: string
+  remainingDays: number | null
+  expiredAt: string
+  withdrawalLimit: number | null
+}
+
+function packageDetailsOf(value: unknown): PackageDetails | null {
+  if (!recordOf(value) && !Array.isArray(value)) return null
+  const expiredAt = findValue(value, 'Time') ?? findValue(value, 'expired_at')
+  return {
+    name: packageFromResponse(value),
+    remainingDays: toNumber(findValue(value, 'remaining_days')),
+    expiredAt: typeof expiredAt === 'string' ? expiredAt : '',
+    withdrawalLimit: toNumber(findValue(value, 'max_withdrawal_frequency_per_day')),
+  }
+}
+
+async function fetchPackage(userId: string): Promise<PackageDetails | null> {
+  if (!userId) return null
+  return packageDetailsOf(await getJson(`/api/user/${userId}/package`))
 }
 
 async function fetchKyc(): Promise<string> {
@@ -165,6 +190,33 @@ function recordOf(value: unknown): Record<string, unknown> | null {
     : null
 }
 
+function findValue(data: unknown, key: string, depth = 3): unknown {
+  const record = recordOf(data)
+  if (record) {
+    if (key in record) return record[key]
+    if (depth > 0) {
+      for (const value of Object.values(record)) {
+        const found = findValue(value, key, depth - 1)
+        if (found !== undefined) return found
+      }
+    }
+    return undefined
+  }
+  if (Array.isArray(data) && depth > 0) {
+    for (const item of data) {
+      const found = findValue(item, key, depth - 1)
+      if (found !== undefined) return found
+    }
+  }
+  return undefined
+}
+
+function toNumber(value: unknown): number | null {
+  if (value === undefined || value === null || value === '') return null
+  const parsed = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
 function numberOf(data: Record<string, unknown> | null, key: string): number {
   const value = data?.[key]
   if (typeof value === 'number' && Number.isFinite(value)) return value
@@ -188,15 +240,17 @@ async function fetchStats(userId: string): Promise<PageStats | null> {
   if (!userId) return null
   if (Date.now() - statsCachedAt < USER_CACHE_MS) return cachedStats
 
-  const [status, balance, withdrawal] = await Promise.all([
+  const [status, balance, withdrawal, summary] = await Promise.all([
     getJson('/api/user/dashboard/status'),
     getJson(`/api/user/${userId}/balance`),
     getJson('/api/user/withdrawal/status'),
+    getJson('/api/user/transaction/summary'),
   ])
   const statusData = recordOf(status)
   const balanceData = recordOf(balance)
   const withdrawalData = recordOf(withdrawal)
-  if (!statusData && !balanceData && !withdrawalData) return null
+  const summaryData = recordOf(summary)
+  if (!statusData && !balanceData && !withdrawalData && !summaryData) return null
 
   cachedStats = {
     totalProduct: numberOf(statusData, 'total_product'),
@@ -209,6 +263,15 @@ async function fetchStats(userId: string): Promise<PageStats | null> {
     totalPaidGroupChat: numberOf(statusData, 'total_paid_group_chat'),
     totalPaidCourse: numberOf(statusData, 'total_paid_course'),
     totalAffiliateTransaction: numberOf(statusData, 'total_affiliate_transaction'),
+    totalSellerPaidTransaction: numberOf(summaryData, 'total_seller_paid_transaction'),
+    totalSellerPendingTransaction: numberOf(summaryData, 'total_seller_pending_transaction'),
+    totalSellerExpiredTransaction: numberOf(summaryData, 'total_seller_expired_transaction'),
+    totalAffiliatePaidTransaction: numberOf(summaryData, 'total_affiliate_paid_transaction'),
+    totalAffiliatePendingTransaction: numberOf(summaryData, 'total_affiliate_pending_transaction'),
+    totalAffiliateExpiredTransaction: numberOf(summaryData, 'total_affiliate_expired_transaction'),
+    totalDirectPaymentPaidTransaction: numberOf(summaryData, 'total_direct_payment_paid_transaction'),
+    totalDirectPaymentPendingTransaction: numberOf(summaryData, 'total_direct_payment_pending_transaction'),
+    totalDirectPaymentExpiredTransaction: numberOf(summaryData, 'total_direct_payment_expired_transaction'),
     balance: numberOf(balanceData, 'balance'),
     pendingBalance: numberOf(balanceData, 'pending_balance'),
     remainingWithdrawalLimit: numberOf(withdrawalData, 'remaining_withdrawal_limit_per_day'),
@@ -231,13 +294,18 @@ async function fetchUser(): Promise<PageInfo['user']> {
   }
 
   const user = normalizeUser(profile as Record<string, unknown>)
-  const [kyc, packageName, product] = await Promise.all([
+  const [kyc, pkg, product] = await Promise.all([
     fetchKyc(),
-    user.package ? Promise.resolve('') : fetchPackage(user.id),
+    fetchPackage(user.id),
     fetchProductStatus(),
   ])
   if (kyc) user.kyc = kyc
-  if (packageName) user.package = packageName
+  if (pkg) {
+    if (pkg.name) user.package = pkg.name
+    user.packageRemainingDays = pkg.remainingDays
+    user.packageExpiredAt = pkg.expiredAt
+    user.packageWithdrawalLimit = pkg.withdrawalLimit
+  }
   if (product) {
     user.physicalProductBanned = product.physicalProductBanned
     user.hasPhysicalProduct = product.hasPhysicalProduct

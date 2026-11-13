@@ -13,6 +13,9 @@ export type PageUser = {
   hasPhysicalProduct: boolean | null
   role: string
   package: string
+  packageRemainingDays: number | null
+  packageExpiredAt: string
+  packageWithdrawalLimit: number | null
   kyc: string
 }
 
@@ -25,6 +28,15 @@ export type PageStats = {
   totalPaidGroupChat: number
   totalPaidCourse: number
   totalAffiliateTransaction: number
+  totalSellerPaidTransaction: number
+  totalSellerPendingTransaction: number
+  totalSellerExpiredTransaction: number
+  totalAffiliatePaidTransaction: number
+  totalAffiliatePendingTransaction: number
+  totalAffiliateExpiredTransaction: number
+  totalDirectPaymentPaidTransaction: number
+  totalDirectPaymentPendingTransaction: number
+  totalDirectPaymentExpiredTransaction: number
   balance: number
   pendingBalance: number
   remainingWithdrawalLimit: number
