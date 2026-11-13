@@ -1,6 +1,7 @@
 node_modules/
 .output/
 .wxt/
+.serena/
 dist/
 *.log
 .env
