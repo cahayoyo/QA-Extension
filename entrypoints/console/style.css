@@ -40,12 +40,6 @@ body {
   overflow: hidden;
 }
 
-h1 {
-  font-size: 16px;
-  margin: 0 0 4px;
-  color: #ffffff;
-}
-
 h2 {
   font-size: 12px;
   text-transform: uppercase;
@@ -60,6 +54,11 @@ h2 {
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 6px;
+}
+
+.brand {
+  height: 32px;
+  width: auto;
 }
 
 .actions {
