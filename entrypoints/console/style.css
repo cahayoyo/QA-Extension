@@ -42,6 +42,16 @@ h2 {
   margin-bottom: 6px;
 }
 
+.actions {
+  display: flex;
+  gap: 6px;
+}
+
+.actions button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .pane-head button {
   height: 26px;
   padding: 0 10px;

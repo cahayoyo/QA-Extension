@@ -41,6 +41,7 @@ type TabState = {
   console: ConsoleEntry[]
   network: NetworkEntry[]
   recording: boolean
+  logs: boolean
 }
 
 const pending = new Map<number, Map<string, number>>()
@@ -60,6 +61,7 @@ async function loadState(tabId: number): Promise<TabState> {
     console: raw?.console ?? [],
     network: raw?.network ?? [],
     recording: raw?.recording ?? false,
+    logs: raw?.logs ?? false,
   }
 }
 
@@ -276,7 +278,7 @@ async function handle(
     case 'qa:console': {
       if (senderTabId != null) {
         await mutate(senderTabId, (state) => {
-          if (!state.recording) return
+          if (!state.logs) return
           push(state.console, message.payload, MAX_CONSOLE)
         })
       }
@@ -297,7 +299,7 @@ async function handle(
     case 'qa:http': {
       if (senderTabId != null) {
         await mutate(senderTabId, (state) => {
-          if (!state.recording) return
+          if (!state.logs) return
           mergeNetwork(state, message.payload)
         })
       }
@@ -311,6 +313,14 @@ async function handle(
       })
       return { ok: true, tabId }
     }
+    case 'qa:logs': {
+      const tabId = message.payload.tabId ?? (await activeTabId())
+      if (tabId == null) return { ok: false, error: 'No active tab to record' }
+      await mutate(tabId, (state) => {
+        state.logs = message.payload.active
+      })
+      return { ok: true, tabId }
+    }
     case 'qa:meta': {
       const tabId = await activeTabId()
       if (tabId == null) return { ok: true, data: null }
@@ -320,7 +330,7 @@ async function handle(
       const tabId = message.payload?.tabId ?? (await activeTabId())
       const data: CaptureData = tabId != null
         ? await loadState(tabId)
-        : { page: null, steps: [], console: [], network: [], recording: false }
+        : { page: null, steps: [], console: [], network: [], recording: false, logs: false }
       return { ok: true, data, tabId }
     }
     case 'qa:video-start': {
@@ -538,7 +548,7 @@ export default defineBackground(() => {
     const startedAt = pendingOf(details.tabId).get(details.requestId) ?? Date.now()
     pendingOf(details.tabId).delete(details.requestId)
     void mutate(details.tabId, (state) => {
-      if (!state.recording) return
+      if (!state.logs) return
       mergeNetwork(state, {
         at: Date.now(),
         method: details.method,
@@ -553,7 +563,7 @@ export default defineBackground(() => {
     if (details.tabId < 0) return
     pendingOf(details.tabId).delete(details.requestId)
     void mutate(details.tabId, (state) => {
-      if (!state.recording) return
+      if (!state.logs) return
       mergeNetwork(state, {
         at: Date.now(),
         method: details.method,

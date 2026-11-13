@@ -111,10 +111,6 @@ const ui = {
   preview: el<HTMLPreElement>('preview'),
   stepCount: el<HTMLSpanElement>('step-count'),
   steps: el<HTMLOListElement>('steps'),
-  consoleCount: el<HTMLSpanElement>('console-count'),
-  consoleList: el<HTMLUListElement>('console'),
-  networkCount: el<HTMLSpanElement>('network-count'),
-  networkList: el<HTMLUListElement>('network'),
 }
 
 let current: CaptureData | null = null
@@ -311,26 +307,6 @@ function render(): void {
     }),
   )
 
-  ui.consoleCount.textContent = String(current?.console.length ?? 0)
-  ui.consoleList.replaceChildren(
-    ...(current?.console ?? []).map((entry) => {
-      const item = document.createElement('li')
-      item.textContent = `[${entry.level}] ${entry.message}`
-      return item
-    }),
-  )
-
-  ui.networkCount.textContent = String(current?.network.length ?? 0)
-  ui.networkList.replaceChildren(
-    ...(current?.network ?? []).map((entry) => {
-      const item = document.createElement('li')
-      const status = entry.status === 0 ? entry.error ?? 'failed' : String(entry.status)
-      item.textContent = `${entry.method} ${entry.url} -> ${status} (${entry.durationMs} ms)`
-      if (entry.status === 0 || entry.status >= 400) item.classList.add('failed')
-      return item
-    }),
-  )
-
   updatePreview()
   renderRecording()
 }
@@ -401,7 +377,7 @@ async function refreshMeta(): Promise<void> {
       const page = response.data
       current = current
         ? { ...current, page }
-        : { page, steps: [], console: [], network: [], recording: false }
+        : { page, steps: [], console: [], network: [], recording: false, logs: false }
       renderMeta(page)
       updatePreview()
     }
@@ -905,7 +881,7 @@ browser.runtime.onMessage.addListener((message) => {
   if (msg?.type === 'qa:page-updated') {
     current = current
       ? { ...current, page: msg.payload }
-      : { page: msg.payload, steps: [], console: [], network: [], recording: false }
+      : { page: msg.payload, steps: [], console: [], network: [], recording: false, logs: false }
     renderMeta(msg.payload)
     updatePreview()
     return

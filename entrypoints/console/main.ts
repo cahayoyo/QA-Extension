@@ -13,6 +13,8 @@ const tabId = Number(new URLSearchParams(location.search).get('tab'))
 const ui = {
   url: el<HTMLDivElement>('page-url'),
   status: el<HTMLDivElement>('status'),
+  start: el<HTMLButtonElement>('start'),
+  stop: el<HTMLButtonElement>('stop'),
   consoleCount: el<HTMLSpanElement>('console-count'),
   consoleList: el<HTMLUListElement>('console'),
   clearConsole: el<HTMLButtonElement>('clear-console'),
@@ -97,7 +99,7 @@ function groupHead(group: ReturnType<typeof groupNetwork>[number]): HTMLLIElemen
 }
 
 function render(data: CaptureData): void {
-  const key = `${data.page?.url ?? ''}|${data.recording}|${data.console.length}|${data.steps.length}:${
+  const key = `${data.page?.url ?? ''}|${data.logs}|${data.console.length}|${data.steps.length}:${
     data.steps[data.steps.length - 1]?.at ?? 0
   }|${data.network
     .map((entry) => `${entry.at}:${entry.responseBody?.length ?? 0}:${entry.requestBody?.length ?? 0}`)
@@ -106,10 +108,10 @@ function render(data: CaptureData): void {
   rendered = key
 
   ui.url.textContent = data.page?.url ?? 'No page captured'
+  ui.start.disabled = data.logs
+  ui.stop.disabled = !data.logs
   ui.status.textContent =
-    data.page && !data.recording
-      ? 'Recording is off. Press Start in the QA panel to collect console and API requests.'
-      : ''
+    data.page && !data.logs ? 'Logging is off. Press Start to collect console and API requests.' : ''
 
   ui.consoleCount.textContent = String(data.console.length)
   ui.consoleList.replaceChildren(
@@ -155,5 +157,15 @@ function clear(type: 'qa:console-clear' | 'qa:network-clear'): void {
     .catch(() => undefined)
 }
 
+function setLogs(active: boolean): void {
+  if (!Number.isFinite(tabId)) return
+  void browser.runtime
+    .sendMessage({ type: 'qa:logs', payload: { active, tabId } })
+    .then(() => refresh())
+    .catch(() => undefined)
+}
+
+ui.start.addEventListener('click', () => setLogs(true))
+ui.stop.addEventListener('click', () => setLogs(false))
 ui.clearConsole.addEventListener('click', () => clear('qa:console-clear'))
 ui.clearNetwork.addEventListener('click', () => clear('qa:network-clear'))

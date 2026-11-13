@@ -412,10 +412,6 @@ li {
   word-break: break-word;
 }
 
-li.failed {
-  color: var(--danger);
-}
-
 #shot-preview {
   width: 100%;
   border: 1px solid var(--line);

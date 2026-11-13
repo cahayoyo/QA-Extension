@@ -67,6 +67,7 @@ const base: CaptureData = {
   console: [],
   network: [],
   recording: false,
+  logs: false,
 }
 
 const form = {

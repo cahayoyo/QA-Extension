@@ -96,6 +96,7 @@ export type CaptureData = {
   console: ConsoleEntry[]
   network: NetworkEntry[]
   recording: boolean
+  logs: boolean
 }
 
 export type VideoState = {
@@ -119,6 +120,7 @@ export type RuntimeMessage =
   | { type: 'qa:network-clear'; payload: { tabId: number } }
   | { type: 'qa:console-clear'; payload: { tabId: number } }
   | { type: 'qa:record'; payload: { active: boolean; tabId?: number } }
+  | { type: 'qa:logs'; payload: { active: boolean; tabId?: number } }
   | { type: 'qa:meta' }
   | { type: 'qa:capture'; payload?: { tabId: number } }
   | { type: 'qa:clear' }
