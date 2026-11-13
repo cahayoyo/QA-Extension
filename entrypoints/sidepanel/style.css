@@ -91,6 +91,11 @@ header {
   font-size: 12px;
 }
 
+.row span:first-child {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .row span:last-child {
   text-align: right;
   word-break: break-all;
@@ -153,14 +158,14 @@ button {
 }
 
 #fullscreen-video {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: #58a8ab;
+  border-color: #58a8ab;
   color: #ffffff;
 }
 
 #fullscreen-video:hover {
-  background: #4343c7;
-  border-color: #4343c7;
+  background: #4b8f92;
+  border-color: #4b8f92;
   color: #ffffff;
 }
 

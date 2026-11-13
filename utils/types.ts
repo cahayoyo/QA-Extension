@@ -57,6 +57,7 @@ export type PageInfo = {
   title: string
   buildId: string | null
   env: Environment
+  viewport: { width: number; height: number }
   user: PageUser | null
   stats: PageStats | null
   capturedAt: number
@@ -129,6 +130,11 @@ export type OffscreenMessage =
 export type VideoEndedMessage = {
   type: 'qa:video-ended'
   payload: VideoClip
+}
+
+export type PageUpdatedMessage = {
+  type: 'qa:page-updated'
+  payload: PageInfo
 }
 
 export type CaptureResponse =

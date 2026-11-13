@@ -342,6 +342,7 @@ function readPage(user: PageInfo['user'], stats: PageStats | null): PageInfo {
     title: document.title,
     buildId: readBuildId(),
     env: envOf(location.href),
+    viewport: { width: window.innerWidth, height: window.innerHeight },
     user,
     stats,
     capturedAt: Date.now(),
@@ -393,6 +394,13 @@ export default defineContentScript({
       if ((message as { type?: string } | null)?.type !== 'qa:refresh') return
       void refreshPage().then(sendResponse)
       return true
+    })
+
+    // Device mode and window resizes change the tested viewport, not the panel.
+    let resizeTimer = 0
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer)
+      resizeTimer = window.setTimeout(() => void sendPage(), 300)
     })
 
     document.addEventListener(

@@ -218,6 +218,10 @@ async function handle(
           state.page = message.payload
         })
       }
+      // keep an open panel in sync with route, user, and viewport changes
+      void browser.runtime
+        .sendMessage({ type: 'qa:page-updated', payload: message.payload })
+        .catch(() => undefined)
       return { ok: true }
     }
     case 'qa:step': {

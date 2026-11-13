@@ -7,6 +7,7 @@ import type {
   MetaResponse,
   PageInfo,
   PageStats,
+  PageUpdatedMessage,
   ScreenshotResponse,
   VideoClip,
   VideoEndedMessage,
@@ -23,7 +24,7 @@ function el<T extends HTMLElement>(id: string): T {
 const ui = {
   url: el<HTMLDivElement>('page-url'),
   envRow: el<HTMLSpanElement>('env-row'),
-  screenSize: el<HTMLSpanElement>('screen-size'),
+  viewport: el<HTMLSpanElement>('viewport'),
   userAgent: el<HTMLSpanElement>('user-agent'),
   userId: el<HTMLSpanElement>('user-id'),
   fullName: el<HTMLSpanElement>('full-name'),
@@ -224,6 +225,7 @@ function renderMeta(page: PageInfo | null): void {
 
   ui.url.textContent = page?.url ?? '-'
   ui.envRow.textContent = page ? envLabel(page.env) : '-'
+  ui.viewport.textContent = page ? `${page.viewport.width} × ${page.viewport.height}` : '-'
   ui.userId.textContent = user?.id || '-'
   ui.fullName.textContent = user?.name || '-'
   ui.email.textContent = user?.email || '-'
@@ -848,7 +850,15 @@ for (const input of [ui.title, ui.summary, ui.expected, ui.actual]) {
 ui.device.addEventListener('change', updatePreview)
 
 browser.runtime.onMessage.addListener((message) => {
-  const msg = message as VideoEndedMessage | null
+  const msg = message as PageUpdatedMessage | VideoEndedMessage | null
+  if (msg?.type === 'qa:page-updated') {
+    current = current
+      ? { ...current, page: msg.payload }
+      : { page: msg.payload, steps: [], console: [], network: [], recording: false }
+    renderMeta(msg.payload)
+    updatePreview()
+    return
+  }
   if (msg?.type !== 'qa:video-ended') return
   video = null
   clip = msg.payload
@@ -858,8 +868,7 @@ browser.runtime.onMessage.addListener((message) => {
   setRecordStatus(`Preview ready: ${clip.filename} (${formatDuration(clip.durationMs)}, ${formatBytes(clip.bytes)})`)
 })
 
-// Browser values, not the tested page: the panel runs inside the browser itself.
-ui.screenSize.textContent = `${window.screen.width} × ${window.screen.height}`
+// Browser value, not the tested page: the panel runs inside the browser itself.
 ui.userAgent.textContent = navigator.userAgent
 
 void refresh()

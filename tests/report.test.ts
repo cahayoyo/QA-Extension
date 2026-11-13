@@ -8,6 +8,7 @@ const base: CaptureData = {
     title: 'Dashboard',
     buildId: 'abc123',
     env: 'production',
+    viewport: { width: 1280, height: 800 },
     user: {
       id: '1',
       name: 'QA One',
