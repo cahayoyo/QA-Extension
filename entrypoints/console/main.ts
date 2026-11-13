@@ -45,19 +45,32 @@ function jsonLine(text: string): Node {
   return frag
 }
 
-function headerText(list?: [string, string][]): string {
-  return (list ?? []).map(([name, value]) => `${name}: ${value}`).join('\n') || '(none)'
+function headerLines(list?: [string, string][]): Node {
+  const frag = document.createDocumentFragment()
+  if (!list?.length) {
+    frag.append('(none)')
+    return frag
+  }
+  for (const [name, value] of list) {
+    const key = document.createElement('span')
+    key.className = 'k'
+    key.textContent = `${name}: `
+    const val = document.createElement('span')
+    val.className = 's'
+    val.textContent = value
+    frag.append(key, val, '\n')
+  }
+  return frag
 }
 
-function block(title: string, text: string, json = false): HTMLDivElement {
+function block(title: string, body: Node): HTMLDivElement {
   const wrap = document.createElement('div')
   wrap.className = 'block'
   const head = document.createElement('div')
   head.className = 'block-title'
   head.textContent = title
   const pre = document.createElement('pre')
-  if (json) pre.append(jsonLine(text))
-  else pre.textContent = text
+  pre.append(body)
   wrap.append(head, pre)
   return wrap
 }
@@ -72,11 +85,11 @@ function networkItem(entry: NetworkEntry): HTMLLIElement {
   if (entry.status >= 400 || entry.status === 0) details.classList.add('failed')
 
   details.append(summary)
-  if (entry.error) details.append(block('Error', entry.error))
-  details.append(block('Request headers', headerText(entry.requestHeaders)))
-  if (entry.requestBody) details.append(block('Request payload', entry.requestBody, true))
-  details.append(block('Response headers', headerText(entry.responseHeaders)))
-  if (entry.responseBody) details.append(block('Response body', entry.responseBody, true))
+  if (entry.error) details.append(block('Error', document.createTextNode(entry.error)))
+  details.append(block('Request headers', headerLines(entry.requestHeaders)))
+  if (entry.requestBody) details.append(block('Request payload', jsonLine(entry.requestBody)))
+  details.append(block('Response headers', headerLines(entry.responseHeaders)))
+  if (entry.responseBody) details.append(block('Response body', jsonLine(entry.responseBody)))
   li.append(details)
   return li
 }
