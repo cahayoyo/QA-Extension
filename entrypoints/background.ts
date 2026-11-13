@@ -269,7 +269,8 @@ async function handle(
     case 'qa:step': {
       if (senderTabId != null) {
         await mutate(senderTabId, (state) => {
-          if (!state.recording) return
+          // logs imply steps: API groups need the clicked action they belong to
+          if (!state.recording && !state.logs) return
           push(state.steps, message.payload, MAX_STEPS)
         })
       }
