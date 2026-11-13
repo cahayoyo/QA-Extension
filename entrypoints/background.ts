@@ -5,16 +5,23 @@ import type {
   ConsoleEntry,
   MetaResponse,
   NetworkEntry,
+  OffscreenMessage,
+  OffscreenResponse,
   PageInfo,
   RuntimeMessage,
   ScreenshotResponse,
   StepEvent,
+  VideoClip,
+  VideoResponse,
+  VideoState,
 } from '../utils/types'
 
 const MAX_STEPS = 50
 const MAX_CONSOLE = 30
 const MAX_NETWORK = 40
 const STATE_PREFIX = 'qa:state:'
+const VIDEO_KEY = 'qa:video'
+const CLIP_KEY = 'qa:video-clip'
 const API_FILTER = {
   urls: [
     'https://linkreator.id/api/*',
@@ -80,6 +87,92 @@ async function activeTabId(): Promise<number | null> {
   return tabs[0]?.id ?? null
 }
 
+async function loadVideo(): Promise<VideoState | null> {
+  const stored = await browser.storage.session.get(VIDEO_KEY)
+  return (stored[VIDEO_KEY] as VideoState | undefined) ?? null
+}
+
+async function loadClip(): Promise<VideoClip | null> {
+  const stored = await browser.storage.session.get(CLIP_KEY)
+  return (stored[CLIP_KEY] as VideoClip | undefined) ?? null
+}
+
+async function saveClip(clip: VideoClip): Promise<void> {
+  await browser.storage.session.set({ [CLIP_KEY]: clip })
+}
+
+async function discardClip(): Promise<void> {
+  const clip = await loadClip()
+  await browser.storage.session.remove(CLIP_KEY)
+  if (!clip) return
+  await sendOffscreen({ target: 'offscreen', type: 'revoke', url: clip.url })
+}
+
+async function hasOffscreen(): Promise<boolean> {
+  const contexts = await browser.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })
+  return contexts.length > 0
+}
+
+async function ensureOffscreen(): Promise<void> {
+  if (await hasOffscreen()) return
+  await browser.offscreen.createDocument({
+    url: 'offscreen.html',
+    reasons: ['USER_MEDIA', 'BLOBS'],
+    justification: 'Record the active tab and hand the video file to the service worker',
+  })
+}
+
+async function closeOffscreen(): Promise<void> {
+  if (!(await hasOffscreen())) return
+  try {
+    await browser.offscreen.closeDocument()
+  } catch {
+    // already closing
+  }
+}
+
+async function sendOffscreen(message: OffscreenMessage): Promise<OffscreenResponse | null> {
+  try {
+    return (await browser.runtime.sendMessage(message)) as OffscreenResponse
+  } catch {
+    return null
+  }
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+async function saveVideo(url: string, filename: string): Promise<void> {
+  await browser.downloads.download({ url, filename, saveAs: false })
+}
+
+function videoFilename(page: PageInfo | null, tabId: number): string {
+  let host = ''
+  try {
+    host = new URL(page?.url ?? '').hostname
+  } catch {
+    host = ''
+  }
+  const now = new Date()
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  const date = `${pad(now.getDate())}${pad(now.getMonth() + 1)}${now.getFullYear()}`
+  const time = `${pad(now.getHours())}${pad(now.getMinutes())}`
+  return `video-evidence-${host || `tab-${tabId}`}-${date}-${time}`
+}
+
+async function finishVideoForClosedTab(tabId: number): Promise<void> {
+  const video = await loadVideo()
+  if (!video || video.tabId !== tabId) return
+  const stopped = await sendOffscreen({ target: 'offscreen', type: 'stop' })
+  await browser.storage.session.remove(VIDEO_KEY)
+  if (!stopped?.ok || !stopped.clip) return
+  await saveClip(stopped.clip)
+  void browser.runtime
+    .sendMessage({ type: 'qa:video-ended', payload: stopped.clip })
+    .catch(() => undefined)
+}
+
 async function requestPage(tabId: number): Promise<PageInfo | null> {
   try {
     return (await browser.tabs.sendMessage(tabId, { type: 'qa:refresh' })) as PageInfo
@@ -115,7 +208,7 @@ async function refreshTabPage(tabId: number): Promise<PageInfo | null> {
 async function handle(
   message: RuntimeMessage,
   sender: { tab?: { id?: number } },
-): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | { ok: true }> {
+): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | VideoResponse | { ok: true }> {
   const senderTabId = sender.tab?.id
 
   switch (message.type) {
@@ -166,6 +259,78 @@ async function handle(
         : { page: null, steps: [], console: [], network: [], recording: false }
       return { ok: true, data }
     }
+    case 'qa:video-start': {
+      const existing = await loadVideo()
+      if (existing) return { ok: true, state: existing }
+
+      const tabId = await activeTabId()
+      if (tabId == null) return { ok: false, error: 'No active tab to record' }
+
+      try {
+        await discardClip()
+        await ensureOffscreen()
+        const state = await loadState(tabId)
+        const streamId = await browser.tabCapture.getMediaStreamId({ targetTabId: tabId })
+        const base = videoFilename(state.page, tabId)
+        const started = await sendOffscreen({
+          target: 'offscreen',
+          type: 'start',
+          streamId,
+          base,
+        })
+        if (!started?.ok) {
+          await closeOffscreen()
+          return { ok: false, error: started?.error ?? 'The recorder did not start' }
+        }
+        const video: VideoState = { tabId, startedAt: Date.now(), filename: `${base}.webm` }
+        await browser.storage.session.set({ [VIDEO_KEY]: video })
+        return { ok: true, state: video }
+      } catch (error) {
+        await closeOffscreen()
+        return {
+          ok: false,
+          error: `${errorText(error)}. Open the panel from the extension icon, then try again.`,
+        }
+      }
+    }
+    case 'qa:video-stop': {
+      const video = await loadVideo()
+      if (!video) return { ok: true, state: null }
+
+      const stopped = await sendOffscreen({ target: 'offscreen', type: 'stop' })
+      await browser.storage.session.remove(VIDEO_KEY)
+      if (!stopped?.ok || !stopped.clip) {
+        return { ok: false, error: stopped?.error ?? 'The recording could not be saved' }
+      }
+      await saveClip(stopped.clip)
+      return { ok: true, clip: stopped.clip }
+    }
+    case 'qa:video-state': {
+      return { ok: true, state: await loadVideo(), clip: await loadClip() }
+    }
+    case 'qa:video-download': {
+      const clip = await loadClip()
+      if (!clip) return { ok: false, error: 'There is no recording to download' }
+      try {
+        await saveVideo(clip.url, clip.filename)
+      } catch (error) {
+        return { ok: false, error: `The video could not be downloaded: ${errorText(error)}` }
+      }
+      return { ok: true, clip }
+    }
+    case 'qa:video-discard': {
+      await discardClip()
+      return { ok: true }
+    }
+    case 'qa:video-finished': {
+      // the offscreen recorder stops itself at the duration cap
+      await browser.storage.session.remove(VIDEO_KEY)
+      await saveClip(message.payload)
+      void browser.runtime
+        .sendMessage({ type: 'qa:video-ended', payload: message.payload })
+        .catch(() => undefined)
+      return { ok: true }
+    }
     case 'qa:clear': {
       const tabId = await activeTabId()
       if (tabId != null) {
@@ -200,6 +365,7 @@ export default defineBackground(() => {
   browser.tabs.onRemoved.addListener((tabId) => {
     pending.delete(tabId)
     void browser.storage.session.remove(stateKey(tabId))
+    void finishVideoForClosedTab(tabId)
   })
 
   browser.webRequest.onBeforeRequest.addListener((details) => {
@@ -248,6 +414,8 @@ export default defineBackground(() => {
   }, API_FILTER)
 
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    // messages addressed to the offscreen recorder are handled there
+    if ((message as { target?: string } | null)?.target === 'offscreen') return
     handle(message as RuntimeMessage, sender)
       .then(sendResponse)
       .catch((error: unknown) => sendResponse({ ok: false, error: String(error) }))

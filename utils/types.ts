@@ -62,6 +62,19 @@ export type CaptureData = {
   recording: boolean
 }
 
+export type VideoState = {
+  tabId: number
+  startedAt: number
+  filename: string
+}
+
+export type VideoClip = {
+  url: string
+  filename: string
+  durationMs: number
+  bytes: number
+}
+
 export type RuntimeMessage =
   | { type: 'qa:page'; payload: PageInfo }
   | { type: 'qa:step'; payload: StepEvent }
@@ -71,6 +84,22 @@ export type RuntimeMessage =
   | { type: 'qa:capture' }
   | { type: 'qa:clear' }
   | { type: 'qa:screenshot' }
+  | { type: 'qa:video-start' }
+  | { type: 'qa:video-stop' }
+  | { type: 'qa:video-state' }
+  | { type: 'qa:video-download' }
+  | { type: 'qa:video-discard' }
+  | { type: 'qa:video-finished'; payload: VideoClip }
+
+export type OffscreenMessage =
+  | { target: 'offscreen'; type: 'start'; streamId: string; base: string }
+  | { target: 'offscreen'; type: 'stop' }
+  | { target: 'offscreen'; type: 'revoke'; url: string }
+
+export type VideoEndedMessage = {
+  type: 'qa:video-ended'
+  payload: VideoClip
+}
 
 export type CaptureResponse =
   | { ok: true; data: CaptureData }
@@ -83,3 +112,16 @@ export type MetaResponse =
 export type ScreenshotResponse =
   | { ok: true; dataUrl: string }
   | { ok: false; error: string }
+
+export type VideoResponse = {
+  ok: boolean
+  error?: string
+  state?: VideoState | null
+  clip?: VideoClip | null
+}
+
+export type OffscreenResponse = {
+  ok: boolean
+  error?: string
+  clip?: VideoClip
+}

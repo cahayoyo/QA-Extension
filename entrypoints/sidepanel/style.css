@@ -144,7 +144,9 @@ button {
 }
 
 #copy-shot,
-#remove-shot {
+#remove-shot,
+#download-video,
+#remove-video {
   width: 36px;
   padding: 0;
   justify-content: center;
@@ -196,15 +198,52 @@ button.danger:hover {
   border-color: #c2692b;
 }
 
-#shot {
+#shot,
+#record {
   background: #58a8ab;
   border-color: #58a8ab;
   color: #ffffff;
 }
 
-#shot:hover {
+#shot:hover,
+#record:hover {
   background: #4b8f92;
   border-color: #4b8f92;
+}
+
+#record.recording {
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+#record.recording:hover {
+  background: #991b1b;
+  border-color: #991b1b;
+}
+
+#record-time {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+#record.recording .rec-dot {
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.hint {
+  font-size: 11px;
+  color: var(--muted);
+  margin: -4px 0 10px;
+}
+
+.hint.error {
+  color: var(--danger);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
 }
 
 button:disabled {
@@ -333,5 +372,13 @@ li.failed {
   border: 1px solid var(--line);
   border-radius: 6px;
   margin-bottom: 6px;
+}
+
+#record-preview {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin-bottom: 6px;
+  background: #000000;
 }
 

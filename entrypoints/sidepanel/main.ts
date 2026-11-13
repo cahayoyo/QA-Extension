@@ -1,7 +1,17 @@
 import { browser } from 'wxt/browser'
 import { envLabel } from '../../utils/env'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
-import type { CaptureData, CaptureResponse, MetaResponse, PageInfo, ScreenshotResponse } from '../../utils/types'
+import type {
+  CaptureData,
+  CaptureResponse,
+  MetaResponse,
+  PageInfo,
+  ScreenshotResponse,
+  VideoClip,
+  VideoEndedMessage,
+  VideoResponse,
+  VideoState,
+} from '../../utils/types'
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id)
@@ -35,6 +45,14 @@ const ui = {
   shotActions: el<HTMLDivElement>('shot-actions'),
   copyShot: el<HTMLButtonElement>('copy-shot'),
   removeShot: el<HTMLButtonElement>('remove-shot'),
+  record: el<HTMLButtonElement>('record'),
+  recordLabel: el<HTMLSpanElement>('record-label'),
+  recordTime: el<HTMLSpanElement>('record-time'),
+  recordStatus: el<HTMLDivElement>('record-status'),
+  recordPreview: el<HTMLVideoElement>('record-preview'),
+  recordActions: el<HTMLDivElement>('record-actions'),
+  downloadVideo: el<HTMLButtonElement>('download-video'),
+  removeVideo: el<HTMLButtonElement>('remove-video'),
   title: el<HTMLInputElement>('title'),
   summary: el<HTMLTextAreaElement>('summary'),
   device: el<HTMLSelectElement>('device'),
@@ -55,6 +73,9 @@ const ui = {
 
 let current: CaptureData | null = null
 let shotDataUrl: string | null = null
+let video: VideoState | null = null
+let clip: VideoClip | null = null
+let videoTimer: number | null = null
 
 function readForm(): ReportForm {
   return {
@@ -280,6 +301,147 @@ function removeShot(): void {
   updatePreview()
 }
 
+function formatDuration(ms: number): string {
+  const seconds = Math.max(0, Math.floor(ms / 1000))
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+function formatBytes(bytes: number): string {
+  return bytes >= 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    : `${Math.round(bytes / 1024)} KB`
+}
+
+function setRecordStatus(text: string, error = false): void {
+  ui.recordStatus.hidden = !text
+  ui.recordStatus.textContent = text
+  ui.recordStatus.classList.toggle('error', error)
+}
+
+function renderVideo(): void {
+  const active = video !== null
+  ui.record.classList.toggle('recording', active)
+  ui.recordLabel.textContent = active ? 'Stop Recording' : 'Screen Recorder'
+  ui.recordTime.hidden = !active
+  if (video) ui.recordTime.textContent = formatDuration(Date.now() - video.startedAt)
+
+  if (active && videoTimer === null) {
+    videoTimer = window.setInterval(renderVideo, 1000)
+  } else if (!active && videoTimer !== null) {
+    clearInterval(videoTimer)
+    videoTimer = null
+  }
+}
+
+function renderClip(): void {
+  const has = clip !== null
+  ui.recordPreview.hidden = !has
+  ui.recordActions.hidden = !has
+  if (clip) {
+    if (ui.recordPreview.src !== clip.url) ui.recordPreview.src = clip.url
+    return
+  }
+  ui.recordPreview.pause()
+  ui.recordPreview.removeAttribute('src')
+  ui.recordPreview.load()
+}
+
+async function syncVideo(): Promise<void> {
+  try {
+    const response = (await browser.runtime.sendMessage({ type: 'qa:video-state' })) as VideoResponse
+    video = response?.ok ? response.state ?? null : null
+    clip = response?.ok ? response.clip ?? null : null
+  } catch {
+    video = null
+    clip = null
+  }
+  renderVideo()
+  renderClip()
+}
+
+async function toggleVideo(): Promise<void> {
+  if (video) {
+    ui.record.disabled = true
+    setRecordStatus('Preparing preview…')
+    try {
+      const response = (await browser.runtime.sendMessage({ type: 'qa:video-stop' })) as VideoResponse
+      video = null
+      if (response?.ok && response.clip) {
+        clip = response.clip
+        setRecordStatus(
+          `Preview ready: ${clip.filename} (${formatDuration(clip.durationMs)}, ${formatBytes(clip.bytes)})`,
+        )
+      } else {
+        setRecordStatus(response?.error ?? 'The recording could not be saved', true)
+      }
+    } catch {
+      video = null
+      setRecordStatus('The recording could not be saved', true)
+    } finally {
+      ui.record.disabled = false
+      renderVideo()
+      renderClip()
+    }
+    return
+  }
+
+  if (clip) {
+    setRecordStatus('Download or remove the current video before recording again.', true)
+    return
+  }
+
+  ui.record.disabled = true
+  setRecordStatus('Starting recorder…')
+  try {
+    const response = (await browser.runtime.sendMessage({ type: 'qa:video-start' })) as VideoResponse
+    if (response?.ok && response.state) {
+      video = response.state
+      clip = null
+      setRecordStatus('')
+    } else {
+      setRecordStatus(response?.error ?? 'The recorder did not start', true)
+    }
+  } catch {
+    setRecordStatus('The recorder did not start', true)
+  } finally {
+    ui.record.disabled = false
+    renderVideo()
+    renderClip()
+  }
+}
+
+async function downloadVideo(): Promise<void> {
+  if (!clip) return
+  const filename = clip.filename
+  ui.downloadVideo.disabled = true
+  try {
+    const response = (await browser.runtime.sendMessage({ type: 'qa:video-download' })) as VideoResponse
+    if (response?.ok) {
+      setRecordStatus(`Downloaded ${filename}`)
+    } else {
+      setRecordStatus(response?.error ?? 'The video could not be downloaded', true)
+    }
+  } catch {
+    setRecordStatus('The video could not be downloaded', true)
+  } finally {
+    ui.downloadVideo.disabled = false
+  }
+}
+
+async function removeVideo(): Promise<void> {
+  ui.removeVideo.disabled = true
+  clip = null
+  renderClip()
+  setRecordStatus('')
+  try {
+    await browser.runtime.sendMessage({ type: 'qa:video-discard' })
+  } catch {
+    // preview is already cleared
+  } finally {
+    ui.removeVideo.disabled = false
+  }
+}
+
 async function copyReport(): Promise<void> {
   try {
     await navigator.clipboard.writeText(ui.preview.textContent ?? '')
@@ -326,6 +488,9 @@ async function copyShot(): Promise<void> {
 ui.capture.addEventListener('click', () => void refreshMeta())
 ui.clear.addEventListener('click', clearData)
 ui.shot.addEventListener('click', () => void takeShot())
+ui.record.addEventListener('click', () => void toggleVideo())
+ui.downloadVideo.addEventListener('click', () => void downloadVideo())
+ui.removeVideo.addEventListener('click', () => void removeVideo())
 ui.copy.addEventListener('click', () => void copyReport())
 ui.clearForm.addEventListener('click', () => void clearForm())
 ui.start.addEventListener('click', () => void setRecording(true))
@@ -338,4 +503,15 @@ for (const input of [ui.title, ui.summary, ui.expected, ui.actual]) {
 }
 ui.device.addEventListener('change', updatePreview)
 
+browser.runtime.onMessage.addListener((message) => {
+  const msg = message as VideoEndedMessage | null
+  if (msg?.type !== 'qa:video-ended') return
+  video = null
+  clip = msg.payload
+  renderVideo()
+  renderClip()
+  setRecordStatus(`Preview ready: ${clip.filename} (${formatDuration(clip.durationMs)}, ${formatBytes(clip.bytes)})`)
+})
+
 void refresh()
+void syncVideo()
