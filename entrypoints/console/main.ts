@@ -75,16 +75,27 @@ function block(title: string, body: Node): HTMLDivElement {
   return wrap
 }
 
+function nameOf(url: string): string {
+  try {
+    const parsed = new URL(url)
+    const path = parsed.pathname.replace(/\/+$/, '')
+    return path.split('/').pop() || parsed.hostname
+  } catch {
+    return url
+  }
+}
+
 function networkItem(entry: NetworkEntry): HTMLLIElement {
   const li = document.createElement('li')
   const details = document.createElement('details')
   const summary = document.createElement('summary')
-  summary.textContent = `${stamp(entry.at)} ${entry.method} ${entry.status || 'ERR'} ${
-    entry.url
-  } (${entry.durationMs} ms)`
+  summary.textContent = `${stamp(entry.at)} ${entry.method} ${entry.status || 'ERR'} ${nameOf(
+    entry.url,
+  )} (${entry.durationMs} ms)`
+  summary.title = entry.url
   if (entry.status >= 400 || entry.status === 0) details.classList.add('failed')
 
-  details.append(summary)
+  details.append(summary, block('URL', document.createTextNode(entry.url)))
   if (entry.error) details.append(block('Error', document.createTextNode(entry.error)))
   details.append(block('Request headers', headerLines(entry.requestHeaders)))
   if (entry.requestBody) details.append(block('Request payload', jsonLine(entry.requestBody)))
