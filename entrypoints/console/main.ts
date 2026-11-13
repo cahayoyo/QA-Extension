@@ -12,7 +12,6 @@ function el<T extends HTMLElement>(id: string): T {
 const tabId = Number(new URLSearchParams(location.search).get('tab'))
 
 const ui = {
-  url: el<HTMLDivElement>('page-url'),
   status: el<HTMLDivElement>('status'),
   start: el<HTMLButtonElement>('start'),
   stop: el<HTMLButtonElement>('stop'),
@@ -193,7 +192,6 @@ function render(data: CaptureData): void {
   if (key === rendered) return
   rendered = key
 
-  ui.url.textContent = data.page?.url ?? 'No page captured'
   ui.start.disabled = data.logs
   ui.stop.disabled = !data.logs
   ui.status.textContent =
@@ -219,7 +217,6 @@ function render(data: CaptureData): void {
 
 async function refresh(): Promise<void> {
   if (!Number.isFinite(tabId)) {
-    ui.url.textContent = '-'
     ui.status.textContent = 'Open this page from the QA panel button.'
     return
   }
