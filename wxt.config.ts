@@ -2,9 +2,9 @@ import { defineConfig } from 'wxt'
 
 export default defineConfig({
   manifest: {
-    name: 'QA Linkreator',
-    description: 'QA helper for Linkreator: record steps, errors, and generate bug reports.',
-    version: '0.1.0',
+    name: 'Linkreator Extension',
+    description: 'Moonraker selalu dihati',
+    version: '1.0.0',
     permissions: [
       'storage',
       'activeTab',
@@ -24,7 +24,7 @@ export default defineConfig({
       'https://api-sebari.staging.linkreator.id/*',
     ],
     action: {
-      default_title: 'QA Linkreator',
+      default_title: 'Linkreator Extension',
     },
   },
 })

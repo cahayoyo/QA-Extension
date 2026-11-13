@@ -133,7 +133,7 @@ header {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 34px;
+  height: 36px;
   padding: 0 12px;
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 999px;
@@ -197,8 +197,14 @@ header {
   color: #d7dcee;
 }
 
+#stop:not(:disabled) {
+  background: linear-gradient(135deg, #dc2626, #991b1b);
+  border-color: #991b1b;
+  color: #ffffff;
+}
+
 #stop:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.11);
+  background: linear-gradient(135deg, #b91c1c, #7f1d1d);
 }
 
 #start:disabled,
@@ -816,7 +822,7 @@ details.request .chev {
 }
 
 .detail {
-  margin: 2px 12px 10px 38px;
+  margin: 0 0 8px;
   min-width: 0;
   border: 1px solid rgba(124, 92, 255, 0.38);
   border-radius: 10px;
@@ -1050,10 +1056,6 @@ details.request .chev {
 }
 
 @media (max-width: 760px) {
-  .detail {
-    margin-left: 12px;
-  }
-
   .detail-cols {
     grid-template-columns: 1fr;
   }
