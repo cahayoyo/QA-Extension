@@ -147,7 +147,7 @@ button {
   padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: var(--card);
+  background: linear-gradient(135deg, #ffffff, #eef2f7);
   color: var(--ink);
   cursor: pointer;
 }
@@ -158,74 +158,74 @@ button {
 }
 
 #fullscreen-video {
-  background: #58a8ab;
-  border-color: #58a8ab;
+  background: linear-gradient(135deg, #63b4b7, #4b8f92);
+  border-color: transparent;
   color: #ffffff;
 }
 
 #fullscreen-video:hover {
-  background: #4b8f92;
-  border-color: #4b8f92;
+  background: linear-gradient(135deg, #4f9b9e, #3f7a7c);
+  border-color: transparent;
   color: #ffffff;
 }
 
 button:hover {
   border-color: #94a3b8;
-  background: #f1f5f9;
+  background: linear-gradient(135deg, #f8fafc, #e2e8f0);
 }
 
 button.primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--accent);
-  border-color: var(--accent);
+  background: linear-gradient(135deg, #6366f1, #4338ca);
+  border-color: #4338ca;
   color: var(--primary-ink);
   font-weight: 600;
 }
 
 button.primary:hover {
-  background: #4343c7;
-  border-color: #4343c7;
+  background: linear-gradient(135deg, #4f46e5, #3730a3);
+  border-color: #3730a3;
 }
 
 button.danger {
   display: inline-flex;
   align-items: center;
-  background: var(--danger);
-  border-color: var(--danger);
+  background: linear-gradient(135deg, #dc2626, #991b1b);
+  border-color: #991b1b;
   color: #ffffff;
 }
 
 button.danger:hover {
-  background: #991b1b;
-  border-color: #991b1b;
+  background: linear-gradient(135deg, #b91c1c, #7f1d1d);
+  border-color: #7f1d1d;
 }
 
 #clear,
 #clear-form {
-  background: #d77735;
-  border-color: #d77735;
+  background: linear-gradient(135deg, #e8873f, #c2692b);
+  border-color: #c2692b;
   color: #ffffff;
 }
 
 #clear:hover,
 #clear-form:hover {
-  background: #c2692b;
-  border-color: #c2692b;
+  background: linear-gradient(135deg, #d97a2d, #a8531f);
+  border-color: #a8531f;
 }
 
 #shot,
 #record {
-  background: #58a8ab;
-  border-color: #58a8ab;
+  background: linear-gradient(135deg, #63b4b7, #4b8f92);
+  border-color: #4b8f92;
   color: #ffffff;
 }
 
 #shot:hover,
 #record:hover {
-  background: #4b8f92;
-  border-color: #4b8f92;
+  background: linear-gradient(135deg, #4f9b9e, #3f7a7c);
+  border-color: #3f7a7c;
 }
 
 #view-desktop,
@@ -253,13 +253,13 @@ button.danger:hover {
 }
 
 #record.recording {
-  background: var(--danger);
-  border-color: var(--danger);
+  background: linear-gradient(135deg, #dc2626, #991b1b);
+  border-color: #991b1b;
 }
 
 #record.recording:hover {
-  background: #991b1b;
-  border-color: #991b1b;
+  background: linear-gradient(135deg, #b91c1c, #7f1d1d);
+  border-color: #7f1d1d;
 }
 
 #record-time {
