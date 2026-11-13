@@ -228,6 +228,30 @@ button.danger:hover {
   border-color: #4b8f92;
 }
 
+#view-desktop,
+#view-mobile {
+  color: #ffffff;
+  border-color: transparent;
+}
+
+#view-desktop {
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+}
+
+#view-desktop:hover {
+  background: linear-gradient(135deg, #2563eb, #1e40af);
+  border-color: transparent;
+}
+
+#view-mobile {
+  background: linear-gradient(135deg, #a855f7, #6d28d9);
+}
+
+#view-mobile:hover {
+  background: linear-gradient(135deg, #9333ea, #5b21b6);
+  border-color: transparent;
+}
+
 #record.recording {
   background: var(--danger);
   border-color: var(--danger);
