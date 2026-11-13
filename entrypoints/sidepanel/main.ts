@@ -23,6 +23,8 @@ function el<T extends HTMLElement>(id: string): T {
 const ui = {
   url: el<HTMLDivElement>('page-url'),
   envRow: el<HTMLSpanElement>('env-row'),
+  screenSize: el<HTMLSpanElement>('screen-size'),
+  userAgent: el<HTMLSpanElement>('user-agent'),
   userId: el<HTMLSpanElement>('user-id'),
   fullName: el<HTMLSpanElement>('full-name'),
   email: el<HTMLSpanElement>('email'),
@@ -113,6 +115,25 @@ let shotDataUrl: string | null = null
 let video: VideoState | null = null
 let clip: VideoClip | null = null
 let videoTimer: number | null = null
+
+const MAX_MS = 3 * 60 * 1000
+
+// desktopCapture stream ids are bound to the frame that asked for them, so a
+// picked window/screen must be recorded here instead of the offscreen document.
+// shortcut: closing the panel ends a picked window recording, move it to a
+// hidden recorder tab once a recording must survive the panel.
+type LocalRecording = {
+  recorder: MediaRecorder
+  stream: MediaStream
+  audio: AudioContext | null
+  chunks: Blob[]
+  startedAt: number
+  filename: string
+  cap: number
+}
+
+let local: LocalRecording | null = null
+let clipLocal = false
 
 function readForm(): ReportForm {
   return {
@@ -510,6 +531,7 @@ async function syncVideo(): Promise<void> {
     video = null
     clip = null
   }
+  clipLocal = false
   renderVideo()
   renderClip()
 }
@@ -526,8 +548,116 @@ async function chooseScreen(): Promise<{ id?: string; cancelled: boolean }> {
   }
 }
 
+function pickMimeType(): string {
+  const candidates = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+  return candidates.find((type) => MediaRecorder.isTypeSupported(type)) ?? ''
+}
+
+async function startLocal(desktopId: string): Promise<VideoState> {
+  const source = (await browser.runtime.sendMessage({ type: 'qa:video-source' })) as VideoResponse
+  if (!source?.ok || !source.state || !source.streamId) {
+    throw new Error(source?.error ?? 'The recorder did not start')
+  }
+
+  const picked = await navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: desktopId } },
+  } as unknown as MediaStreamConstraints)
+  // desktop capture has no audio track, so tab audio still comes from tabCapture
+  const audioStream = await navigator.mediaDevices
+    .getUserMedia({
+      audio: { mandatory: { chromeMediaSource: 'tab', chromeMediaSourceId: source.streamId } },
+    } as unknown as MediaStreamConstraints)
+    .catch(() => null)
+  const stream = new MediaStream([
+    ...picked.getVideoTracks(),
+    ...(audioStream?.getAudioTracks() ?? []),
+  ])
+
+  const mimeType = pickMimeType()
+  const recorder = new MediaRecorder(stream, {
+    ...(mimeType ? { mimeType } : {}),
+    videoBitsPerSecond: 2_500_000,
+    audioBitsPerSecond: 128_000,
+  })
+  const active: LocalRecording = {
+    recorder,
+    stream,
+    audio: null,
+    chunks: [],
+    startedAt: source.state.startedAt,
+    filename: source.state.filename,
+    cap: 0,
+  }
+  recorder.ondataavailable = (event) => {
+    if (event.data.size > 0) active.chunks.push(event.data)
+  }
+  recorder.start(1000)
+
+  // The captured tab goes silent for the user unless the audio is played back.
+  if (audioStream) {
+    const context = new AudioContext()
+    context.createMediaStreamSource(audioStream).connect(context.destination)
+    void context.resume().catch(() => undefined)
+    active.audio = context
+  }
+
+  local = active
+  active.cap = window.setTimeout(() => void finishLocal(), MAX_MS)
+  return source.state
+}
+
+async function stopLocal(): Promise<VideoClip> {
+  const active = local
+  if (!active) throw new Error('No recording in progress')
+  local = null
+  if (active.cap) clearTimeout(active.cap)
+
+  const durationMs = Date.now() - active.startedAt
+  if (active.recorder.state !== 'inactive') {
+    await new Promise<void>((resolve) => {
+      active.recorder.onstop = () => resolve()
+      active.recorder.stop()
+    })
+  }
+
+  const blob = new Blob(active.chunks, { type: 'video/webm' })
+  active.stream.getTracks().forEach((track) => track.stop())
+  await active.audio?.close().catch(() => undefined)
+  return {
+    url: URL.createObjectURL(blob),
+    filename: active.filename,
+    durationMs,
+    bytes: blob.size,
+  }
+}
+
+async function finishLocal(): Promise<void> {
+  if (!local) return
+  ui.record.disabled = true
+  setRecordStatus('Preparing preview…')
+  try {
+    clip = await stopLocal()
+    clipLocal = true
+    setRecordStatus(
+      `Preview ready: ${clip.filename} (${formatDuration(clip.durationMs)}, ${formatBytes(clip.bytes)})`,
+    )
+  } catch {
+    setRecordStatus('The recording could not be saved', true)
+  } finally {
+    video = null
+    ui.record.disabled = false
+    renderVideo()
+    renderClip()
+  }
+}
+
 async function toggleVideo(): Promise<void> {
   if (video) {
+    if (local) {
+      await finishLocal()
+      return
+    }
     ui.record.disabled = true
     setRecordStatus('Preparing preview…')
     try {
@@ -535,6 +665,7 @@ async function toggleVideo(): Promise<void> {
       video = null
       if (response?.ok && response.clip) {
         clip = response.clip
+        clipLocal = false
         setRecordStatus(
           `Preview ready: ${clip.filename} (${formatDuration(clip.durationMs)}, ${formatBytes(clip.bytes)})`,
         )
@@ -567,19 +698,27 @@ async function toggleVideo(): Promise<void> {
   }
   setRecordStatus('Starting recorder…')
   try {
-    const response = (await browser.runtime.sendMessage({
-      type: 'qa:video-start',
-      desktopStreamId: screen.id,
-    })) as VideoResponse
-    if (response?.ok && response.state) {
-      video = response.state
+    if (screen.id) {
+      video = await startLocal(screen.id)
       clip = null
+      clipLocal = false
       setRecordStatus('')
     } else {
-      setRecordStatus(response?.error ?? 'The recorder did not start', true)
+      const response = (await browser.runtime.sendMessage({ type: 'qa:video-start' })) as VideoResponse
+      if (response?.ok && response.state) {
+        video = response.state
+        clip = null
+        clipLocal = false
+        setRecordStatus('')
+      } else {
+        setRecordStatus(response?.error ?? 'The recorder did not start', true)
+      }
     }
-  } catch {
-    setRecordStatus('The recorder did not start', true)
+  } catch (error) {
+    setRecordStatus(
+      error instanceof Error ? `Recording failed: ${error.message}` : 'The recorder did not start',
+      true,
+    )
   } finally {
     ui.record.disabled = false
     renderVideo()
@@ -602,11 +741,17 @@ async function downloadVideo(): Promise<void> {
   const filename = clip.filename
   ui.downloadVideo.disabled = true
   try {
-    const response = (await browser.runtime.sendMessage({ type: 'qa:video-download' })) as VideoResponse
-    if (response?.ok) {
+    // the panel-made clip URL only lives in this document
+    if (clipLocal) {
+      await browser.downloads.download({ url: clip.url, filename, saveAs: false })
       setRecordStatus(`Downloaded ${filename}`)
     } else {
-      setRecordStatus(response?.error ?? 'The video could not be downloaded', true)
+      const response = (await browser.runtime.sendMessage({ type: 'qa:video-download' })) as VideoResponse
+      if (response?.ok) {
+        setRecordStatus(`Downloaded ${filename}`)
+      } else {
+        setRecordStatus(response?.error ?? 'The video could not be downloaded', true)
+      }
     }
   } catch {
     setRecordStatus('The video could not be downloaded', true)
@@ -617,6 +762,8 @@ async function downloadVideo(): Promise<void> {
 
 async function removeVideo(): Promise<void> {
   ui.removeVideo.disabled = true
+  if (clipLocal && clip) URL.revokeObjectURL(clip.url)
+  clipLocal = false
   clip = null
   renderClip()
   setRecordStatus('')
@@ -705,10 +852,15 @@ browser.runtime.onMessage.addListener((message) => {
   if (msg?.type !== 'qa:video-ended') return
   video = null
   clip = msg.payload
+  clipLocal = false
   renderVideo()
   renderClip()
   setRecordStatus(`Preview ready: ${clip.filename} (${formatDuration(clip.durationMs)}, ${formatBytes(clip.bytes)})`)
 })
+
+// Browser values, not the tested page: the panel runs inside the browser itself.
+ui.screenSize.textContent = `${window.screen.width} × ${window.screen.height}`
+ui.userAgent.textContent = navigator.userAgent
 
 void refresh()
 void syncVideo()

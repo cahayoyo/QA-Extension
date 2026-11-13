@@ -276,7 +276,6 @@ async function handle(
           target: 'offscreen',
           type: 'start',
           streamId,
-          desktopStreamId: message.desktopStreamId,
           base,
         })
         if (!started?.ok) {
@@ -292,6 +291,18 @@ async function handle(
           ok: false,
           error: `${errorText(error)}. Open the panel from the extension icon, then try again.`,
         }
+      }
+    }
+    case 'qa:video-source': {
+      const tabId = await activeTabId()
+      if (tabId == null) return { ok: false, error: 'No active tab to record' }
+      try {
+        const state = await loadState(tabId)
+        const base = videoFilename(state.page, tabId)
+        const streamId = await browser.tabCapture.getMediaStreamId({ targetTabId: tabId })
+        return { ok: true, streamId, state: { tabId, startedAt: Date.now(), filename: `${base}.webm` } }
+      } catch (error) {
+        return { ok: false, error: errorText(error) }
       }
     }
     case 'qa:video-stop': {
