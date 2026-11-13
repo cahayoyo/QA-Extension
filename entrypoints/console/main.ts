@@ -21,6 +21,7 @@ const ui = {
   clearConsole: el<HTMLButtonElement>('clear-console'),
   networkCount: el<HTMLSpanElement>('network-count'),
   networkList: el<HTMLUListElement>('network'),
+  collapseAll: el<HTMLButtonElement>('collapse-all'),
   clearNetwork: el<HTMLButtonElement>('clear-network'),
 }
 
@@ -228,7 +229,22 @@ function setLogs(active: boolean): void {
     .catch(() => undefined)
 }
 
+// First press folds the open requests inside a group, the next press folds the
+// action groups themselves.
+function collapseAll(): void {
+  const openRequests = [...ui.networkList.querySelectorAll<HTMLDetailsElement>('details.request')].filter(
+    (node) => node.open && node.closest<HTMLDetailsElement>('details.group-details')?.open,
+  )
+  const targets = openRequests.length
+    ? openRequests
+    : [...ui.networkList.querySelectorAll<HTMLDetailsElement>('details.group-details')].filter(
+        (node) => node.open,
+      )
+  for (const node of targets) node.open = false
+}
+
 ui.start.addEventListener('click', () => setLogs(true))
 ui.stop.addEventListener('click', () => setLogs(false))
+ui.collapseAll.addEventListener('click', collapseAll)
 ui.clearConsole.addEventListener('click', () => clear('qa:console-clear'))
 ui.clearNetwork.addEventListener('click', () => clear('qa:network-clear'))
