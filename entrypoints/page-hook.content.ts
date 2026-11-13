@@ -11,6 +11,168 @@ function stringify(value: unknown): string {
   }
 }
 
+const MAX_BODY = 20000
+
+function cut(text: string): string {
+  return text.length > MAX_BODY ? `${text.slice(0, MAX_BODY)}\n… (truncated)` : text
+}
+
+function describeBody(value: unknown): string | undefined {
+  if (value == null) return undefined
+  if (typeof value === 'string') return cut(value)
+  if (value instanceof URLSearchParams) return cut(value.toString())
+  if (value instanceof FormData) {
+    const parts: string[] = []
+    value.forEach((item, key) => parts.push(`${key}=${typeof item === 'string' ? item : item.name}`))
+    return cut(parts.join('&'))
+  }
+  if (value instanceof Blob) return `[blob ${value.type || 'binary'} ${value.size} bytes]`
+  try {
+    return cut(JSON.stringify(value))
+  } catch {
+    return undefined
+  }
+}
+
+function apiUrl(url: string): string | null {
+  try {
+    const parsed = new URL(url, location.href)
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null
+    if (/^api-sebari\./.test(parsed.hostname)) return parsed.href
+    return parsed.pathname.startsWith('/api/') ? parsed.href : null
+  } catch {
+    return null
+  }
+}
+
+function readHeaders(text: string): [string, string][] {
+  const out: [string, string][] = []
+  for (const line of text.split(/\r?\n/)) {
+    const at = line.indexOf(':')
+    if (at > 0) out.push([line.slice(0, at).trim(), line.slice(at + 1).trim()])
+  }
+  return out
+}
+
+type Post = (type: string, payload: unknown) => void
+
+function hookHttp(post: Post): void {
+  const originalFetch = window.fetch
+  window.fetch = function (input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+    const startedAt = Date.now()
+    let url = ''
+    let method = 'GET'
+    if (typeof input === 'string') url = input
+    else if (input instanceof URL) url = input.href
+    else {
+      url = input.url
+      method = input.method
+    }
+    if (init?.method) method = init.method
+
+    const target = apiUrl(url)
+    const requestBody = describeBody(init?.body)
+    const requestHeaders: [string, string][] = init?.headers ? [...new Headers(init.headers)] : []
+
+    return originalFetch(input, init).then((response) => {
+      if (!target) return response
+      void (async () => {
+        let responseBody: string | undefined
+        try {
+          responseBody = cut(await response.clone().text())
+        } catch {
+          // opaque or already consumed
+        }
+        try {
+          post('http', {
+            at: startedAt,
+            method: method.toUpperCase(),
+            url: target,
+            status: response.status,
+            durationMs: Date.now() - startedAt,
+            requestBody,
+            responseBody,
+            requestHeaders,
+            responseHeaders: [...response.headers],
+          })
+        } catch {
+          // never break the page if recording fails
+        }
+      })()
+      return response
+    })
+  } as typeof window.fetch
+
+  type Meta = { method: string; url: string; headers: [string, string][]; at: number }
+
+  const meta = new WeakMap<XMLHttpRequest, Meta>()
+  const originalOpen = XMLHttpRequest.prototype.open
+  const originalSend = XMLHttpRequest.prototype.send
+  const originalSetHeader = XMLHttpRequest.prototype.setRequestHeader
+
+  XMLHttpRequest.prototype.open = function (
+    this: XMLHttpRequest,
+    method: string,
+    url: string | URL,
+    ...rest: unknown[]
+  ) {
+    meta.set(this, { method: String(method).toUpperCase(), url: String(url), headers: [], at: 0 })
+    return (originalOpen as unknown as (...args: unknown[]) => void).call(this, method, url, ...rest)
+  } as typeof XMLHttpRequest.prototype.open
+
+  XMLHttpRequest.prototype.setRequestHeader = function (
+    this: XMLHttpRequest,
+    name: string,
+    value: string,
+  ) {
+    meta.get(this)?.headers.push([name, value])
+    return originalSetHeader.call(this, name, value)
+  }
+
+  XMLHttpRequest.prototype.send = function (
+    this: XMLHttpRequest,
+    body?: Document | XMLHttpRequestBodyInit | null,
+  ) {
+    const info = meta.get(this)
+    if (!info) return originalSend.call(this, body)
+
+    const target = apiUrl(info.url)
+    info.at = Date.now()
+    const requestBody = describeBody(body)
+    const xhr = this
+
+    xhr.addEventListener('loadend', () => {
+      if (!target) return
+      let responseBody: string | undefined
+      try {
+        const type = xhr.getResponseHeader('content-type') ?? ''
+        if (!type || /json|text|xml|javascript|x-www-form-urlencoded/i.test(type)) {
+          responseBody = cut(xhr.responseText)
+        }
+      } catch {
+        // responseText is unavailable for non-text responses
+      }
+      try {
+        post('http', {
+          at: info.at,
+          method: info.method,
+          url: target,
+          status: xhr.status,
+          durationMs: Date.now() - info.at,
+          requestBody,
+          responseBody,
+          requestHeaders: info.headers,
+          responseHeaders: readHeaders(xhr.getAllResponseHeaders()),
+        })
+      } catch {
+        // never break the page if recording fails
+      }
+    })
+
+    return originalSend.call(this, body)
+  }
+}
+
 export default defineContentScript({
   matches: MATCHES,
   world: 'MAIN',
@@ -69,5 +231,9 @@ export default defineContentScript({
 
     window.addEventListener('popstate', route)
     window.addEventListener('hashchange', route)
+
+    // API calls are captured here because webRequest only sees url and status;
+    // payload and response bodies exist only inside the page.
+    hookHttp(post)
   },
 })

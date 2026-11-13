@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser'
-import type { CaptureData, CaptureResponse } from '../../utils/types'
+import type { CaptureData, CaptureResponse, NetworkEntry } from '../../utils/types'
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id)
@@ -16,12 +16,56 @@ const ui = {
   consoleList: el<HTMLUListElement>('console'),
   networkCount: el<HTMLSpanElement>('network-count'),
   networkList: el<HTMLUListElement>('network'),
+  clearNetwork: el<HTMLButtonElement>('clear-network'),
 }
 
 let rendered = ''
 
 function stamp(at: number): string {
   return new Date(at).toLocaleTimeString('en-GB', { hour12: false })
+}
+
+function pretty(text: string): string {
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2)
+  } catch {
+    return text
+  }
+}
+
+function headerText(list?: [string, string][]): string {
+  return (list ?? []).map(([name, value]) => `${name}: ${value}`).join('\n') || '(none)'
+}
+
+function block(title: string, text: string): HTMLDivElement {
+  const wrap = document.createElement('div')
+  wrap.className = 'block'
+  const head = document.createElement('div')
+  head.className = 'block-title'
+  head.textContent = title
+  const pre = document.createElement('pre')
+  pre.textContent = text
+  wrap.append(head, pre)
+  return wrap
+}
+
+function networkItem(entry: NetworkEntry): HTMLLIElement {
+  const li = document.createElement('li')
+  const details = document.createElement('details')
+  const summary = document.createElement('summary')
+  summary.textContent = `${stamp(entry.at)} ${entry.method} ${entry.status || 'ERR'} ${
+    entry.url
+  } (${entry.durationMs} ms)`
+  if (entry.status >= 400 || entry.status === 0) details.classList.add('failed')
+
+  details.append(summary)
+  if (entry.error) details.append(block('Error', entry.error))
+  details.append(block('Request headers', headerText(entry.requestHeaders)))
+  if (entry.requestBody) details.append(block('Request payload', pretty(entry.requestBody)))
+  details.append(block('Response headers', headerText(entry.responseHeaders)))
+  if (entry.responseBody) details.append(block('Response body', pretty(entry.responseBody)))
+  li.append(details)
+  return li
 }
 
 function item(at: number, text: string, cls = ''): HTMLLIElement {
@@ -35,7 +79,9 @@ function item(at: number, text: string, cls = ''): HTMLLIElement {
 }
 
 function render(data: CaptureData): void {
-  const key = `${data.page?.url ?? ''}|${data.recording}|${data.console.length}|${data.network.length}`
+  const key = `${data.page?.url ?? ''}|${data.recording}|${data.console.length}|${data.network
+    .map((entry) => `${entry.at}:${entry.responseBody?.length ?? 0}:${entry.requestBody?.length ?? 0}`)
+    .join(',')}`
   if (key === rendered) return
   rendered = key
 
@@ -52,17 +98,7 @@ function render(data: CaptureData): void {
   ui.consoleList.scrollTop = ui.consoleList.scrollHeight
 
   ui.networkCount.textContent = String(data.network.length)
-  ui.networkList.replaceChildren(
-    ...data.network.map((entry) =>
-      item(
-        entry.at,
-        `${entry.method} ${entry.status || 'ERR'} ${entry.url} (${entry.durationMs} ms)${
-          entry.error ? ` ${entry.error}` : ''
-        }`,
-        entry.status >= 400 || entry.error ? 'failed' : '',
-      ),
-    ),
-  )
+  ui.networkList.replaceChildren(...data.network.map(networkItem))
   ui.networkList.scrollTop = ui.networkList.scrollHeight
 }
 
@@ -85,3 +121,11 @@ async function refresh(): Promise<void> {
 
 void refresh()
 setInterval(() => void refresh(), 1000)
+
+ui.clearNetwork.addEventListener('click', () => {
+  if (!Number.isFinite(tabId)) return
+  void browser.runtime
+    .sendMessage({ type: 'qa:network-clear', payload: { tabId } })
+    .then(() => refresh())
+    .catch(() => undefined)
+})

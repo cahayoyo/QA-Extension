@@ -31,7 +31,33 @@ h2 {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted);
-  margin: 0 0 6px;
+  margin: 0;
+}
+
+.pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.pane-head button {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid #c2692b;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #e8873f, #c2692b);
+  color: #ffffff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pane-head button:hover {
+  background: linear-gradient(135deg, #d97a2d, #a8531f);
+  border-color: #a8531f;
 }
 
 header {
@@ -99,4 +125,45 @@ li.warn {
 li.error,
 li.failed {
   color: var(--danger);
+}
+
+li details {
+  color: var(--ink);
+}
+
+li.failed summary {
+  color: var(--danger);
+}
+
+summary {
+  cursor: pointer;
+}
+
+summary::marker {
+  color: var(--muted);
+}
+
+.block {
+  margin: 6px 0 2px;
+}
+
+.block-title {
+  font: 11px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 2px;
+}
+
+.block pre {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  font: 11px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 260px;
+  overflow: auto;
 }

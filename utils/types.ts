@@ -84,6 +84,10 @@ export type NetworkEntry = {
   status: number
   durationMs: number
   error?: string
+  requestHeaders?: [string, string][]
+  responseHeaders?: [string, string][]
+  requestBody?: string
+  responseBody?: string
 }
 
 export type CaptureData = {
@@ -111,6 +115,8 @@ export type RuntimeMessage =
   | { type: 'qa:page'; payload: PageInfo }
   | { type: 'qa:step'; payload: StepEvent }
   | { type: 'qa:console'; payload: ConsoleEntry }
+  | { type: 'qa:http'; payload: NetworkEntry }
+  | { type: 'qa:network-clear'; payload: { tabId: number } }
   | { type: 'qa:record'; payload: { active: boolean; tabId?: number } }
   | { type: 'qa:meta' }
   | { type: 'qa:capture'; payload?: { tabId: number } }

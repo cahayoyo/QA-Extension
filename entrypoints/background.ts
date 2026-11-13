@@ -85,6 +85,34 @@ function push<T>(list: T[], item: T, max: number): void {
   if (list.length > max) list.splice(0, list.length - max)
 }
 
+// webRequest sees the call, the page hook sees its bodies; match the two so one
+// API hit stays one entry.
+const MERGE_WINDOW_MS = 3000
+
+function mergeNetwork(state: TabState, entry: NetworkEntry): void {
+  let existing: NetworkEntry | undefined
+  for (let i = state.network.length - 1; i >= 0; i--) {
+    const item = state.network[i]
+    if (!item || Math.abs(item.at - entry.at) > MERGE_WINDOW_MS) break
+    if (item.method === entry.method && item.url === entry.url) {
+      existing = item
+      break
+    }
+  }
+  if (!existing) {
+    push(state.network, entry, MAX_NETWORK)
+    return
+  }
+  existing.at = Math.min(existing.at, entry.at)
+  existing.status = entry.status || existing.status
+  existing.durationMs = entry.durationMs || existing.durationMs
+  existing.error = entry.error ?? existing.error
+  existing.requestBody = entry.requestBody ?? existing.requestBody
+  existing.responseBody = entry.responseBody ?? existing.responseBody
+  existing.requestHeaders = entry.requestHeaders ?? existing.requestHeaders
+  existing.responseHeaders = entry.responseHeaders ?? existing.responseHeaders
+}
+
 function pendingOf(tabId: number): Map<string, number> {
   let map = pending.get(tabId)
   if (!map) {
@@ -250,6 +278,21 @@ async function handle(
         await mutate(senderTabId, (state) => {
           if (!state.recording) return
           push(state.console, message.payload, MAX_CONSOLE)
+        })
+      }
+      return { ok: true }
+    }
+    case 'qa:network-clear': {
+      await mutate(message.payload.tabId, (state) => {
+        state.network = []
+      })
+      return { ok: true }
+    }
+    case 'qa:http': {
+      if (senderTabId != null) {
+        await mutate(senderTabId, (state) => {
+          if (!state.recording) return
+          mergeNetwork(state, message.payload)
         })
       }
       return { ok: true }
@@ -490,17 +533,13 @@ export default defineBackground(() => {
     pendingOf(details.tabId).delete(details.requestId)
     void mutate(details.tabId, (state) => {
       if (!state.recording) return
-      push(
-        state.network,
-        {
-          at: Date.now(),
-          method: details.method,
-          url: details.url,
-          status: details.statusCode ?? 0,
-          durationMs: Date.now() - startedAt,
-        },
-        MAX_NETWORK,
-      )
+      mergeNetwork(state, {
+        at: Date.now(),
+        method: details.method,
+        url: details.url,
+        status: details.statusCode ?? 0,
+        durationMs: Date.now() - startedAt,
+      })
     })
   }, API_FILTER)
 
@@ -509,18 +548,14 @@ export default defineBackground(() => {
     pendingOf(details.tabId).delete(details.requestId)
     void mutate(details.tabId, (state) => {
       if (!state.recording) return
-      push(
-        state.network,
-        {
-          at: Date.now(),
-          method: details.method,
-          url: details.url,
-          status: 0,
-          durationMs: 0,
-          error: details.error,
-        },
-        MAX_NETWORK,
-      )
+      mergeNetwork(state, {
+        at: Date.now(),
+        method: details.method,
+        url: details.url,
+        status: 0,
+        durationMs: 0,
+        error: details.error,
+      })
     })
   }, API_FILTER)
 

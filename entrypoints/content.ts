@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser'
-import type { ConsoleEntry, PageInfo, PageStats, StepEvent } from '../utils/types'
+import type { ConsoleEntry, NetworkEntry, PageInfo, PageStats, StepEvent } from '../utils/types'
 import { envOf } from '../utils/env'
 
 const MATCHES = ['https://linkreator.id/*', 'https://staging.linkreator.id/*']
@@ -472,6 +472,38 @@ export default defineContentScript({
       if (type === 'route') {
         void sendPage()
         sendStep({ at: Date.now(), kind: 'route', label: `Open ${location.pathname}` })
+      }
+
+      if (type === 'http') {
+        const entry = payload as NetworkEntry
+        if (typeof entry.url !== 'string' || typeof entry.method !== 'string') return
+        const headers = (value: unknown): [string, string][] =>
+          Array.isArray(value)
+            ? value
+                .filter(
+                  (item): item is [string, string] =>
+                    Array.isArray(item) &&
+                    typeof item[0] === 'string' &&
+                    typeof item[1] === 'string',
+                )
+                .slice(0, 60)
+            : []
+        void browser.runtime.sendMessage({
+          type: 'qa:http',
+          payload: {
+            at: typeof entry.at === 'number' ? entry.at : Date.now(),
+            method: entry.method.slice(0, 10),
+            url: entry.url.slice(0, 2000),
+            status: typeof entry.status === 'number' ? entry.status : 0,
+            durationMs: typeof entry.durationMs === 'number' ? entry.durationMs : 0,
+            error: typeof entry.error === 'string' ? entry.error.slice(0, 500) : undefined,
+            requestBody: typeof entry.requestBody === 'string' ? entry.requestBody.slice(0, 20000) : undefined,
+            responseBody:
+              typeof entry.responseBody === 'string' ? entry.responseBody.slice(0, 20000) : undefined,
+            requestHeaders: headers(entry.requestHeaders),
+            responseHeaders: headers(entry.responseHeaders),
+          } satisfies NetworkEntry,
+        })
       }
     })
   },
