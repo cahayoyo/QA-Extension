@@ -1,0 +1,20 @@
+{
+  "name": "qa-linkreator-extension",
+  "description": "QA helper untuk Linkreator: rekam langkah, error, dan buat laporan bug.",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "zip": "wxt zip",
+    "compile": "tsc --noEmit",
+    "test": "node tests/report.test.ts",
+    "postinstall": "wxt prepare"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2",
+    "wxt": "^0.21.5"
+  }
+}

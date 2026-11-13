@@ -1,0 +1,60 @@
+export type Environment = 'production' | 'staging' | 'unknown'
+
+export type PageUser = {
+  id: string
+  name: string
+  email: string
+  role: string
+}
+
+export type PageInfo = {
+  url: string
+  title: string
+  buildId: string | null
+  env: Environment
+  user: PageUser | null
+  capturedAt: number
+}
+
+export type StepEvent = {
+  at: number
+  kind: 'click' | 'input' | 'route'
+  label: string
+}
+
+export type ConsoleEntry = {
+  at: number
+  level: 'error' | 'warn'
+  message: string
+}
+
+export type NetworkEntry = {
+  at: number
+  method: string
+  url: string
+  status: number
+  durationMs: number
+  error?: string
+}
+
+export type CaptureData = {
+  page: PageInfo | null
+  steps: StepEvent[]
+  console: ConsoleEntry[]
+  network: NetworkEntry[]
+}
+
+export type RuntimeMessage =
+  | { type: 'qa:page'; payload: PageInfo }
+  | { type: 'qa:step'; payload: StepEvent }
+  | { type: 'qa:console'; payload: ConsoleEntry }
+  | { type: 'qa:capture' }
+  | { type: 'qa:screenshot' }
+
+export type CaptureResponse =
+  | { ok: true; data: CaptureData }
+  | { ok: false; error: string }
+
+export type ScreenshotResponse =
+  | { ok: true; dataUrl: string }
+  | { ok: false; error: string }
