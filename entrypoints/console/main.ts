@@ -88,6 +88,8 @@ function nameOf(url: string): string {
 function networkItem(entry: NetworkEntry): HTMLLIElement {
   const li = document.createElement('li')
   const details = document.createElement('details')
+  details.className = 'request'
+  details.dataset.at = String(entry.at)
   const summary = document.createElement('summary')
   summary.textContent = `${stamp(entry.at)} ${entry.method} ${entry.status || 'ERR'} ${nameOf(
     entry.url,
@@ -115,9 +117,9 @@ function item(at: number, text: string, cls = ''): HTMLLIElement {
   return li
 }
 
-function groupHead(group: ReturnType<typeof groupNetwork>[number]): HTMLLIElement {
-  const li = document.createElement('li')
-  li.className = 'group-head'
+function groupHead(group: ReturnType<typeof groupNetwork>[number]): HTMLElement {
+  const head = document.createElement('summary')
+  head.className = 'group-head'
   const time = document.createElement('span')
   time.className = 'at'
   time.textContent = group.at ? stamp(group.at) : ''
@@ -127,8 +129,34 @@ function groupHead(group: ReturnType<typeof groupNetwork>[number]): HTMLLIElemen
   const count = document.createElement('span')
   count.className = 'count'
   count.textContent = `${group.entries.length} req`
-  li.append(time, label, count)
+  head.append(time, label, count)
+  return head
+}
+
+function groupItem(
+  group: ReturnType<typeof groupNetwork>[number],
+  openGroups: Set<string>,
+): HTMLLIElement {
+  const li = document.createElement('li')
+  li.className = 'group'
+  const details = document.createElement('details')
+  details.className = 'group-details'
+  details.dataset.at = String(group.at)
+  details.open = openGroups.has(String(group.at))
+  const list = document.createElement('ul')
+  list.className = 'group-list'
+  list.replaceChildren(...group.entries.map(networkItem))
+  details.append(groupHead(group), list)
+  li.append(details)
   return li
+}
+
+function openKeys(selector: string): Set<string> {
+  return new Set(
+    [...ui.networkList.querySelectorAll<HTMLDetailsElement>(selector)]
+      .filter((node) => node.open)
+      .map((node) => node.dataset.at ?? ''),
+  )
 }
 
 function render(data: CaptureData): void {
@@ -153,12 +181,14 @@ function render(data: CaptureData): void {
   ui.consoleList.scrollTop = ui.consoleList.scrollHeight
 
   ui.networkCount.textContent = String(data.network.length)
+  const openGroups = openKeys('details.group-details')
+  const openRequests = openKeys('details.request')
   ui.networkList.replaceChildren(
-    ...groupNetwork(data.steps, data.network).flatMap((group) => [
-      groupHead(group),
-      ...group.entries.map(networkItem),
-    ]),
+    ...groupNetwork(data.steps, data.network).map((group) => groupItem(group, openGroups)),
   )
+  for (const node of ui.networkList.querySelectorAll<HTMLDetailsElement>('details.request')) {
+    node.open = openRequests.has(node.dataset.at ?? '')
+  }
   ui.networkList.scrollTop = ui.networkList.scrollHeight
 }
 
