@@ -37,12 +37,13 @@ const ui = {
   copyShot: el<HTMLButtonElement>('copy-shot'),
   removeShot: el<HTMLButtonElement>('remove-shot'),
   title: el<HTMLInputElement>('title'),
-  module: el<HTMLInputElement>('module'),
+  summary: el<HTMLInputElement>('summary'),
+  device: el<HTMLSelectElement>('device'),
   severity: el<HTMLSelectElement>('severity'),
   expected: el<HTMLTextAreaElement>('expected'),
   actual: el<HTMLTextAreaElement>('actual'),
   copy: el<HTMLButtonElement>('copy'),
-  download: el<HTMLButtonElement>('download'),
+  clearForm: el<HTMLButtonElement>('clear-form'),
   preview: el<HTMLPreElement>('preview'),
   stepCount: el<HTMLSpanElement>('step-count'),
   steps: el<HTMLOListElement>('steps'),
@@ -70,8 +71,9 @@ function notify(message: string, ok = false): void {
 function readForm(): ReportForm {
   return {
     title: ui.title.value,
-    module: ui.module.value,
+    summary: ui.summary.value,
     severity: ui.severity.value,
+    device: ui.device.value as ReportForm['device'],
     expected: ui.expected.value,
     actual: ui.actual.value,
   }
@@ -242,11 +244,10 @@ async function copyReport(): Promise<void> {
   }
 }
 
-function downloadReport(): void {
-  const blob = new Blob([ui.preview.textContent ?? ''], { type: 'text/markdown;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  saveUrl(url, `${fileSlug()}.md`)
-  window.setTimeout(() => URL.revokeObjectURL(url), 2000)
+function clearForm(): void {
+  ui.title.form?.reset()
+  updatePreview()
+  notify('Report form cleared', true)
 }
 
 function downloadShot(): void {
@@ -269,14 +270,15 @@ ui.capture.addEventListener('click', () => void refresh())
 ui.clear.addEventListener('click', clearData)
 ui.shot.addEventListener('click', () => void takeShot())
 ui.copy.addEventListener('click', () => void copyReport())
-ui.download.addEventListener('click', downloadReport)
+ui.clearForm.addEventListener('click', clearForm)
 ui.downloadShot.addEventListener('click', downloadShot)
 ui.copyShot.addEventListener('click', () => void copyShot())
 ui.removeShot.addEventListener('click', removeShot)
 
-for (const input of [ui.title, ui.module, ui.expected, ui.actual]) {
+for (const input of [ui.title, ui.summary, ui.expected, ui.actual]) {
   input.addEventListener('input', updatePreview)
 }
 ui.severity.addEventListener('change', updatePreview)
+ui.device.addEventListener('change', updatePreview)
 
 void refresh()

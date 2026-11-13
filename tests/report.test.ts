@@ -38,18 +38,29 @@ const base: CaptureData = {
 
 const form = {
   title: 'Pay button is not clickable',
-  module: 'Checkout',
+  summary: 'Pay button does nothing',
   severity: 'High',
+  device: 'Desktop' as const,
   expected: 'Payment opens',
   actual: 'Nothing happens',
 }
 
 const empty = buildMarkdown(base, form)
-assert.match(empty, /## Pay button is not clickable/)
-assert.match(empty, /Environment: Production/)
-assert.match(empty, /Build: abc123/)
-assert.match(empty, /QA One \(seller\)/)
-assert.match(empty, /1\. \(no steps recorded yet\)/)
+assert.match(empty, /^\*\*Pay button is not clickable\*\*$/m)
+assert.match(empty, /^\*\*Summary\*\*$/m)
+assert.match(empty, /^Pay button does nothing$/m)
+assert.match(empty, /1\. \(No Steps Recorded Yet\)/)
+assert.match(empty, /^\*\*Expected Result\*\*$/m)
+assert.match(empty, /^Payment opens$/m)
+assert.match(empty, /^\*\*Environment\*\*$/m)
+assert.match(empty, /^- Production$/m)
+assert.match(empty, /^- Desktop$/m)
+assert.match(empty, /^- User ID->1$/m)
+assert.match(empty, /^\*\*Additional Notes\*\*$/m)
+
+assert.match(buildMarkdown(base, { ...form, title: ' ' }), /^\*\*Bug Not Set Yet\*\*$/m)
+assert.match(buildMarkdown(base, { ...form, device: 'Both' }), /^- Desktop, Mobile$/m)
+assert.match(buildMarkdown(base, { ...form, summary: ' ' }), /^\*\*Summary\*\*\n-$/m)
 
 const failed = buildMarkdown(
   {
@@ -66,11 +77,8 @@ const failed = buildMarkdown(
   },
   form,
 )
-assert.match(failed, /1\. Click <button> "Pay"/)
-assert.match(failed, /2\. Open \/checkout/)
-assert.match(failed, /Failed requests: 1/)
-assert.match(failed, /TypeError: x is undefined/)
-assert.match(failed, /POST .*order -> 500/)
-assert.ok(!failed.includes('GET https://api-sebari.linkreator.id/user'), 'successful requests must not appear in the failed list')
+assert.match(failed, /^1\. Click <button> "Pay"$/m)
+assert.match(failed, /^2\. Open \/checkout$/m)
+assert.ok(!failed.includes('(No Steps Recorded Yet)'), 'recorded steps must replace the placeholder')
 
 console.log('report.test: ok')

@@ -166,6 +166,30 @@ button.danger:hover {
   border-color: #991b1b;
 }
 
+#clear,
+#clear-form {
+  background: #d77735;
+  border-color: #d77735;
+  color: #ffffff;
+}
+
+#clear:hover,
+#clear-form:hover {
+  background: #c2692b;
+  border-color: #c2692b;
+}
+
+#shot {
+  background: #58a8ab;
+  border-color: #58a8ab;
+  color: #ffffff;
+}
+
+#shot:hover {
+  background: #4b8f92;
+  border-color: #4b8f92;
+}
+
 button:disabled {
   opacity: 0.6;
   cursor: default;
