@@ -56,6 +56,7 @@ const base: CaptureData = {
       autoWithdrawalEnabled: true,
       autoWithdrawalMode: 'daily',
       autoWithdrawalHours: [0, 6, 19],
+      autoWithdrawalMinAmount: 50000,
     },
     capturedAt: 0,
   },

@@ -297,6 +297,7 @@ async function fetchStats(userId: string): Promise<PageStats | null> {
     autoWithdrawalEnabled: flagOrNull(withdrawalData?.auto_withdrawal_enabled),
     autoWithdrawalMode: String(withdrawalData?.auto_withdrawal_mode ?? ''),
     autoWithdrawalHours: numberList(withdrawalData, 'auto_withdrawal_hours'),
+    autoWithdrawalMinAmount: toNumber(withdrawalData?.auto_withdrawal_min_amount),
   }
   statsCachedAt = Date.now()
   return cachedStats

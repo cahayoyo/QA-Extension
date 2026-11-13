@@ -49,6 +49,7 @@ export type PageStats = {
   autoWithdrawalEnabled: boolean | null
   autoWithdrawalMode: string
   autoWithdrawalHours: number[] | null
+  autoWithdrawalMinAmount: number | null
 }
 
 export type PageInfo = {

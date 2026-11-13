@@ -73,6 +73,10 @@ header {
   margin-top: 8px;
 }
 
+.actions.center {
+  justify-content: center;
+}
+
 .url {
   font-size: 11px;
   color: var(--muted);
@@ -143,24 +147,20 @@ button {
   cursor: pointer;
 }
 
-#copy-shot,
-#remove-shot,
 #download-video,
 #remove-video {
-  width: 36px;
-  padding: 0;
   justify-content: center;
 }
 
 #fullscreen-video {
-  background: #162c42;
-  border-color: #162c42;
+  background: var(--accent);
+  border-color: var(--accent);
   color: #ffffff;
 }
 
 #fullscreen-video:hover {
-  background: #1f3d5c;
-  border-color: #1f3d5c;
+  background: #4343c7;
+  border-color: #4343c7;
   color: #ffffff;
 }
 

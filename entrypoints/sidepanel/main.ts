@@ -51,6 +51,7 @@ const ui = {
   totalPaidGroupChat: el<HTMLSpanElement>('total-paid-group-chat'),
   totalPaidCourse: el<HTMLSpanElement>('total-paid-course'),
   totalAffiliateTransaction: el<HTMLSpanElement>('total-affiliate-transaction'),
+  totalSellerTransaction: el<HTMLSpanElement>('total-seller-transaction'),
   totalSellerPaidTransaction: el<HTMLSpanElement>('total-seller-paid-transaction'),
   totalSellerPendingTransaction: el<HTMLSpanElement>('total-seller-pending-transaction'),
   totalSellerExpiredTransaction: el<HTMLSpanElement>('total-seller-expired-transaction'),
@@ -67,6 +68,7 @@ const ui = {
   autoWithdrawal: el<HTMLSpanElement>('auto-withdrawal'),
   autoWithdrawalMode: el<HTMLSpanElement>('auto-withdrawal-mode'),
   autoWithdrawalHours: el<HTMLSpanElement>('auto-withdrawal-hours'),
+  autoWithdrawalMinAmount: el<HTMLSpanElement>('auto-withdrawal-min-amount'),
   capture: el<HTMLButtonElement>('capture'),
   clear: el<HTMLButtonElement>('clear'),
   shot: el<HTMLButtonElement>('shot'),
@@ -147,7 +149,6 @@ const STATUS_TONES: Record<string, string> = {
   Active: 'status-verified',
   Allowed: 'status-verified',
   Yes: 'status-verified',
-  'Not Active': 'status-rejected',
   Inactive: 'status-unverified',
   Banned: 'status-rejected',
   No: 'status-unverified',
@@ -191,6 +192,11 @@ function autoHoursLabel(stats: PageStats | null): string {
   return hours.map((hour) => `${String(hour).padStart(2, '0')}:00`).join(', ')
 }
 
+function autoNominalLabel(stats: PageStats | null): string {
+  if (stats?.autoWithdrawalEnabled !== true || stats.autoWithdrawalMode !== 'amount') return '-'
+  return stats.autoWithdrawalMinAmount == null ? '-' : rupiah(stats.autoWithdrawalMinAmount)
+}
+
 function renderMeta(page: PageInfo | null): void {
   const user = page?.user ?? null
   const stats = page?.stats ?? null
@@ -203,10 +209,13 @@ function renderMeta(page: PageInfo | null): void {
   setStatus(ui.emailStatus, user ? statusLabel(user.emailVerified) : '')
   ui.phone.textContent = user?.phone || '-'
   setStatus(ui.phoneStatus, user ? statusLabel(user.phoneVerified) : '')
-  setStatus(ui.twoFa, statusWord(user?.twoFaEnabled, 'Active', 'Not Active'))
+  setStatus(ui.twoFa, statusWord(user?.twoFaEnabled, 'Active', 'Inactive'))
   ui.packageName.textContent = user?.package || '-'
-  ui.packageRemainingDays.textContent = user?.packageRemainingDays == null ? '-' : String(user.packageRemainingDays)
-  ui.packageExpiredAt.textContent = formatExpiry(user?.packageExpiredAt ?? '')
+  const freePackage = (user?.package ?? '').toLowerCase() === 'free'
+  ui.packageRemainingDays.textContent = freePackage || user?.packageRemainingDays == null
+    ? '-'
+    : String(user.packageRemainingDays)
+  ui.packageExpiredAt.textContent = freePackage ? '-' : formatExpiry(user?.packageExpiredAt ?? '')
   ui.totalProduct.textContent = stats ? String(stats.totalProduct) : '-'
   ui.totalSubdomain.textContent = stats ? String(stats.totalSubdomain) : '-'
   ui.totalLandingPage.textContent = stats ? String(stats.totalLandingPage) : '-'
@@ -215,6 +224,13 @@ function renderMeta(page: PageInfo | null): void {
   ui.totalPaidGroupChat.textContent = stats ? String(stats.totalPaidGroupChat) : '-'
   ui.totalPaidCourse.textContent = stats ? String(stats.totalPaidCourse) : '-'
   ui.totalAffiliateTransaction.textContent = stats ? String(stats.totalAffiliateTransaction) : '-'
+  ui.totalSellerTransaction.textContent = stats
+    ? String(
+        stats.totalSellerPaidTransaction +
+          stats.totalSellerPendingTransaction +
+          stats.totalSellerExpiredTransaction,
+      )
+    : '-'
   ui.totalSellerPaidTransaction.textContent = stats ? String(stats.totalSellerPaidTransaction) : '-'
   ui.totalSellerPendingTransaction.textContent = stats ? String(stats.totalSellerPendingTransaction) : '-'
   ui.totalSellerExpiredTransaction.textContent = stats ? String(stats.totalSellerExpiredTransaction) : '-'
@@ -231,6 +247,7 @@ function renderMeta(page: PageInfo | null): void {
   setStatus(ui.autoWithdrawal, statusWord(stats?.autoWithdrawalEnabled, 'Active', 'Inactive'))
   ui.autoWithdrawalMode.textContent = autoModeLabel(stats)
   ui.autoWithdrawalHours.textContent = autoHoursLabel(stats)
+  ui.autoWithdrawalMinAmount.textContent = autoNominalLabel(stats)
 
   setStatus(ui.kyc, user?.kyc || '')
   setStatus(ui.affiliateStatus, user ? statusLabel(user.accountVerified) : '')
@@ -427,7 +444,7 @@ function setRecordStatus(text: string, error = false): void {
 function renderVideo(): void {
   const active = video !== null
   ui.record.classList.toggle('recording', active)
-  ui.recordLabel.textContent = active ? 'Stop Recording' : 'Screen Recorder'
+  ui.recordLabel.textContent = active ? 'Stop Recording' : 'Record Screen'
   ui.recordTime.hidden = !active
   if (video) ui.recordTime.textContent = formatDuration(Date.now() - video.startedAt)
 
@@ -536,7 +553,7 @@ async function toggleVideo(): Promise<void> {
   }
 
   if (clip) {
-    setRecordStatus('Download or remove the current video before recording again.', true)
+    setRecordStatus('Remove the current video before recording again.', true)
     return
   }
 
