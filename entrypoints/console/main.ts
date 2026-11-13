@@ -1,4 +1,5 @@
 import { browser } from 'wxt/browser'
+import { groupNetwork } from '../../utils/network-groups'
 import type { CaptureData, CaptureResponse, NetworkEntry } from '../../utils/types'
 
 function el<T extends HTMLElement>(id: string): T {
@@ -14,6 +15,7 @@ const ui = {
   status: el<HTMLDivElement>('status'),
   consoleCount: el<HTMLSpanElement>('console-count'),
   consoleList: el<HTMLUListElement>('console'),
+  clearConsole: el<HTMLButtonElement>('clear-console'),
   networkCount: el<HTMLSpanElement>('network-count'),
   networkList: el<HTMLUListElement>('network'),
   clearNetwork: el<HTMLButtonElement>('clear-network'),
@@ -78,8 +80,26 @@ function item(at: number, text: string, cls = ''): HTMLLIElement {
   return li
 }
 
+function groupHead(group: ReturnType<typeof groupNetwork>[number]): HTMLLIElement {
+  const li = document.createElement('li')
+  li.className = 'group-head'
+  const time = document.createElement('span')
+  time.className = 'at'
+  time.textContent = group.at ? stamp(group.at) : ''
+  const label = document.createElement('span')
+  label.className = 'group-label'
+  label.textContent = group.label
+  const count = document.createElement('span')
+  count.className = 'count'
+  count.textContent = `${group.entries.length} req`
+  li.append(time, label, count)
+  return li
+}
+
 function render(data: CaptureData): void {
-  const key = `${data.page?.url ?? ''}|${data.recording}|${data.console.length}|${data.network
+  const key = `${data.page?.url ?? ''}|${data.recording}|${data.console.length}|${data.steps.length}:${
+    data.steps[data.steps.length - 1]?.at ?? 0
+  }|${data.network
     .map((entry) => `${entry.at}:${entry.responseBody?.length ?? 0}:${entry.requestBody?.length ?? 0}`)
     .join(',')}`
   if (key === rendered) return
@@ -98,7 +118,12 @@ function render(data: CaptureData): void {
   ui.consoleList.scrollTop = ui.consoleList.scrollHeight
 
   ui.networkCount.textContent = String(data.network.length)
-  ui.networkList.replaceChildren(...data.network.map(networkItem))
+  ui.networkList.replaceChildren(
+    ...groupNetwork(data.steps, data.network).flatMap((group) => [
+      groupHead(group),
+      ...group.entries.map(networkItem),
+    ]),
+  )
   ui.networkList.scrollTop = ui.networkList.scrollHeight
 }
 
@@ -122,10 +147,13 @@ async function refresh(): Promise<void> {
 void refresh()
 setInterval(() => void refresh(), 1000)
 
-ui.clearNetwork.addEventListener('click', () => {
+function clear(type: 'qa:console-clear' | 'qa:network-clear'): void {
   if (!Number.isFinite(tabId)) return
   void browser.runtime
-    .sendMessage({ type: 'qa:network-clear', payload: { tabId } })
+    .sendMessage({ type, payload: { tabId } })
     .then(() => refresh())
     .catch(() => undefined)
-})
+}
+
+ui.clearConsole.addEventListener('click', () => clear('qa:console-clear'))
+ui.clearNetwork.addEventListener('click', () => clear('qa:network-clear'))

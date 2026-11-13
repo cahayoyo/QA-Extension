@@ -117,6 +117,7 @@ export type RuntimeMessage =
   | { type: 'qa:console'; payload: ConsoleEntry }
   | { type: 'qa:http'; payload: NetworkEntry }
   | { type: 'qa:network-clear'; payload: { tabId: number } }
+  | { type: 'qa:console-clear'; payload: { tabId: number } }
   | { type: 'qa:record'; payload: { active: boolean; tabId?: number } }
   | { type: 'qa:meta' }
   | { type: 'qa:capture'; payload?: { tabId: number } }

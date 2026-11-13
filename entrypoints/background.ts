@@ -288,6 +288,12 @@ async function handle(
       })
       return { ok: true }
     }
+    case 'qa:console-clear': {
+      await mutate(message.payload.tabId, (state) => {
+        state.console = []
+      })
+      return { ok: true }
+    }
     case 'qa:http': {
       if (senderTabId != null) {
         await mutate(senderTabId, (state) => {
