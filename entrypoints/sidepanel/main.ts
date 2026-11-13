@@ -1,7 +1,7 @@
 import { browser } from 'wxt/browser'
 import { envLabel } from '../../utils/env'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
-import type { CaptureData, CaptureResponse, ScreenshotResponse } from '../../utils/types'
+import type { CaptureData, CaptureResponse, PageInfo, ScreenshotResponse } from '../../utils/types'
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id)
@@ -10,19 +10,32 @@ function el<T extends HTMLElement>(id: string): T {
 }
 
 const ui = {
-  env: el<HTMLDivElement>('env'),
   url: el<HTMLDivElement>('page-url'),
-  build: el<HTMLSpanElement>('build'),
   envRow: el<HTMLSpanElement>('env-row'),
+  userId: el<HTMLSpanElement>('user-id'),
   fullName: el<HTMLSpanElement>('full-name'),
   email: el<HTMLSpanElement>('email'),
+  emailStatus: el<HTMLSpanElement>('email-status'),
   phone: el<HTMLSpanElement>('phone'),
+  phoneStatus: el<HTMLSpanElement>('phone-status'),
   packageName: el<HTMLSpanElement>('package'),
   kyc: el<HTMLSpanElement>('kyc'),
+  affiliateStatus: el<HTMLSpanElement>('affiliate-status'),
+  totalProduct: el<HTMLSpanElement>('total-product'),
+  totalSubdomain: el<HTMLSpanElement>('total-subdomain'),
+  totalLandingPage: el<HTMLSpanElement>('total-landing-page'),
+  totalCreatorLink: el<HTMLSpanElement>('total-creator-link'),
+  balance: el<HTMLSpanElement>('balance'),
+  pendingBalance: el<HTMLSpanElement>('pending-balance'),
+  remainingWithdrawalLimit: el<HTMLSpanElement>('remaining-withdrawal-limit'),
   capture: el<HTMLButtonElement>('capture'),
+  clear: el<HTMLButtonElement>('clear'),
   shot: el<HTMLButtonElement>('shot'),
   shotPreview: el<HTMLImageElement>('shot-preview'),
+  shotActions: el<HTMLDivElement>('shot-actions'),
   downloadShot: el<HTMLButtonElement>('download-shot'),
+  copyShot: el<HTMLButtonElement>('copy-shot'),
+  removeShot: el<HTMLButtonElement>('remove-shot'),
   title: el<HTMLInputElement>('title'),
   module: el<HTMLInputElement>('module'),
   severity: el<HTMLSelectElement>('severity'),
@@ -73,27 +86,50 @@ function updatePreview(): void {
   ui.preview.textContent = buildMarkdown(current, readForm()) + screenshotNote
 }
 
-function render(): void {
-  const page = current?.page ?? null
-  ui.env.textContent = page ? envLabel(page.env) : 'no data'
-  ui.env.className = 'badge'
-  if (page?.env === 'production') ui.env.classList.add('production')
-  if (page?.env === 'staging') ui.env.classList.add('staging')
+function statusLabel(verified: boolean): string {
+  return verified ? 'Verified' : 'Unverified'
+}
+
+function setStatus(node: HTMLSpanElement, value: string): void {
+  node.textContent = value || '-'
+  node.className = ''
+  if (value === 'Verified') node.classList.add('status-verified')
+  if (value === 'Unverified') node.classList.add('status-unverified')
+  if (value === 'In Process') node.classList.add('status-in-process')
+  if (value === 'Rejected') node.classList.add('status-rejected')
+}
+
+function rupiah(value: number): string {
+  return `Rp ${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(value)}`
+}
+
+function renderMeta(page: PageInfo | null): void {
+  const user = page?.user ?? null
+  const stats = page?.stats ?? null
 
   ui.url.textContent = page?.url ?? '-'
-  ui.build.textContent = page?.buildId ?? '-'
   ui.envRow.textContent = page ? envLabel(page.env) : '-'
-  ui.fullName.textContent = page?.user?.name || '-'
-  ui.email.textContent = page?.user?.email || '-'
-  ui.phone.textContent = page?.user?.phone || '-'
-  ui.packageName.textContent = page?.user?.package || '-'
+  ui.userId.textContent = user?.id || '-'
+  ui.fullName.textContent = user?.name || '-'
+  ui.email.textContent = user?.email || '-'
+  setStatus(ui.emailStatus, user ? statusLabel(user.emailVerified) : '')
+  ui.phone.textContent = user?.phone || '-'
+  setStatus(ui.phoneStatus, user ? statusLabel(user.phoneVerified) : '')
+  ui.packageName.textContent = user?.package || '-'
+  ui.totalProduct.textContent = stats ? String(stats.totalProduct) : '-'
+  ui.totalSubdomain.textContent = stats ? String(stats.totalSubdomain) : '-'
+  ui.totalLandingPage.textContent = stats ? String(stats.totalLandingPage) : '-'
+  ui.totalCreatorLink.textContent = stats ? String(stats.totalCreatorLink) : '-'
+  ui.balance.textContent = stats ? rupiah(stats.balance) : '-'
+  ui.pendingBalance.textContent = stats ? rupiah(stats.pendingBalance) : '-'
+  ui.remainingWithdrawalLimit.textContent = stats ? String(stats.remainingWithdrawalLimit) : '-'
 
-  const kyc = page?.user?.kyc || '-'
-  ui.kyc.textContent = kyc
-  ui.kyc.className = ''
-  if (kyc === 'Verified') ui.kyc.classList.add('kyc-verified')
-  if (kyc === 'Unverified') ui.kyc.classList.add('kyc-unverified')
-  if (kyc === 'Rejected') ui.kyc.classList.add('kyc-rejected')
+  setStatus(ui.kyc, user?.kyc || '')
+  setStatus(ui.affiliateStatus, user ? statusLabel(user.accountVerified) : '')
+}
+
+function render(): void {
+  renderMeta(current?.page ?? null)
 
   ui.stepCount.textContent = String(current?.steps.length ?? 0)
   ui.steps.replaceChildren(
@@ -144,6 +180,11 @@ async function refresh(): Promise<void> {
   }
 }
 
+function clearData(): void {
+  renderMeta(null)
+  notify('Page data cleared', true)
+}
+
 async function takeShot(): Promise<void> {
   ui.shot.disabled = true
   try {
@@ -155,7 +196,7 @@ async function takeShot(): Promise<void> {
     shotDataUrl = response.dataUrl
     ui.shotPreview.src = response.dataUrl
     ui.shotPreview.hidden = false
-    ui.downloadShot.hidden = false
+    ui.shotActions.hidden = false
     updatePreview()
     notify('Screenshot captured', true)
   } catch (error) {
@@ -163,6 +204,15 @@ async function takeShot(): Promise<void> {
   } finally {
     ui.shot.disabled = false
   }
+}
+
+function removeShot(): void {
+  shotDataUrl = null
+  ui.shotPreview.hidden = true
+  ui.shotPreview.removeAttribute('src')
+  ui.shotActions.hidden = true
+  updatePreview()
+  notify('Screenshot removed', true)
 }
 
 function fileSlug(): string {
@@ -204,11 +254,25 @@ function downloadShot(): void {
   saveUrl(shotDataUrl, `${fileSlug()}.png`)
 }
 
+async function copyShot(): Promise<void> {
+  if (!shotDataUrl) return
+  try {
+    const blob = await (await fetch(shotDataUrl)).blob()
+    await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })])
+    notify('Screenshot copied to clipboard', true)
+  } catch (error) {
+    notify(error instanceof Error ? error.message : String(error))
+  }
+}
+
 ui.capture.addEventListener('click', () => void refresh())
+ui.clear.addEventListener('click', clearData)
 ui.shot.addEventListener('click', () => void takeShot())
 ui.copy.addEventListener('click', () => void copyReport())
 ui.download.addEventListener('click', downloadReport)
 ui.downloadShot.addEventListener('click', downloadShot)
+ui.copyShot.addEventListener('click', () => void copyShot())
+ui.removeShot.addEventListener('click', removeShot)
 
 for (const input of [ui.title, ui.module, ui.expected, ui.actual]) {
   input.addEventListener('input', updatePreview)

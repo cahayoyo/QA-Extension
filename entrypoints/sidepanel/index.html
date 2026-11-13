@@ -8,29 +8,64 @@
   </head>
   <body>
     <header>
-      <div class="brand">QA Linkreator</div>
-      <div id="env" class="badge">loading</div>
+      <img class="brand" src="../../assets/logo-mea.webp" alt="MEA" />
+      <img class="partner" src="../../assets/LogoLinkreator.png" alt="Linkreator" />
     </header>
 
     <section class="meta">
       <div id="page-url" class="url">-</div>
-      <div class="row"><span>Build</span><span id="build">-</span></div>
       <div class="row"><span>Environment</span><span id="env-row">-</span></div>
-      <div class="row"><span>Full Name</span><span id="full-name">-</span></div>
-      <div class="row"><span>Email</span><span id="email">-</span></div>
-      <div class="row"><span>Phone Number</span><span id="phone">-</span></div>
       <div class="spacer"></div>
+      <div class="row"><span>User ID</span><span id="user-id">-</span></div>
+      <div class="row"><span>Full Name</span><span id="full-name">-</span></div>
       <div class="row"><span>Package</span><span id="package">-</span></div>
-      <div class="row"><span>KYC</span><span id="kyc">-</span></div>
+      <div class="row"><span>Email</span><span id="email">-</span></div>
+      <div class="row"><span>Email Status</span><span id="email-status">-</span></div>
+      <div class="row"><span>Phone</span><span id="phone">-</span></div>
+      <div class="row"><span>Phone Status</span><span id="phone-status">-</span></div>
+      <div class="row"><span>KYC Status</span><span id="kyc">-</span></div>
+      <div class="row"><span>Affiliate Status</span><span id="affiliate-status">-</span></div>
+      <div class="spacer"></div>
+      <div class="row"><span>Total Product</span><span id="total-product">-</span></div>
+      <div class="row"><span>Total Sub Domain</span><span id="total-subdomain">-</span></div>
+      <div class="row"><span>Total Landing Page</span><span id="total-landing-page">-</span></div>
+      <div class="row"><span>Total Creator Link</span><span id="total-creator-link">-</span></div>
+      <div class="spacer"></div>
+      <div class="row"><span>Balance</span><span id="balance">-</span></div>
+      <div class="row"><span>Pending Balance</span><span id="pending-balance">-</span></div>
+      <div class="row"><span>Remaining Withdrawal Limit</span><span id="remaining-withdrawal-limit">-</span></div>
     </section>
 
     <div class="actions">
-      <button id="capture" class="primary" type="button">Capture page data</button>
+      <button id="capture" class="primary" type="button">Get Page Data</button>
+      <button id="clear" type="button">Clear</button>
       <button id="shot" type="button">Screenshot</button>
     </div>
 
+    <div id="shot-actions" class="actions" hidden>
+      <button id="download-shot" class="primary" type="button" aria-label="Download PNG">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12" />
+          <path d="M7 10l5 5 5-5" />
+          <path d="M5 21h14" />
+        </svg>
+      </button>
+      <button id="copy-shot" class="primary" type="button" aria-label="Copy image">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="9" width="12" height="12" rx="2" />
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </svg>
+      </button>
+      <button id="remove-shot" class="danger" type="button" aria-label="Delete screenshot">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 6h18" />
+          <path d="M8 6V4h8v2" />
+          <path d="M19 6l-1 14H6L5 6" />
+          <path d="M10 11v6M14 11v6" />
+        </svg>
+      </button>
+    </div>
     <img id="shot-preview" alt="Page screenshot" hidden />
-    <button id="download-shot" type="button" hidden>Download PNG</button>
 
     <form id="report">
       <label>

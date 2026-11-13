@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Inter";
+  src: url("../../assets/fonts/inter-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
   --ink: #111827;
@@ -7,18 +15,23 @@
   --card: #ffffff;
   --primary: #0f766e;
   --primary-ink: #ffffff;
+  --accent: #5151d9;
   --danger: #b91c1c;
-  --warn: #b45309;
+  --warn: #a16207;
 }
 
 * {
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   padding: 12px;
-  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 13px/1.45 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--ink);
   background: var(--bg);
   min-width: 320px;
@@ -33,27 +46,15 @@ header {
 }
 
 .brand {
-  font-weight: 700;
-  font-size: 14px;
+  display: block;
+  height: 30px;
+  width: auto;
 }
 
-.badge {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--line);
-  color: var(--muted);
-}
-
-.badge.production {
-  background: #ccfbf1;
-  color: #115e59;
-}
-
-.badge.staging {
-  background: #fef3c7;
-  color: #92400e;
+.partner {
+  display: block;
+  height: 18px;
+  width: auto;
 }
 
 .meta {
@@ -87,17 +88,22 @@ header {
   height: 10px;
 }
 
-.kyc-verified {
-  color: #0f766e;
+.status-verified {
+  color: #15803d;
   font-weight: 600;
 }
 
-.kyc-unverified {
+.status-unverified {
   color: var(--warn);
   font-weight: 600;
 }
 
-.kyc-rejected {
+.status-in-process {
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.status-rejected {
   color: var(--danger);
   font-weight: 600;
 }
@@ -110,7 +116,8 @@ header {
 
 button {
   font: inherit;
-  padding: 7px 10px;
+  height: 36px;
+  padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--card);
@@ -118,15 +125,39 @@ button {
   cursor: pointer;
 }
 
+#download-shot,
+#copy-shot,
+#remove-shot {
+  width: 36px;
+  padding: 0;
+  justify-content: center;
+}
+
 button:hover {
   border-color: #cbd5e1;
 }
 
 button.primary {
-  background: var(--primary);
-  border-color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  border-color: var(--accent);
   color: var(--primary-ink);
   font-weight: 600;
+}
+
+button.danger {
+  display: inline-flex;
+  align-items: center;
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+
+button.danger:hover {
+  background: #991b1b;
+  border-color: #991b1b;
 }
 
 button:disabled {
@@ -219,10 +250,6 @@ li.failed {
   border: 1px solid var(--line);
   border-radius: 6px;
   margin-bottom: 6px;
-}
-
-#download-shot {
-  margin-bottom: 10px;
 }
 
 .notice {

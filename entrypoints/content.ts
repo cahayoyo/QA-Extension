@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser'
-import type { ConsoleEntry, PageInfo, StepEvent } from '../utils/types'
+import type { ConsoleEntry, PageInfo, PageStats, StepEvent } from '../utils/types'
 import { envOf } from '../utils/env'
 
 const MATCHES = ['https://linkreator.id/*', 'https://staging.linkreator.id/*']
@@ -8,6 +8,8 @@ const USER_CACHE_MS = 30_000
 
 let cachedUser: PageInfo['user'] = null
 let cachedAt = 0
+let cachedStats: PageStats | null = null
+let statsCachedAt = 0
 
 function readBuildId(): string | null {
   const node = document.getElementById('__NEXT_DATA__')
@@ -48,12 +50,19 @@ function packageNameOf(data: Record<string, unknown>): string {
   return normalizePackage(pick(data, ['package_name', 'sebari_package_name']))
 }
 
+function isVerifiedFlag(value: unknown): boolean {
+  return value === true || value === 1 || value === '1' || value === 'true'
+}
+
 function kycOf(data: Record<string, unknown>): string {
   const status = String(data.kyc_approval_status ?? '').toLowerCase()
   if (status === 'rejected') return 'Rejected'
-  if (status === 'approved' || data.kyc_verified === true) return 'Verified'
+  if (status === 'approved' || status === 'verified' || isVerifiedFlag(data.kyc_verified)) return 'Verified'
+  if (status === 'pending') return 'In Process'
   if (status) return 'Unverified'
-  if (typeof data.kyc_verified === 'boolean') return data.kyc_verified ? 'Verified' : 'Unverified'
+  if (typeof data.kyc_verified === 'number' || typeof data.kyc_verified === 'boolean') {
+    return isVerifiedFlag(data.kyc_verified) ? 'Verified' : 'Unverified'
+  }
   return ''
 }
 
@@ -64,7 +73,10 @@ function normalizeUser(raw: Record<string, unknown>): NonNullable<PageInfo['user
     id: pick(data, ['user_id', 'id']),
     name: pick(data, ['full_name', 'name', 'username']),
     email: pick(data, ['email']),
+    emailVerified: isVerifiedFlag(data.email_verified),
     phone: pick(data, ['phone', 'phone_number', 'whatsapp', 'whatsapp_number', 'no_hp']),
+    phoneVerified: isVerifiedFlag(data.phone_verified),
+    accountVerified: isVerifiedFlag(data.account_verified),
     role: pick(data, ['role', 'user_type', 'account_type']),
     package: packageNameOf(data),
     kyc: kycOf(data),
@@ -119,6 +131,57 @@ async function fetchPackage(userId: string): Promise<string> {
   return packageFromResponse(await getJson(`/api/user/${userId}/package`))
 }
 
+async function fetchKyc(): Promise<string> {
+  const data = await getJson('/api/user/kyc/status')
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return ''
+  return kycOf(data as Record<string, unknown>)
+}
+
+function recordOf(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null
+}
+
+function numberOf(data: Record<string, unknown> | null, key: string): number {
+  const value = data?.[key]
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'string') {
+    const parsed = Number(value)
+    if (Number.isFinite(parsed)) return parsed
+  }
+  return 0
+}
+
+async function fetchStats(userId: string): Promise<PageStats | null> {
+  if (!userId) return null
+  if (Date.now() - statsCachedAt < USER_CACHE_MS) return cachedStats
+
+  const [status, balance, withdrawal] = await Promise.all([
+    getJson('/api/user/dashboard/status'),
+    getJson(`/api/user/${userId}/balance`),
+    getJson('/api/user/withdrawal/status'),
+  ])
+  const statusData = recordOf(status)
+  const balanceData = recordOf(balance)
+  const withdrawalData = recordOf(withdrawal)
+  if (!statusData && !balanceData && !withdrawalData) return null
+
+  cachedStats = {
+    totalProduct: numberOf(statusData, 'total_product'),
+    totalSubdomain: numberOf(statusData, 'total_subdomain'),
+    totalLandingPage:
+      numberOf(statusData, 'total_landing_page_custom') +
+      numberOf(statusData, 'total_landing_page_template'),
+    totalCreatorLink: numberOf(statusData, 'total_landing_page_creator_link'),
+    balance: numberOf(balanceData, 'balance'),
+    pendingBalance: numberOf(balanceData, 'pending_balance'),
+    remainingWithdrawalLimit: numberOf(withdrawalData, 'remaining_withdrawal_limit_per_day'),
+  }
+  statsCachedAt = Date.now()
+  return cachedStats
+}
+
 async function fetchUser(): Promise<PageInfo['user']> {
   if (Date.now() - cachedAt < USER_CACHE_MS) return cachedUser
 
@@ -130,23 +193,26 @@ async function fetchUser(): Promise<PageInfo['user']> {
   }
 
   const user = normalizeUser(profile as Record<string, unknown>)
-  if (!user.package) {
-    const packageName = await fetchPackage(user.id)
-    if (packageName) user.package = packageName
-  }
+  const [kyc, packageName] = await Promise.all([
+    fetchKyc(),
+    user.package ? Promise.resolve('') : fetchPackage(user.id),
+  ])
+  if (kyc) user.kyc = kyc
+  if (packageName) user.package = packageName
 
   cachedUser = user
   cachedAt = Date.now()
   return cachedUser
 }
 
-function readPage(user: PageInfo['user']): PageInfo {
+function readPage(user: PageInfo['user'], stats: PageStats | null): PageInfo {
   return {
     url: location.href,
     title: document.title,
     buildId: readBuildId(),
     env: envOf(location.href),
     user,
+    stats,
     capturedAt: Date.now(),
   }
 }
@@ -163,7 +229,8 @@ function describeElement(element: Element | null): string {
 
 async function sendPage(): Promise<void> {
   const user = await fetchUser()
-  void browser.runtime.sendMessage({ type: 'qa:page', payload: readPage(user) })
+  const stats = user?.id ? await fetchStats(user.id) : null
+  void browser.runtime.sendMessage({ type: 'qa:page', payload: readPage(user, stats) })
 }
 
 function sendStep(step: StepEvent): void {

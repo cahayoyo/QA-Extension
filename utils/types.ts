@@ -4,10 +4,23 @@ export type PageUser = {
   id: string
   name: string
   email: string
+  emailVerified: boolean
   phone: string
+  phoneVerified: boolean
+  accountVerified: boolean
   role: string
   package: string
   kyc: string
+}
+
+export type PageStats = {
+  totalProduct: number
+  totalSubdomain: number
+  totalLandingPage: number
+  totalCreatorLink: number
+  balance: number
+  pendingBalance: number
+  remainingWithdrawalLimit: number
 }
 
 export type PageInfo = {
@@ -16,6 +29,7 @@ export type PageInfo = {
   buildId: string | null
   env: Environment
   user: PageUser | null
+  stats: PageStats | null
   capturedAt: number
 }
 

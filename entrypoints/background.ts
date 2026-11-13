@@ -9,7 +9,6 @@ import type {
   ScreenshotResponse,
   StepEvent,
 } from '../utils/types'
-import { envOf } from '../utils/env'
 
 const MAX_STEPS = 50
 const MAX_CONSOLE = 30
@@ -139,16 +138,6 @@ export default defineBackground(() => {
   browser.tabs.onRemoved.addListener((tabId) => {
     pending.delete(tabId)
     void browser.storage.session.remove(stateKey(tabId))
-  })
-
-  browser.tabs.onUpdated.addListener((tabId, info, tab) => {
-    if (info.status !== 'complete' || !tab.url) return
-    const env = envOf(tab.url)
-    const text = env === 'production' ? 'PROD' : env === 'staging' ? 'STG' : ''
-    browser.action.setBadgeText({ tabId, text }).catch(() => undefined)
-    browser.action
-      .setBadgeBackgroundColor({ tabId, color: env === 'staging' ? '#b45309' : '#0f766e' })
-      .catch(() => undefined)
   })
 
   browser.webRequest.onBeforeRequest.addListener((details) => {
