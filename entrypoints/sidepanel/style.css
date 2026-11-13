@@ -412,6 +412,7 @@ li.failed {
 .player-bar button {
   width: 26px;
   height: 26px;
+  padding: 0;
   flex: none;
   border-color: transparent;
   background: transparent;
