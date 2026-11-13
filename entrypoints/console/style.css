@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Inter";
+  src: url("../../assets/fonts/inter-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
   --ink: #e8eaed;
@@ -19,7 +27,7 @@
 body {
   margin: 0;
   padding: 16px;
-  font: 13px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 13px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--ink);
   background: var(--bg);
 }
@@ -119,7 +127,8 @@ ul {
 li {
   padding: 4px 0;
   border-bottom: 1px solid var(--line);
-  font: 12px/1.55 ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.55;
   word-break: break-word;
 }
 
@@ -168,7 +177,7 @@ li.group {
   padding: 6px 0;
   background: var(--card);
   border-bottom: 1px solid var(--line);
-  font: 11px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 11px/1.4 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   font-weight: 600;
   color: #ffffff;
 }
@@ -201,7 +210,7 @@ summary::marker {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font: 11px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 11px/1.4 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
