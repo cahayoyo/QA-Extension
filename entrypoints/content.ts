@@ -336,17 +336,44 @@ async function fetchUser(): Promise<PageInfo['user']> {
   return cachedUser
 }
 
-function readPage(user: PageInfo['user'], stats: PageStats | null): PageInfo {
+function readPage(user: PageInfo['user'], stats: PageStats | null, browserVersion: string | null): PageInfo {
   return {
     url: location.href,
     title: document.title,
     buildId: readBuildId(),
     env: envOf(location.href),
     viewport: { width: window.innerWidth, height: window.innerHeight },
+    userAgent: navigator.userAgent,
+    browserVersion,
     user,
     stats,
     capturedAt: Date.now(),
   }
+}
+
+type UaBrand = { brand: string; version: string }
+
+let exactVersion: string | null | undefined
+
+// The UA string freezes the version to the major number, so ask the client
+// hints for the real build. Resolves once per page load.
+async function readBrowserVersion(): Promise<string | null> {
+  if (exactVersion !== undefined) return exactVersion
+  const uaData = (navigator as Navigator & {
+    userAgentData?: { getHighEntropyValues(keys: string[]): Promise<{ fullVersionList?: UaBrand[] }> }
+  }).userAgentData
+  exactVersion = null
+  if (uaData) {
+    try {
+      const values = await uaData.getHighEntropyValues(['fullVersionList'])
+      const brands = values.fullVersionList ?? []
+      const brand = brands.find((item) => !/not.?a.?brand/i.test(item.brand)) ?? brands[0]
+      exactVersion = brand ? `${brand.brand} ${brand.version}` : null
+    } catch {
+      exactVersion = null
+    }
+  }
+  return exactVersion
 }
 
 function describeElement(element: Element | null): string {
@@ -360,9 +387,9 @@ function describeElement(element: Element | null): string {
 }
 
 async function sendPage(): Promise<void> {
-  const user = await fetchUser()
+  const [user, browserVersion] = await Promise.all([fetchUser(), readBrowserVersion()])
   const stats = user?.id ? await fetchStats(user.id) : null
-  void browser.runtime.sendMessage({ type: 'qa:page', payload: readPage(user, stats) })
+  void browser.runtime.sendMessage({ type: 'qa:page', payload: readPage(user, stats, browserVersion) })
 }
 
 async function refreshPage(): Promise<PageInfo> {
@@ -370,9 +397,9 @@ async function refreshPage(): Promise<PageInfo> {
   cachedAt = 0
   cachedStats = null
   statsCachedAt = 0
-  const user = await fetchUser()
+  const [user, browserVersion] = await Promise.all([fetchUser(), readBrowserVersion()])
   const stats = user?.id ? await fetchStats(user.id) : null
-  return readPage(user, stats)
+  return readPage(user, stats, browserVersion)
 }
 
 function sendStep(step: StepEvent): void {

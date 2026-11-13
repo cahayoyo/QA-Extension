@@ -26,6 +26,7 @@ const ui = {
   envRow: el<HTMLSpanElement>('env-row'),
   viewport: el<HTMLSpanElement>('viewport'),
   userAgent: el<HTMLSpanElement>('user-agent'),
+  browserVersion: el<HTMLSpanElement>('browser-version'),
   userId: el<HTMLSpanElement>('user-id'),
   fullName: el<HTMLSpanElement>('full-name'),
   email: el<HTMLSpanElement>('email'),
@@ -226,6 +227,8 @@ function renderMeta(page: PageInfo | null): void {
   ui.url.textContent = page?.url ?? '-'
   ui.envRow.textContent = page ? envLabel(page.env) : '-'
   ui.viewport.textContent = page ? `${page.viewport.width} × ${page.viewport.height}` : '-'
+  ui.userAgent.textContent = page?.userAgent || '-'
+  ui.browserVersion.textContent = page?.browserVersion || '-'
   ui.userId.textContent = user?.id || '-'
   ui.fullName.textContent = user?.name || '-'
   ui.email.textContent = user?.email || '-'
@@ -867,9 +870,6 @@ browser.runtime.onMessage.addListener((message) => {
   renderClip()
   setRecordStatus(`Preview ready: ${clip.filename} (${formatDuration(clip.durationMs)}, ${formatBytes(clip.bytes)})`)
 })
-
-// Browser value, not the tested page: the panel runs inside the browser itself.
-ui.userAgent.textContent = navigator.userAgent
 
 void refresh()
 void syncVideo()

@@ -58,6 +58,8 @@ export type PageInfo = {
   buildId: string | null
   env: Environment
   viewport: { width: number; height: number }
+  userAgent: string
+  browserVersion: string | null
   user: PageUser | null
   stats: PageStats | null
   capturedAt: number

@@ -9,6 +9,8 @@ const base: CaptureData = {
     buildId: 'abc123',
     env: 'production',
     viewport: { width: 1280, height: 800 },
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/157.0.0.0 Safari/537.36',
+    browserVersion: 'Google Chrome 157.0.7623.0',
     user: {
       id: '1',
       name: 'QA One',
