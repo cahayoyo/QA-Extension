@@ -159,8 +159,66 @@ function render(): void {
   renderRecording()
 }
 
+const LOADER_DELAY_MS = 150
+const LOADER_MIN_MS = 300
+
+let capturePending = 0
+let loaderShownAt = 0
+let loaderDelayTimer: number | null = null
+let loaderMinTimer: number | null = null
+
+function endCaptureLoading(): void {
+  loaderShownAt = 0
+  ui.capture.disabled = false
+  ui.capture.classList.remove('loading')
+}
+
+// Spinner only appears when the request really takes longer than a blink, and
+// stays long enough to be readable once it does.
+function setCaptureLoading(active: boolean): void {
+  if (active) {
+    capturePending += 1
+    ui.capture.disabled = true
+    if (loaderMinTimer !== null) {
+      clearTimeout(loaderMinTimer)
+      loaderMinTimer = null
+    }
+    if (loaderDelayTimer === null && loaderShownAt === 0) {
+      loaderDelayTimer = window.setTimeout(() => {
+        loaderDelayTimer = null
+        if (capturePending === 0) return
+        loaderShownAt = Date.now()
+        ui.capture.classList.add('loading')
+      }, LOADER_DELAY_MS)
+    }
+    return
+  }
+
+  capturePending = Math.max(0, capturePending - 1)
+  if (capturePending > 0) return
+
+  if (loaderDelayTimer !== null) {
+    clearTimeout(loaderDelayTimer)
+    loaderDelayTimer = null
+  }
+  if (loaderShownAt === 0) {
+    ui.capture.disabled = false
+    return
+  }
+  const remaining = LOADER_MIN_MS - (Date.now() - loaderShownAt)
+  if (remaining <= 0) {
+    endCaptureLoading()
+    return
+  }
+  loaderMinTimer = window.setTimeout(() => {
+    loaderMinTimer = null
+    if (capturePending > 0) return
+    endCaptureLoading()
+  }, remaining)
+}
+
 async function refreshMeta(): Promise<void> {
-  ui.capture.disabled = true
+  setCaptureLoading(true)
   try {
     const response = (await browser.runtime.sendMessage({ type: 'qa:meta' })) as MetaResponse
     if (response?.ok) {
@@ -174,12 +232,12 @@ async function refreshMeta(): Promise<void> {
   } catch {
     // keep showing the previous data
   } finally {
-    ui.capture.disabled = false
+    setCaptureLoading(false)
   }
 }
 
 async function refresh(): Promise<void> {
-  ui.capture.disabled = true
+  setCaptureLoading(true)
   try {
     const response = (await browser.runtime.sendMessage({ type: 'qa:capture' })) as CaptureResponse
     if (response?.ok) {
@@ -189,7 +247,7 @@ async function refresh(): Promise<void> {
   } catch {
     // keep showing the previous data
   } finally {
-    ui.capture.disabled = false
+    setCaptureLoading(false)
   }
 }
 
