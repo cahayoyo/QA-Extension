@@ -37,6 +37,29 @@ let rendered = ''
 let pageUrl = ''
 let copyTimer: number | null = null
 
+// Follow the tail only while the reader is parked at the bottom; otherwise a
+// rebuild every refresh would drag the list away from what they are reading.
+const stick = new WeakMap<HTMLUListElement, boolean>()
+
+function trackScroll(list: HTMLUListElement): void {
+  stick.set(list, true)
+  list.addEventListener(
+    'scroll',
+    () => stick.set(list, list.scrollHeight - list.scrollTop - list.clientHeight < 24),
+    { passive: true },
+  )
+}
+
+function swapContent(list: HTMLUListElement, nodes: Node[]): void {
+  const top = list.scrollTop
+  const follow = stick.get(list) ?? true
+  list.replaceChildren(...nodes)
+  list.scrollTop = follow ? list.scrollHeight : top
+}
+
+trackScroll(ui.consoleList)
+trackScroll(ui.networkList)
+
 function stamp(at: number): string {
   return new Date(at).toLocaleTimeString('en-GB', { hour12: false })
 }
@@ -226,11 +249,12 @@ function nameOf(url: string): string {
   }
 }
 
-function networkItem(entry: NetworkEntry): HTMLLIElement {
+function networkItem(entry: NetworkEntry, open: boolean): HTMLLIElement {
   const li = document.createElement('li')
   const details = document.createElement('details')
   details.className = 'request'
   details.dataset.at = String(entry.at)
+  details.open = open
   if (entry.status >= 400 || entry.status === 0) details.classList.add('failed')
   const summary = document.createElement('summary')
   summary.title = entry.url
@@ -367,6 +391,7 @@ function groupHead(group: ReturnType<typeof groupNetwork>[number]): HTMLElement 
 function groupItem(
   group: ReturnType<typeof groupNetwork>[number],
   openGroups: Set<string>,
+  openRequests: Set<string>,
 ): HTMLLIElement {
   const li = document.createElement('li')
   li.className = 'group'
@@ -376,7 +401,9 @@ function groupItem(
   details.open = openGroups.has(String(group.at))
   const list = document.createElement('ul')
   list.className = 'group-list'
-  list.replaceChildren(...group.entries.map(networkItem))
+  list.replaceChildren(
+    ...group.entries.map((entry) => networkItem(entry, openRequests.has(String(entry.at)))),
+  )
   details.append(groupHead(group), list)
   li.append(details)
   return li
@@ -418,23 +445,22 @@ function render(data: CaptureData): void {
   ui.consoleCount.textContent = String(data.console.length)
   ui.consoleList.hidden = data.console.length === 0
   ui.consoleEmpty.hidden = data.console.length > 0
-  ui.consoleList.replaceChildren(
-    ...data.console.map((entry) => item(entry.at, entry.message, entry.level)),
+  swapContent(
+    ui.consoleList,
+    data.console.map((entry) => item(entry.at, entry.message, entry.level)),
   )
-  ui.consoleList.scrollTop = ui.consoleList.scrollHeight
 
   ui.networkCount.textContent = String(data.network.length)
   ui.networkList.hidden = data.network.length === 0
   ui.networkEmpty.hidden = data.network.length > 0
   const openGroups = openKeys('details.group-details')
   const openRequests = openKeys('details.request')
-  ui.networkList.replaceChildren(
-    ...groupNetwork(data.steps, data.network).map((group) => groupItem(group, openGroups)),
+  swapContent(
+    ui.networkList,
+    groupNetwork(data.steps, data.network).map((group) =>
+      groupItem(group, openGroups, openRequests),
+    ),
   )
-  for (const node of ui.networkList.querySelectorAll<HTMLDetailsElement>('details.request')) {
-    node.open = openRequests.has(node.dataset.at ?? '')
-  }
-  ui.networkList.scrollTop = ui.networkList.scrollHeight
 }
 
 async function refresh(): Promise<void> {
