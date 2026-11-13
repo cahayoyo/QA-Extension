@@ -13,6 +13,7 @@ import type {
   VideoEndedMessage,
   VideoResponse,
   VideoState,
+  ViewportResponse,
 } from '../../utils/types'
 
 function el<T extends HTMLElement>(id: string): T {
@@ -81,6 +82,8 @@ const ui = {
   copyShot: el<HTMLButtonElement>('copy-shot'),
   removeShot: el<HTMLButtonElement>('remove-shot'),
   record: el<HTMLButtonElement>('record'),
+  viewMobile: el<HTMLButtonElement>('view-mobile'),
+  viewDesktop: el<HTMLButtonElement>('view-desktop'),
   recordLabel: el<HTMLSpanElement>('record-label'),
   recordTime: el<HTMLSpanElement>('record-time'),
   recordStatus: el<HTMLDivElement>('record-status'),
@@ -439,6 +442,18 @@ async function takeShot(): Promise<void> {
     // screenshot stays as-is on failure
   } finally {
     ui.shot.disabled = false
+  }
+}
+
+async function setViewport(mode: 'mobile' | 'desktop'): Promise<void> {
+  try {
+    const response = (await browser.runtime.sendMessage({
+      type: 'qa:viewport',
+      payload: { mode, screenHeight: screen.availHeight },
+    })) as ViewportResponse
+    if (!response?.ok) alert(response?.error ?? 'The window could not be resized')
+  } catch (error) {
+    alert(String(error))
   }
 }
 
@@ -828,6 +843,8 @@ ui.capture.addEventListener('click', () => void refreshMeta())
 ui.clear.addEventListener('click', clearData)
 ui.shot.addEventListener('click', () => void takeShot())
 ui.record.addEventListener('click', () => void toggleVideo())
+ui.viewMobile.addEventListener('click', () => void setViewport('mobile'))
+ui.viewDesktop.addEventListener('click', () => void setViewport('desktop'))
 ui.playVideo.addEventListener('click', togglePlay)
 ui.recordPreview.addEventListener('click', togglePlay)
 ui.seekVideo.addEventListener('input', seekVideo)

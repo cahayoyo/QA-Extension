@@ -116,6 +116,7 @@ export type RuntimeMessage =
   | { type: 'qa:capture' }
   | { type: 'qa:clear' }
   | { type: 'qa:screenshot' }
+  | { type: 'qa:viewport'; payload: { mode: 'mobile' | 'desktop'; screenHeight?: number } }
   | { type: 'qa:video-start' }
   | { type: 'qa:video-source' }
   | { type: 'qa:video-stop' }
@@ -150,6 +151,8 @@ export type MetaResponse =
 export type ScreenshotResponse =
   | { ok: true; dataUrl: string }
   | { ok: false; error: string }
+
+export type ViewportResponse = { ok: true } | { ok: false; error: string }
 
 export type VideoResponse = {
   ok: boolean

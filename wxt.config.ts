@@ -15,6 +15,7 @@ export default defineConfig({
       'desktopCapture',
       'offscreen',
       'downloads',
+      'system.display',
     ],
     host_permissions: [
       'https://linkreator.id/*',

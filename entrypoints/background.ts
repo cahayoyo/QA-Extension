@@ -14,6 +14,7 @@ import type {
   VideoClip,
   VideoResponse,
   VideoState,
+  ViewportResponse,
 } from '../utils/types'
 
 const MAX_STEPS = 50
@@ -22,6 +23,8 @@ const MAX_NETWORK = 40
 const STATE_PREFIX = 'qa:state:'
 const VIDEO_KEY = 'qa:video'
 const CLIP_KEY = 'qa:video-clip'
+const VIEWPORT_KEY = 'qa:viewport'
+const MOBILE_VIEWPORT = { width: 425, height: 765 }
 const API_FILTER = {
   urls: [
     'https://linkreator.id/api/*',
@@ -208,7 +211,7 @@ async function refreshTabPage(tabId: number): Promise<PageInfo | null> {
 async function handle(
   message: RuntimeMessage,
   sender: { tab?: { id?: number } },
-): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | VideoResponse | { ok: true }> {
+): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | VideoResponse | ViewportResponse | { ok: true }> {
   const senderTabId = sender.tab?.id
 
   switch (message.type) {
@@ -366,6 +369,76 @@ async function handle(
         const text = error instanceof Error ? error.message : String(error)
         return { ok: false, error: `${text}. Click the extension icon first, then try again.` }
       }
+    }
+    case 'qa:viewport': {
+      const tabId = await activeTabId()
+      if (tabId == null) return { ok: false, error: 'No active tab to resize' }
+
+      const tab = await browser.tabs.get(tabId)
+      const windowId = tab.windowId
+      const win = await browser.windows.get(windowId)
+      const saved = (await browser.storage.session.get(VIEWPORT_KEY))[VIEWPORT_KEY] as
+        | { windowId: number; width: number; height: number; top: number; state: string }
+        | undefined
+
+      if (message.payload.mode === 'desktop') {
+        if (!saved || saved.windowId !== windowId) return { ok: true }
+        await browser.windows.update(windowId, {
+          width: saved.width,
+          height: saved.height,
+          top: saved.top,
+        })
+        if (saved.state !== 'normal') {
+          await browser.windows.update(windowId, { state: saved.state as never })
+        }
+        await browser.storage.session.remove(VIEWPORT_KEY)
+        return { ok: true }
+      }
+
+      // Window size includes browser chrome, so add the current chrome offset to
+      // get the requested viewport rather than the requested window size.
+      const page = await requestPage(tabId)
+      const chromeWidth = Math.max(0, (win.width ?? 0) - (page?.viewport.width ?? 0))
+
+      // Mobile height fills the display work area (excludes the taskbar). The
+      // panel value is only a fallback: page-level screen.availHeight scales with
+      // page zoom and overshoots, which pushes the window under the taskbar.
+      const displays = await browser.system.display.getInfo()
+      const display =
+        displays.find((d) => Math.abs((win.left ?? 0) - d.bounds.left) < d.bounds.width) ?? displays[0]
+      const height =
+        display?.workArea.height ?? message.payload.screenHeight ?? MOBILE_VIEWPORT.height
+
+      // keep the first desktop size so Desktop View restores it, not the mobile one
+      if (!saved || saved.windowId !== windowId) {
+        await browser.storage.session.set({
+          [VIEWPORT_KEY]: {
+            windowId,
+            width: win.width ?? 0,
+            height: win.height ?? 0,
+            top: win.top ?? 0,
+            state: win.state ?? 'normal',
+          },
+        })
+      }
+      // a maximized window ignores width/height until it is normal again
+      if (win.state && win.state !== 'normal') {
+        await browser.windows.update(windowId, { state: 'normal' })
+      }
+      try {
+        // shortcut: Chrome clamps to its own minimum window width, so 425 may
+        // not be reachable on every platform. Use debugger emulation if exact
+        // mobile viewports are required.
+        await browser.windows.update(windowId, {
+          width: MOBILE_VIEWPORT.width + chromeWidth,
+          height,
+          top: display?.workArea.top ?? 0,
+        })
+      } catch (error) {
+        const text = error instanceof Error ? error.message : String(error)
+        return { ok: false, error: `The window could not be resized: ${text}` }
+      }
+      return { ok: true }
     }
     default:
       return { ok: false, error: 'Unknown message' }
