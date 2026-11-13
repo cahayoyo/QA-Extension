@@ -1,6 +1,6 @@
 {
   "name": "qa-linkreator-extension",
-  "description": "QA helper untuk Linkreator: rekam langkah, error, dan buat laporan bug.",
+  "description": "QA helper for Linkreator: record steps, errors, and generate bug reports.",
   "private": true,
   "version": "0.1.0",
   "type": "module",

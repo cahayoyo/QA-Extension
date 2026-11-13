@@ -78,7 +78,7 @@ export default defineContentScript({
         const target = event.target instanceof Element ? event.target : null
         const clickable = target?.closest('a, button, [role="button"], input[type="submit"], label')
         if (!clickable) return
-        sendStep({ at: Date.now(), kind: 'click', label: `Klik ${describeElement(clickable)}` })
+        sendStep({ at: Date.now(), kind: 'click', label: `Click ${describeElement(clickable)}` })
       },
       true,
     )
@@ -91,7 +91,7 @@ export default defineContentScript({
         const isSecret = target instanceof HTMLInputElement && target.type === 'password'
         const name = target.getAttribute('name') || target.getAttribute('placeholder') || target.tagName.toLowerCase()
         const value = isSecret ? '***' : target.value.slice(0, 80)
-        sendStep({ at: Date.now(), kind: 'input', label: `Isi ${name} = ${value || '(kosong)'}` })
+        sendStep({ at: Date.now(), kind: 'input', label: `Fill ${name} = ${value || '(empty)'}` })
       },
       true,
     )
@@ -113,7 +113,7 @@ export default defineContentScript({
 
       if (type === 'route') {
         sendPage()
-        sendStep({ at: Date.now(), kind: 'route', label: `Buka ${location.pathname}` })
+        sendStep({ at: Date.now(), kind: 'route', label: `Open ${location.pathname}` })
       }
     })
   },

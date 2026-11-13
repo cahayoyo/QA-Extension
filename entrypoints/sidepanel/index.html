@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,30 +9,30 @@
   <body>
     <header>
       <div class="brand">QA Linkreator</div>
-      <div id="env" class="badge">memuat</div>
+      <div id="env" class="badge">loading</div>
     </header>
 
     <section class="meta">
       <div id="page-url" class="url">-</div>
       <div class="row"><span>Build</span><span id="build">-</span></div>
-      <div class="row"><span>Akun</span><span id="user">-</span></div>
+      <div class="row"><span>Account</span><span id="user">-</span></div>
     </section>
 
     <div class="actions">
-      <button id="capture" class="primary" type="button">Ambil data halaman</button>
+      <button id="capture" class="primary" type="button">Capture page data</button>
       <button id="shot" type="button">Screenshot</button>
     </div>
 
-    <img id="shot-preview" alt="Screenshot halaman" hidden />
-    <button id="download-shot" type="button" hidden>Unduh PNG</button>
+    <img id="shot-preview" alt="Page screenshot" hidden />
+    <button id="download-shot" type="button" hidden>Download PNG</button>
 
     <form id="report">
       <label>
-        Judul bug
-        <input id="title" type="text" placeholder="Contoh: Tombol bayar tidak bisa diklik" />
+        Bug title
+        <input id="title" type="text" placeholder="Example: Pay button is not clickable" />
       </label>
       <label>
-        Modul
+        Module
         <input id="module" type="text" placeholder="Checkout" />
       </label>
       <label>
@@ -45,25 +45,25 @@
         </select>
       </label>
       <label>
-        Hasil yang diharapkan
+        Expected result
         <textarea id="expected" rows="2"></textarea>
       </label>
       <label>
-        Hasil yang terjadi
+        Actual result
         <textarea id="actual" rows="2"></textarea>
       </label>
     </form>
 
     <div class="actions">
-      <button id="copy" class="primary" type="button">Copy laporan</button>
-      <button id="download" type="button">Unduh .md</button>
+      <button id="copy" class="primary" type="button">Copy report</button>
+      <button id="download" type="button">Download .md</button>
     </div>
 
-    <h2>Pratinjau</h2>
+    <h2>Preview</h2>
     <pre id="preview"></pre>
 
     <details>
-      <summary>Langkah terakhir (<span id="step-count">0</span>)</summary>
+      <summary>Recent steps (<span id="step-count">0</span>)</summary>
       <ol id="steps"></ol>
     </details>
 
@@ -73,7 +73,7 @@
     </details>
 
     <details>
-      <summary>Request API (<span id="network-count">0</span>)</summary>
+      <summary>API requests (<span id="network-count">0</span>)</summary>
       <ul id="network"></ul>
     </details>
 

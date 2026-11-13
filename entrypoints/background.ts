@@ -115,11 +115,11 @@ async function handle(
         return { ok: true, dataUrl }
       } catch (error) {
         const text = error instanceof Error ? error.message : String(error)
-        return { ok: false, error: `${text}. Klik ikon extension dulu, lalu coba lagi.` }
+        return { ok: false, error: `${text}. Click the extension icon first, then try again.` }
       }
     }
     default:
-      return { ok: false, error: 'Pesan tidak dikenal' }
+      return { ok: false, error: 'Unknown message' }
   }
 }
 

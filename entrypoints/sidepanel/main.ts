@@ -5,7 +5,7 @@ import type { CaptureData, CaptureResponse, ScreenshotResponse } from '../../uti
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id)
-  if (!node) throw new Error(`Elemen #${id} tidak ditemukan`)
+  if (!node) throw new Error(`Element #${id} not found`)
   return node as T
 }
 
@@ -61,16 +61,16 @@ function readForm(): ReportForm {
 
 function updatePreview(): void {
   if (!current) {
-    ui.preview.textContent = 'Buka halaman Linkreator, lalu klik "Ambil data halaman".'
+    ui.preview.textContent = 'Open a Linkreator page, then click "Capture page data".'
     return
   }
-  const screenshotNote = shotDataUrl ? '\n\nScreenshot: terlampir (file PNG terpisah).' : ''
+  const screenshotNote = shotDataUrl ? '\n\nScreenshot: attached (separate PNG file).' : ''
   ui.preview.textContent = buildMarkdown(current, readForm()) + screenshotNote
 }
 
 function render(): void {
   const page = current?.page ?? null
-  ui.env.textContent = page ? envLabel(page.env) : 'tanpa data'
+  ui.env.textContent = page ? envLabel(page.env) : 'no data'
   ui.env.className = 'badge'
   if (page?.env === 'production') ui.env.classList.add('production')
   if (page?.env === 'staging') ui.env.classList.add('staging')
@@ -103,7 +103,7 @@ function render(): void {
   ui.networkList.replaceChildren(
     ...(current?.network ?? []).map((entry) => {
       const item = document.createElement('li')
-      const status = entry.status === 0 ? entry.error ?? 'gagal' : String(entry.status)
+      const status = entry.status === 0 ? entry.error ?? 'failed' : String(entry.status)
       item.textContent = `${entry.method} ${entry.url} -> ${status} (${entry.durationMs} ms)`
       if (entry.status === 0 || entry.status >= 400) item.classList.add('failed')
       return item
@@ -122,7 +122,7 @@ async function refresh(): Promise<void> {
       render()
       return
     }
-    notify(response?.error ?? 'Gagal mengambil data halaman')
+    notify(response?.error ?? 'Failed to capture page data')
   } catch (error) {
     notify(error instanceof Error ? error.message : String(error))
   } finally {
@@ -135,7 +135,7 @@ async function takeShot(): Promise<void> {
   try {
     const response = (await browser.runtime.sendMessage({ type: 'qa:screenshot' })) as ScreenshotResponse
     if (!response?.ok) {
-      notify(response?.error ?? 'Gagal mengambil screenshot')
+      notify(response?.error ?? 'Failed to capture screenshot')
       return
     }
     shotDataUrl = response.dataUrl
@@ -143,7 +143,7 @@ async function takeShot(): Promise<void> {
     ui.shotPreview.hidden = false
     ui.downloadShot.hidden = false
     updatePreview()
-    notify('Screenshot diambil', true)
+    notify('Screenshot captured', true)
   } catch (error) {
     notify(error instanceof Error ? error.message : String(error))
   } finally {
@@ -152,12 +152,12 @@ async function takeShot(): Promise<void> {
 }
 
 function fileSlug(): string {
-  const base = ui.title.value.trim() || 'laporan-bug'
+  const base = ui.title.value.trim() || 'bug-report'
   return base
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 60) || 'laporan-bug'
+    .slice(0, 60) || 'bug-report'
 }
 
 function saveUrl(url: string, filename: string): void {
@@ -172,7 +172,7 @@ function saveUrl(url: string, filename: string): void {
 async function copyReport(): Promise<void> {
   try {
     await navigator.clipboard.writeText(ui.preview.textContent ?? '')
-    notify('Laporan disalin ke clipboard', true)
+    notify('Report copied to clipboard', true)
   } catch (error) {
     notify(error instanceof Error ? error.message : String(error))
   }

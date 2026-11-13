@@ -7,7 +7,7 @@ export function envOf(url: string): Environment {
 }
 
 export function envLabel(env: Environment): string {
-  if (env === 'production') return 'Produksi'
+  if (env === 'production') return 'Production'
   if (env === 'staging') return 'Staging'
-  return 'Tidak dikenal'
+  return 'Unknown'
 }

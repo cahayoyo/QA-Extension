@@ -31,7 +31,7 @@ export default defineContentScript({
             message: args.map(stringify).join(' ').slice(0, 1000),
           })
         } catch {
-          // jangan ganggu halaman kalau pencatatan gagal
+          // never break the page if recording fails
         }
         original(...args)
       }

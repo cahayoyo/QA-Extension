@@ -1,176 +1,177 @@
-# Tech Spec Framework - Extension QA Linkreator
+# Tech Spec Framework - QA Linkreator Extension
 
-Tanggal: 13 November 2026
-Status: keputusan awal, belum scaffold
-Target browser: Chrome dan Brave
+Date: 13 November 2026
+Status: initial decision, not yet scaffolded
+Target browsers: Chrome and Brave
 
 ---
 
-## 1. Keputusan
+## 1. Decision
 
-| Hal | Pilihan |
+| Item | Choice |
 |---|---|
-| Bahasa | TypeScript |
-| Framework extension | WXT |
-| UI panel | HTML, CSS, DOM biasa |
-| Framework UI | Tidak ada (tanpa React/Vue) |
-| Backend | Tidak ada, semua data lokal |
+| Language | TypeScript |
+| Extension framework | WXT |
+| Panel UI | HTML, CSS, plain DOM |
+| UI framework | None (no React/Vue) |
+| Backend | None, all data stays local |
 | Build output | MV3, folder `.output/chrome-mv3` |
-| Cara pasang | Load unpacked di `chrome://extensions` atau `brave://extensions` |
+| Installation | Load unpacked in `chrome://extensions` or `brave://extensions` |
 
 ---
 
-## 2. Alasan
+## 2. Rationale
 
-1. Chrome dan Brave sama-sama Chromium, satu manifest dan satu codebase.
-2. WXT menangani manifest, service worker, content script, dan side panel otomatis.
-3. Reload otomatis saat development.
-4. Output tetap extension MV3 standar, tidak terikat selamanya ke WXT.
-5. TypeScript menangkap kesalahan nama field dan struktur data sebelum dijalankan.
+1. Chrome and Brave are both Chromium, so one manifest and one codebase are enough.
+2. WXT handles the manifest, service worker, content scripts, and side panel automatically.
+3. Hot reload during development.
+4. The output is still a standard MV3 extension, not permanently tied to WXT.
+5. TypeScript catches incorrect field names and data shapes before runtime.
 
 ---
 
-## 3. Perbandingan opsi
+## 3. Option comparison
 
-| Opsi | Kelebihan | Kekurangan |
+| Option | Pros | Cons |
 |---|---|---|
-| TypeScript + WXT | Paling sedikit koding awal, reload otomatis, dokumentasi bagus | Ada satu dependency build |
-| TypeScript + Vite + CRXJS | Lebih eksplisit, konfigurasi terlihat | Setup lebih banyak, plugin tambahan |
-| JavaScript murni tanpa build | Nol tooling, langsung load | Tidak ada pemeriksa tipe, susah saat fitur bertambah |
+| TypeScript + WXT | Least initial code, hot reload, good documentation | One build dependency |
+| TypeScript + Vite + CRXJS | More explicit, visible configuration | More setup, extra plugin |
+| Plain JavaScript, no build | Zero tooling, load directly | No type checking, harder as features grow |
 
-Keputusan: TypeScript + WXT.
+Decision: TypeScript + WXT.
 
 ---
 
-## 4. Struktur project
+## 4. Project structure
 
 ```
 QA-Extension/
   entrypoints/
-    background.ts          otak: penyimpanan, unduhan, koordinasi
-    content.ts             mata dan telinga di halaman Linkreator
-    page-hook.content.ts   perekam console dan navigasi di dunia halaman
+    background.ts          brain: storage, downloads, coordination
+    content.ts             eyes and ears on the Linkreator page
+    page-hook.content.ts   console and navigation recorder in page world
     sidepanel/
       index.html
       main.ts
       style.css
   utils/
-    report.ts              susun laporan Markdown
-    storage.ts             baca tulis pengaturan
-    messaging.ts           tipe pesan antar bagian
-  public/
-    icon/                  ikon 16, 48, 128
-  wxt.config.ts            manifest dan izin
+    env.ts                 environment detection and labels
+    report.ts              build the Markdown report
+    types.ts               shared message and data types
+  tests/
+    report.test.ts         report builder check
+  wxt.config.ts            manifest and permissions
   tsconfig.json
   package.json
 ```
 
-WXT memakai folder `entrypoints/`. Setiap file di dalamnya menjadi bagian extension. Build output masuk `.output/`.
+WXT uses the `entrypoints/` folder. Every file inside becomes part of the extension. Build output goes to `.output/`.
 
 ---
 
-## 5. Pembagian tugas tiap bagian
+## 5. Responsibilities
 
-| Bagian | Tugas | Tidak boleh |
+| Part | Responsibility | Must not |
 |---|---|---|
-| Content script | Baca URL, build ID, akun aktif, console error, langkah pengguna | Menyimpan data permanen |
-| Background | Simpan pengaturan, kumpulkan langkah, unduh file | Mengubah DOM halaman |
-| Side panel | Form laporan, daftar langkah, anotasi screenshot | Mengakses DOM langsung tanpa pesan |
-| Storage | Pengaturan, daftar akun test, template laporan | Menyimpan token tanpa peringatan |
+| Content script | Read URL, build ID, active account, console errors, user steps | Store data permanently |
+| Page hook | Wrap console and history in the page world | Access chrome APIs |
+| Background | Store settings, collect steps, download files | Modify page DOM |
+| Side panel | Report form, step list, screenshot annotation | Access page DOM directly without messaging |
+| Storage | Settings, test account list, report templates | Store tokens without a warning |
 
-Alur data:
+Data flow:
 
-1. Content script menangkap kejadian di halaman.
-2. Dikirim ke background lewat pesan.
-3. Background menyimpan 50 langkah terakhir di memori.
-4. Saat tombol capture ditekan, side panel meminta data.
-5. Laporan disusun, file diunduh lewat API downloads.
+1. Content script captures events on the page.
+2. Events are sent to the background via messages.
+3. The background keeps the last 50 steps in `storage.session`.
+4. When capture is pressed, the side panel requests the data.
+5. The report is built and downloaded through the downloads API.
 
 ---
 
-## 6. Izin manifest
+## 6. Manifest permissions
 
-| Izin | Alasan |
+| Permission | Reason |
 |---|---|
-| `storage` | Simpan pengaturan dan daftar akun test |
-| `activeTab` | Ambil screenshot tab aktif saat diminta |
-| `sidePanel` | Panel QA di samping browser |
-| `webRequest` | Catat request API yang gagal (URL, status, durasi) |
+| `storage` | Store settings and the test account list |
+| `activeTab` | Capture a screenshot of the active tab on demand |
+| `sidePanel` | QA panel beside the browser |
+| `webRequest` | Record failed API requests (URL, status, duration) |
 
-Izin `scripting` dan `downloads` tidak dipakai. Content script didaftarkan lewat manifest, dan unduhan memakai link unduh biasa dari panel.
+`scripting` and `downloads` are not used. Content scripts are registered through the manifest, and downloads use a normal download link from the panel.
 
-Host permission dibatasi:
+Host permissions are limited to:
 
 - `https://linkreator.id/*`
 - `https://staging.linkreator.id/*`
 - `https://api-sebari.linkreator.id/*`
 
-Tidak ada akses ke semua situs. Tidak ada izin `debugger` di v1.
+No access to all sites. No `debugger` permission in v1.
 
 ---
 
-## 7. Batasan teknis MV3
+## 7. MV3 technical constraints
 
-1. `webRequest` tidak bisa membaca isi response. v1 hanya mencatat URL, status, dan durasi.
-2. Screenshot full page butuh penggabungan scroll atau API debugger. v1 hanya viewport aktif.
-3. Console error ditangkap dengan script yang membungkus `console.error` dan `window.onerror`, bukan API browser.
-4. Service worker bisa berhenti saat idle. Data penting disimpan di `chrome.storage`, bukan variabel global.
-5. Halaman extension tidak boleh memakai inline script (CSP MV3).
+1. `webRequest` cannot read response bodies. v1 only records URL, status, and duration.
+2. Full-page screenshots require scroll stitching or the debugger API. v1 captures the active viewport only.
+3. Console errors are captured by wrapping `console.error` and `window.onerror`, not by a browser API.
+4. The service worker can stop while idle. Important data lives in `chrome.storage`, not in global variables.
+5. Extension pages cannot use inline scripts (MV3 CSP).
 
-Catatan implementasi: untuk menangkap error dari konteks halaman, content script berjalan di dunia terisolasi lalu menyuntik script kecil ke dunia utama. Komunikasi lewat `window.postMessage`. Isi pesan divalidasi sebelum dipakai.
+Implementation note: to capture errors from the page context, the content script runs in an isolated world and injects a small script into the main world. Communication uses `window.postMessage`. Incoming messages are validated before use.
 
 ---
 
-## 8. Rencana data lokal
+## 8. Local data plan
 
-| Data | Lokasi | Masa simpan |
+| Data | Location | Retention |
 |---|---|---|
-| Pengaturan | `chrome.storage.local` | Sampai dihapus |
-| Daftar akun test | `chrome.storage.local` | Sampai dihapus |
-| Template laporan | `chrome.storage.local` | Sampai dihapus |
-| 50 langkah terakhir | `chrome.storage.session` | Hilang saat browser ditutup |
-| Screenshot | Memori panel | Hilang setelah diunduh |
+| Settings | `chrome.storage.local` | Until deleted |
+| Test account list | `chrome.storage.local` | Until deleted |
+| Report templates | `chrome.storage.local` | Until deleted |
+| Last 50 steps | `chrome.storage.session` | Lost when the browser closes |
+| Screenshot | Panel memory | Lost after download |
 
-Tidak ada data yang dikirim ke server.
+No data is sent to a server.
 
 ---
 
-## 9. Cara menjalankan
+## 9. How to run
 
 1. `npm install`
 2. `npm run dev`
-3. Buka `chrome://extensions` atau `brave://extensions`
-4. Aktifkan Developer mode
-5. Load unpacked, pilih `.output/chrome-mv3`
-6. Buka `linkreator.id`, klik ikon extension, panel terbuka
+3. Open `chrome://extensions` or `brave://extensions`
+4. Enable Developer mode
+5. Load unpacked and select `.output/chrome-mv3`
+6. Open `linkreator.id`, click the extension icon, and the panel opens
 
 ---
 
-## 10. Yang sengaja tidak dipakai
+## 10. Deliberately not used
 
-| Hal | Alasan |
+| Item | Reason |
 |---|---|
-| React/Vue | Panel hanya beberapa tab dan form |
-| Backend atau database | v1 harus jalan tanpa server |
-| Playwright | Untuk automation, bukan pendamping QA manual |
-| Izin debugger | Terlalu luas untuk v1 |
-| Akses semua situs | Tidak perlu dan berisiko |
+| React/Vue | The panel only has a few tabs and forms |
+| Backend or database | v1 must run without a server |
+| Playwright | For automation, not a manual QA companion |
+| `debugger` permission | Too broad for v1 |
+| Access to all sites | Unnecessary and risky |
 
 ---
 
-## 11. Belum diputuskan
+## 11. Undecided
 
-1. Nama dan versi extension.
-2. Apakah laporan cukup copy Markdown atau langsung ke Google Sheets.
-3. Format laporan yang dipakai tim.
-4. Apakah daftar akun test disimpan terenkripsi atau biasa.
-5. Apakah admin diuji lewat extension yang sama.
+1. Extension name and version.
+2. Whether the report is copied as Markdown or sent directly to Google Sheets.
+3. The report format used by the team.
+4. Whether the test account list is encrypted or stored as plain text.
+5. Whether admin is tested through the same extension.
 
 ---
 
-## 12. Risiko
+## 12. Risks
 
-1. WXT menambah satu lapisan build. Kalau bermasalah, output tetap MV3 standar dan bisa dilepas.
-2. Penyimpanan tanda login akun test berisiko jika dipakai untuk akun produksi.
-3. Izin `webRequest` dan host permission akan muncul sebagai peringatan saat install. Perlu dijelaskan ke pengguna.
-4. Perubahan struktur halaman Linkreator bisa mematahkan perekam langkah.
+1. WXT adds one build layer. If it becomes a problem, the output is still standard MV3 and can be detached.
+2. Storing test account sign-in tokens is risky if used with production accounts.
+3. The `webRequest` permission and host permissions appear as install warnings. Explain them to users.
+4. Changes to Linkreator's page structure can break the step recorder.
