@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser'
-import { jsonTokens } from '../../utils/json-highlight'
+import { jsonTokens, prettyJson } from '../../utils/json-highlight'
 import { groupNetwork } from '../../utils/network-groups'
 import type { CaptureData, CaptureResponse, NetworkEntry } from '../../utils/types'
 
@@ -64,12 +64,28 @@ function headerLines(list?: [string, string][]): Node {
   return frag
 }
 
-function block(title: string, body: Node): HTMLDivElement {
+function block(title: string, body: Node, copy?: string): HTMLDivElement {
   const wrap = document.createElement('div')
   wrap.className = 'block'
   const head = document.createElement('div')
   head.className = 'block-title'
-  head.textContent = title
+  head.append(title)
+  if (copy !== undefined) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'copy'
+    button.textContent = 'Copy'
+    button.addEventListener('click', () => {
+      navigator.clipboard
+        .writeText(copy)
+        .then(() => {
+          button.textContent = 'Copied'
+          setTimeout(() => (button.textContent = 'Copy'), 1200)
+        })
+        .catch(() => undefined)
+    })
+    head.append(button)
+  }
   const pre = document.createElement('pre')
   pre.append(body)
   wrap.append(head, pre)
@@ -98,12 +114,20 @@ function networkItem(entry: NetworkEntry): HTMLLIElement {
   summary.title = entry.url
   if (entry.status >= 400 || entry.status === 0) details.classList.add('failed')
 
-  details.append(summary, block('URL', document.createTextNode(entry.url)))
+  details.append(summary, block('URL', document.createTextNode(entry.url), entry.url))
   if (entry.error) details.append(block('Error', document.createTextNode(entry.error)))
   details.append(block('Request headers', headerLines(entry.requestHeaders)))
-  if (entry.requestBody) details.append(block('Request payload', jsonLine(entry.requestBody)))
+  if (entry.requestBody) {
+    details.append(
+      block('Request payload', jsonLine(entry.requestBody), prettyJson(entry.requestBody) ?? entry.requestBody),
+    )
+  }
   details.append(block('Response headers', headerLines(entry.responseHeaders)))
-  if (entry.responseBody) details.append(block('Response body', jsonLine(entry.responseBody)))
+  if (entry.responseBody) {
+    details.append(
+      block('Response body', jsonLine(entry.responseBody), prettyJson(entry.responseBody) ?? entry.responseBody),
+    )
+  }
   li.append(details)
   return li
 }

@@ -2,15 +2,19 @@ export type JsonToken = { text: string; cls: '' | 'k' | 's' | 'n' }
 
 const TOKEN = /("(?:\\.|[^"\\])*")(\s*:)?|(\btrue\b|\bfalse\b|\bnull\b)|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g
 
+export function prettyJson(text: string): string | null {
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2)
+  } catch {
+    return null
+  }
+}
+
 // Pretty-print and color JSON like the browser's own network panel: keys red,
 // strings green, numbers and booleans blue. Non-JSON stays one plain token.
 export function jsonTokens(text: string): JsonToken[] {
-  let body: string
-  try {
-    body = JSON.stringify(JSON.parse(text), null, 2)
-  } catch {
-    return [{ text, cls: '' }]
-  }
+  const body = prettyJson(text)
+  if (body === null) return [{ text, cls: '' }]
   const tokens: JsonToken[] = []
   let last = 0
   for (const match of body.matchAll(TOKEN)) {

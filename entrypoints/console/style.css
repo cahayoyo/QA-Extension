@@ -197,11 +197,34 @@ summary::marker {
 }
 
 .block-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   font: 11px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   margin-bottom: 2px;
+}
+
+.block-title .copy {
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+
+.block-title .copy:hover {
+  color: var(--ink);
+  border-color: var(--muted);
 }
 
 .block pre {
