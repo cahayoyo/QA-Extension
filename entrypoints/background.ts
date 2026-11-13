@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser'
 import type {
+  ActionResponse,
   CaptureData,
   CaptureResponse,
   ConsoleEntry,
@@ -14,7 +15,6 @@ import type {
   VideoClip,
   VideoResponse,
   VideoState,
-  ViewportResponse,
 } from '../utils/types'
 
 const MAX_STEPS = 50
@@ -211,7 +211,7 @@ async function refreshTabPage(tabId: number): Promise<PageInfo | null> {
 async function handle(
   message: RuntimeMessage,
   sender: { tab?: { id?: number } },
-): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | VideoResponse | ViewportResponse | { ok: true }> {
+): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | VideoResponse | ActionResponse | { ok: true }> {
   const senderTabId = sender.tab?.id
 
   switch (message.type) {
@@ -439,6 +439,20 @@ async function handle(
         return { ok: false, error: `The window could not be resized: ${text}` }
       }
       return { ok: true }
+    }
+    case 'qa:console-open': {
+      const tabId = await activeTabId()
+      if (tabId == null) return { ok: false, error: 'No active tab to inspect' }
+      try {
+        await browser.tabs.create({ url: browser.runtime.getURL(`/console.html?tab=${tabId}`) })
+      } catch (error) {
+        const text = error instanceof Error ? error.message : String(error)
+        return { ok: false, error: `The console could not be opened: ${text}` }
+      }
+      return { ok: true }
+    }
+    case 'qa:tab-capture': {
+      return { ok: true, data: await loadState(message.payload.tabId) }
     }
     default:
       return { ok: false, error: 'Unknown message' }

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>QA Console</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Console &amp; API requests</h1>
+      <div id="page-url" class="url">-</div>
+      <div id="status" class="status"></div>
+    </header>
+    <main>
+      <section>
+        <h2>Console (<span id="console-count">0</span>)</h2>
+        <ul id="console"></ul>
+      </section>
+      <section>
+        <h2>API requests (<span id="network-count">0</span>)</h2>
+        <ul id="network"></ul>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

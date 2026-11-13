@@ -124,6 +124,8 @@ export type RuntimeMessage =
   | { type: 'qa:video-download' }
   | { type: 'qa:video-discard' }
   | { type: 'qa:video-finished'; payload: VideoClip }
+  | { type: 'qa:console-open' }
+  | { type: 'qa:tab-capture'; payload: { tabId: number } }
 
 export type OffscreenMessage =
   | { target: 'offscreen'; type: 'start'; streamId: string; base: string }
@@ -152,7 +154,7 @@ export type ScreenshotResponse =
   | { ok: true; dataUrl: string }
   | { ok: false; error: string }
 
-export type ViewportResponse = { ok: true } | { ok: false; error: string }
+export type ActionResponse = { ok: true } | { ok: false; error: string }
 
 export type VideoResponse = {
   ok: boolean

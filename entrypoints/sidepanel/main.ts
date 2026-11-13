@@ -2,6 +2,7 @@ import { browser } from 'wxt/browser'
 import { envLabel } from '../../utils/env'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
 import type {
+  ActionResponse,
   CaptureData,
   CaptureResponse,
   MetaResponse,
@@ -13,7 +14,6 @@ import type {
   VideoEndedMessage,
   VideoResponse,
   VideoState,
-  ViewportResponse,
 } from '../../utils/types'
 
 function el<T extends HTMLElement>(id: string): T {
@@ -84,6 +84,7 @@ const ui = {
   record: el<HTMLButtonElement>('record'),
   viewMobile: el<HTMLButtonElement>('view-mobile'),
   viewDesktop: el<HTMLButtonElement>('view-desktop'),
+  openConsole: el<HTMLButtonElement>('open-console'),
   recordLabel: el<HTMLSpanElement>('record-label'),
   recordTime: el<HTMLSpanElement>('record-time'),
   recordStatus: el<HTMLDivElement>('record-status'),
@@ -450,8 +451,17 @@ async function setViewport(mode: 'mobile' | 'desktop'): Promise<void> {
     const response = (await browser.runtime.sendMessage({
       type: 'qa:viewport',
       payload: { mode, screenHeight: screen.availHeight },
-    })) as ViewportResponse
+    })) as ActionResponse
     if (!response?.ok) alert(response?.error ?? 'The window could not be resized')
+  } catch (error) {
+    alert(String(error))
+  }
+}
+
+async function openConsole(): Promise<void> {
+  try {
+    const response = (await browser.runtime.sendMessage({ type: 'qa:console-open' })) as ActionResponse
+    if (!response?.ok) alert(response?.error ?? 'The console could not be opened')
   } catch (error) {
     alert(String(error))
   }
@@ -845,6 +855,7 @@ ui.shot.addEventListener('click', () => void takeShot())
 ui.record.addEventListener('click', () => void toggleVideo())
 ui.viewMobile.addEventListener('click', () => void setViewport('mobile'))
 ui.viewDesktop.addEventListener('click', () => void setViewport('desktop'))
+ui.openConsole.addEventListener('click', () => void openConsole())
 ui.playVideo.addEventListener('click', togglePlay)
 ui.recordPreview.addEventListener('click', togglePlay)
 ui.seekVideo.addEventListener('input', seekVideo)
