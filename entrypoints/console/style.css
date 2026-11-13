@@ -67,6 +67,13 @@ h2 {
   gap: 6px;
 }
 
+.head-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
 .actions button:disabled {
   opacity: 0.45;
   cursor: default;
@@ -105,7 +112,8 @@ header {
 .status {
   font-size: 12px;
   color: var(--muted);
-  margin-top: 4px;
+  margin-top: 0;
+  text-align: right;
 }
 
 main {
