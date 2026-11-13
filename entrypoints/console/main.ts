@@ -9,7 +9,7 @@ function el<T extends HTMLElement>(id: string): T {
   return node as T
 }
 
-const tabId = Number(new URLSearchParams(location.search).get('tab'))
+let tabId = Number(new URLSearchParams(location.search).get('tab'))
 
 const ui = {
   statusPill: el<HTMLSpanElement>('status-pill'),
@@ -399,7 +399,7 @@ function render(data: CaptureData): void {
   if (key === rendered) return
   rendered = key
 
-  ui.start.disabled = data.logs
+  ui.start.disabled = data.logs || !data.page
   ui.stop.disabled = !data.logs
 
   const ready = Boolean(data.page)
@@ -449,7 +449,10 @@ async function refresh(): Promise<void> {
       type: 'qa:tab-capture',
       payload: { tabId },
     })) as CaptureResponse
-    if (response?.ok) render(response.data)
+    if (response?.ok) {
+      if (response.tabId != null) tabId = response.tabId
+      render(response.data)
+    }
   } catch {
     // extension reloaded; the page keeps showing the last snapshot
   }

@@ -129,6 +129,15 @@ async function activeTabId(): Promise<number | null> {
   return tabs[0]?.id ?? null
 }
 
+// The console follows the Linkreator tab even when the original one was closed.
+async function linkreatorTabId(): Promise<number | null> {
+  const tabs = await browser.tabs.query({
+    currentWindow: true,
+    url: ['https://linkreator.id/*', 'https://staging.linkreator.id/*'],
+  })
+  return tabs[0]?.id ?? null
+}
+
 async function loadVideo(): Promise<VideoState | null> {
   const stored = await browser.storage.session.get(VIDEO_KEY)
   return (stored[VIDEO_KEY] as VideoState | undefined) ?? null
@@ -520,7 +529,19 @@ async function handle(
       return { ok: true }
     }
     case 'qa:tab-capture': {
-      return { ok: true, data: await loadState(message.payload.tabId) }
+      let { tabId } = message.payload
+      const alive = await browser.tabs.get(tabId).then(
+        () => true,
+        () => false,
+      )
+      if (!alive) tabId = (await linkreatorTabId()) ?? tabId
+      const state = await loadState(tabId)
+      if (!state.page) {
+        // content scripts are missing after an extension reload; ask the page once
+        await refreshTabPage(tabId)
+        return { ok: true, data: await loadState(tabId), tabId }
+      }
+      return { ok: true, data: state, tabId }
     }
     default:
       return { ok: false, error: 'Unknown message' }
