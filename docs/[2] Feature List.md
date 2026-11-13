@@ -48,6 +48,6 @@ Context: manual QA of the Linkreator website
 
 ## 5. Risk notes
 
-1. The account switcher stores sign-in tokens in the browser. Test accounts only, never production accounts.
+1. The account switcher stores sign-in cookies in the browser. Test accounts only, never production accounts.
 2. Buyer data and money amounts must be blurred before a screenshot leaves the computer.
 3. No automatic upload to any server without consent.

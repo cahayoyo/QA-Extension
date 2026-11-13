@@ -13,7 +13,12 @@ const ui = {
   env: el<HTMLDivElement>('env'),
   url: el<HTMLDivElement>('page-url'),
   build: el<HTMLSpanElement>('build'),
-  user: el<HTMLSpanElement>('user'),
+  envRow: el<HTMLSpanElement>('env-row'),
+  fullName: el<HTMLSpanElement>('full-name'),
+  email: el<HTMLSpanElement>('email'),
+  phone: el<HTMLSpanElement>('phone'),
+  packageName: el<HTMLSpanElement>('package'),
+  kyc: el<HTMLSpanElement>('kyc'),
   capture: el<HTMLButtonElement>('capture'),
   shot: el<HTMLButtonElement>('shot'),
   shotPreview: el<HTMLImageElement>('shot-preview'),
@@ -77,9 +82,18 @@ function render(): void {
 
   ui.url.textContent = page?.url ?? '-'
   ui.build.textContent = page?.buildId ?? '-'
-  ui.user.textContent = page?.user
-    ? [page.user.name || page.user.email || page.user.id, page.user.role].filter(Boolean).join(' / ')
-    : '-'
+  ui.envRow.textContent = page ? envLabel(page.env) : '-'
+  ui.fullName.textContent = page?.user?.name || '-'
+  ui.email.textContent = page?.user?.email || '-'
+  ui.phone.textContent = page?.user?.phone || '-'
+  ui.packageName.textContent = page?.user?.package || '-'
+
+  const kyc = page?.user?.kyc || '-'
+  ui.kyc.textContent = kyc
+  ui.kyc.className = ''
+  if (kyc === 'Verified') ui.kyc.classList.add('kyc-verified')
+  if (kyc === 'Unverified') ui.kyc.classList.add('kyc-unverified')
+  if (kyc === 'Rejected') ui.kyc.classList.add('kyc-rejected')
 
   ui.stepCount.textContent = String(current?.steps.length ?? 0)
   ui.steps.replaceChildren(

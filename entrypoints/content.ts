@@ -1,9 +1,13 @@
 import { browser } from 'wxt/browser'
-import type { CaptureData, ConsoleEntry, PageInfo, StepEvent } from '../utils/types'
+import type { ConsoleEntry, PageInfo, StepEvent } from '../utils/types'
 import { envOf } from '../utils/env'
 
 const MATCHES = ['https://linkreator.id/*', 'https://staging.linkreator.id/*']
 const SOURCE = 'qa-linkreator'
+const USER_CACHE_MS = 30_000
+
+let cachedUser: PageInfo['user'] = null
+let cachedAt = 0
 
 function readBuildId(): string | null {
   const node = document.getElementById('__NEXT_DATA__')
@@ -16,29 +20,133 @@ function readBuildId(): string | null {
   }
 }
 
-function readUser(): PageInfo['user'] {
-  const raw = localStorage.getItem('userData')
-  if (!raw) return null
-  try {
-    const user = JSON.parse(raw) as Record<string, unknown>
-    return {
-      id: String(user.id ?? user.user_id ?? ''),
-      name: String(user.name ?? user.full_name ?? ''),
-      email: String(user.email ?? ''),
-      role: String(user.role ?? user.type ?? ''),
+function pick(source: Record<string, unknown>, keys: string[]): string {
+  for (const key of keys) {
+    const value = source[key]
+    if (typeof value === 'string' && value) return value
+    if (typeof value === 'number') return String(value)
+  }
+  return ''
+}
+
+function normalizePackage(value: string): string {
+  const lower = value.toLowerCase()
+  if (lower.includes('corporate')) return 'Corporate'
+  if (lower.includes('starter')) return 'Starter'
+  if (lower.includes('pro')) return 'Pro'
+  if (lower.includes('free') || lower.includes('gratis')) return 'Free'
+  return value
+}
+
+function packageNameOf(data: Record<string, unknown>): string {
+  const direct = data.package
+  if (typeof direct === 'string') return normalizePackage(direct)
+  if (direct && typeof direct === 'object' && !Array.isArray(direct)) {
+    const name = pick(direct as Record<string, unknown>, ['package_name', 'name', 'title'])
+    if (name) return normalizePackage(name)
+  }
+  return normalizePackage(pick(data, ['package_name', 'sebari_package_name']))
+}
+
+function kycOf(data: Record<string, unknown>): string {
+  const status = String(data.kyc_approval_status ?? '').toLowerCase()
+  if (status === 'rejected') return 'Rejected'
+  if (status === 'approved' || data.kyc_verified === true) return 'Verified'
+  if (status) return 'Unverified'
+  if (typeof data.kyc_verified === 'boolean') return data.kyc_verified ? 'Verified' : 'Unverified'
+  return ''
+}
+
+function normalizeUser(raw: Record<string, unknown>): NonNullable<PageInfo['user']> {
+  const nested = raw.user
+  const data = nested && typeof nested === 'object' ? (nested as Record<string, unknown>) : raw
+  return {
+    id: pick(data, ['user_id', 'id']),
+    name: pick(data, ['full_name', 'name', 'username']),
+    email: pick(data, ['email']),
+    phone: pick(data, ['phone', 'phone_number', 'whatsapp', 'whatsapp_number', 'no_hp']),
+    role: pick(data, ['role', 'user_type', 'account_type']),
+    package: packageNameOf(data),
+    kyc: kycOf(data),
+  }
+}
+
+function localUser(): PageInfo['user'] {
+  for (const key of ['userData', 'user']) {
+    const raw = localStorage.getItem(key)
+    if (!raw) continue
+    try {
+      const user = normalizeUser(JSON.parse(raw) as Record<string, unknown>)
+      if (user.id || user.email || user.name) return user
+    } catch {
+      // ignore malformed storage values
     }
+  }
+  return null
+}
+
+async function getJson(path: string): Promise<unknown | null> {
+  try {
+    const response = await fetch(path, {
+      credentials: 'include',
+      headers: { 'Request-From': 'user' },
+    })
+    if (!response.ok) return null
+    const json = (await response.json()) as { status?: number; data?: unknown }
+    if (typeof json.status === 'number' && json.status >= 300) return null
+    return json.data ?? json
   } catch {
     return null
   }
 }
 
-function readPage(): PageInfo {
+function packageFromResponse(value: unknown): string {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      if (item && typeof item === 'object') {
+        const name = packageNameOf(item as Record<string, unknown>)
+        if (name) return name
+      }
+    }
+    return ''
+  }
+  if (value && typeof value === 'object') return packageNameOf(value as Record<string, unknown>)
+  return ''
+}
+
+async function fetchPackage(userId: string): Promise<string> {
+  if (!userId) return ''
+  return packageFromResponse(await getJson(`/api/user/${userId}/package`))
+}
+
+async function fetchUser(): Promise<PageInfo['user']> {
+  if (Date.now() - cachedAt < USER_CACHE_MS) return cachedUser
+
+  const profile = await getJson('/api/user/profile')
+  if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
+    cachedUser = localUser()
+    cachedAt = Date.now()
+    return cachedUser
+  }
+
+  const user = normalizeUser(profile as Record<string, unknown>)
+  if (!user.package) {
+    const packageName = await fetchPackage(user.id)
+    if (packageName) user.package = packageName
+  }
+
+  cachedUser = user
+  cachedAt = Date.now()
+  return cachedUser
+}
+
+function readPage(user: PageInfo['user']): PageInfo {
   return {
     url: location.href,
     title: document.title,
     buildId: readBuildId(),
     env: envOf(location.href),
-    user: readUser(),
+    user,
     capturedAt: Date.now(),
   }
 }
@@ -53,8 +161,9 @@ function describeElement(element: Element | null): string {
   return `<${tag}>${label}`
 }
 
-function sendPage(): void {
-  void browser.runtime.sendMessage({ type: 'qa:page', payload: readPage() })
+async function sendPage(): Promise<void> {
+  const user = await fetchUser()
+  void browser.runtime.sendMessage({ type: 'qa:page', payload: readPage(user) })
 }
 
 function sendStep(step: StepEvent): void {
@@ -70,7 +179,7 @@ export default defineContentScript({
   runAt: 'document_idle',
 
   main() {
-    sendPage()
+    void sendPage()
 
     document.addEventListener(
       'click',
@@ -112,11 +221,9 @@ export default defineContentScript({
       }
 
       if (type === 'route') {
-        sendPage()
+        void sendPage()
         sendStep({ at: Date.now(), kind: 'route', label: `Open ${location.pathname}` })
       }
     })
   },
 })
-
-export type { CaptureData }

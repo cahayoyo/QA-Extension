@@ -4,7 +4,10 @@ export type PageUser = {
   id: string
   name: string
   email: string
+  phone: string
   role: string
+  package: string
+  kyc: string
 }
 
 export type PageInfo = {

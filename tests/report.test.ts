@@ -8,7 +8,7 @@ const base: CaptureData = {
     title: 'Dashboard',
     buildId: 'abc123',
     env: 'production',
-    user: { id: '1', name: 'QA One', email: 'qa@example.com', role: 'seller' },
+    user: { id: '1', name: 'QA One', email: 'qa@example.com', phone: '08123456789', role: 'seller', package: 'Pro', kyc: 'Verified' },
     capturedAt: 0,
   },
   steps: [],

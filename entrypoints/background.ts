@@ -15,7 +15,14 @@ const MAX_STEPS = 50
 const MAX_CONSOLE = 30
 const MAX_NETWORK = 40
 const STATE_PREFIX = 'qa:state:'
-const API_FILTER = { urls: ['https://api-sebari.linkreator.id/*'] }
+const API_FILTER = {
+  urls: [
+    'https://linkreator.id/api/*',
+    'https://staging.linkreator.id/api/*',
+    'https://api-sebari.linkreator.id/*',
+    'https://api-sebari.staging.linkreator.id/*',
+  ],
+}
 
 type TabState = {
   page: PageInfo | null
@@ -124,9 +131,10 @@ async function handle(
 }
 
 export default defineBackground(() => {
-  browser.sidePanel
-    ?.setPanelBehavior({ openPanelOnActionClick: true })
-    .catch(() => undefined)
+  // Open from the action click so activeTab is granted for screenshots.
+  browser.action.onClicked.addListener((tab) => {
+    void browser.sidePanel.open({ windowId: tab.windowId }).catch(() => undefined)
+  })
 
   browser.tabs.onRemoved.addListener((tabId) => {
     pending.delete(tabId)

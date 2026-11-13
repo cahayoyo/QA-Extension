@@ -10,6 +10,7 @@ export default defineConfig({
       'https://linkreator.id/*',
       'https://staging.linkreator.id/*',
       'https://api-sebari.linkreator.id/*',
+      'https://api-sebari.staging.linkreator.id/*',
     ],
     action: {
       default_title: 'QA Linkreator',

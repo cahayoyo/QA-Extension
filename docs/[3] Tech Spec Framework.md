@@ -105,6 +105,7 @@ Host permissions are limited to:
 - `https://linkreator.id/*`
 - `https://staging.linkreator.id/*`
 - `https://api-sebari.linkreator.id/*`
+- `https://api-sebari.staging.linkreator.id/*`
 
 No access to all sites. No `debugger` permission in v1.
 

@@ -83,6 +83,25 @@ header {
   word-break: break-all;
 }
 
+.spacer {
+  height: 10px;
+}
+
+.kyc-verified {
+  color: #0f766e;
+  font-weight: 600;
+}
+
+.kyc-unverified {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.kyc-rejected {
+  color: var(--danger);
+  font-weight: 600;
+}
+
 .actions {
   display: flex;
   gap: 6px;

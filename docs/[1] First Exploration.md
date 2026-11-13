@@ -30,7 +30,7 @@ Main impressions for QA:
 | Styling | Tailwind CSS (utility classes) |
 | Hosting | Cloudflare (`server: cloudflare`, `CF-RAY ...-SIN`) |
 | Assets | DigitalOcean Spaces `linkreator-production.sgp1.digitaloceanspaces.com` |
-| API | `https://api-sebari.linkreator.id`, plus separate base URLs in the chunk: `BASE_URL_API_LINKREATOR` and `BASE_URL_API_SEBARI` |
+| API | `https://api-sebari.linkreator.id` (production) and `https://api-sebari.staging.linkreator.id` (staging), plus same-origin `/api` on the page host |
 | Payment | Durianpay (`js.durianpay.id`) |
 | Error monitoring | Honeybadger (`js.honeybadger.io`) |
 | Admin | Protected by Cloudflare Access (`komunitasmea.cloudflareaccess.com`) |
@@ -60,10 +60,11 @@ The 404 page loads assets from `bucket-storybook.smarketing.id`. This suggests t
 - There is a "Masuk dengan Akun MEA" (Sign in with MEA Account) button, likely internal SSO.
 - OTP/2FA flows exist in the API: `/auth/request-otp`, `/auth/verify-otp`, `/login/2fa/send-otp`, `/login/2fa/verify`, `/2fa/enable`, `/2fa/disable`.
 - Password reset: `/reset-password`.
-- Session is stored in `localStorage` under `token` and `userData`.
+- Authentication uses cookies (`withCredentials: true`). The signed-in profile is fetched from `/api/user/profile`.
+- Cart data is stored in `localStorage`.
 - Dashboard routes accessed without a session redirect to `/auth`.
 
-QA implication: switching accounts can be done without signing in again by swapping the `localStorage` values, as long as the token is still valid.
+QA implication: switching accounts requires replacing cookies (needs the `cookies` permission), not just swapping `localStorage` values.
 
 ---
 
@@ -208,7 +209,7 @@ All seller flows need an account. Buyer flows need a published store.
 ## 7. Findings relevant to the QA extension
 
 1. Sparse `data-testid`. The home page only has `component-button` (4 instances). The auth page has 2. The extension cannot rely on test ids.
-2. Token in `localStorage`. Enables a test-account switcher without signing in again. Be careful not to leak or sync the token to other devices.
+2. Auth uses cookies, not `localStorage`. A test-account switcher needs the `cookies` permission and careful handling.
 3. API host differs from the page host. The extension can show failed API requests without opening DevTools.
 4. Staging has a different build ID. The extension should show an environment badge and build ID so bug reports do not target the wrong environment.
 5. Production source maps are publicly reachable. Example: `/_next/static/chunks/pages/index-652ab657462c9c40.js.map` returns 200. This helps debugging but also exposes internal information.
