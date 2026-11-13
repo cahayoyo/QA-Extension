@@ -1,12 +1,15 @@
 :root {
-  color-scheme: light;
-  --ink: #111827;
-  --muted: #6b7280;
-  --line: #e5e7eb;
-  --bg: #f8fafc;
-  --card: #ffffff;
-  --danger: #b91c1c;
-  --warn: #a16207;
+  color-scheme: dark;
+  --ink: #e8eaed;
+  --muted: #9aa0a6;
+  --line: #34383f;
+  --bg: #17191d;
+  --card: #1f2228;
+  --danger: #f07178;
+  --warn: #e5c07b;
+  --key: #f07178;
+  --str: #a8d98a;
+  --lit: #7dcfff;
 }
 
 * {
@@ -24,6 +27,7 @@ body {
 h1 {
   font-size: 16px;
   margin: 0 0 4px;
+  color: #ffffff;
 }
 
 h2 {
@@ -65,7 +69,7 @@ h2 {
   cursor: pointer;
 }
 
-.pane-head button:hover {
+.pane-head button:hover:not(:disabled) {
   background: linear-gradient(135deg, #d97a2d, #a8531f);
   border-color: #a8531f;
 }
@@ -157,6 +161,7 @@ li.group-head {
   border-bottom: 1px solid var(--line);
   font: 11px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
   font-weight: 600;
+  color: #ffffff;
 }
 
 .group-head .group-label {
@@ -171,6 +176,7 @@ li.group-head {
 
 summary {
   cursor: pointer;
+  color: #ffffff;
 }
 
 summary::marker {
@@ -200,4 +206,16 @@ summary::marker {
   word-break: break-word;
   max-height: 260px;
   overflow: auto;
+}
+
+.k {
+  color: var(--key);
+}
+
+.s {
+  color: var(--str);
+}
+
+.n {
+  color: var(--lit);
 }

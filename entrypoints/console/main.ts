@@ -1,4 +1,5 @@
 import { browser } from 'wxt/browser'
+import { jsonTokens } from '../../utils/json-highlight'
 import { groupNetwork } from '../../utils/network-groups'
 import type { CaptureData, CaptureResponse, NetworkEntry } from '../../utils/types'
 
@@ -29,26 +30,34 @@ function stamp(at: number): string {
   return new Date(at).toLocaleTimeString('en-GB', { hour12: false })
 }
 
-function pretty(text: string): string {
-  try {
-    return JSON.stringify(JSON.parse(text), null, 2)
-  } catch {
-    return text
+function jsonLine(text: string): Node {
+  const frag = document.createDocumentFragment()
+  for (const token of jsonTokens(text)) {
+    if (!token.cls) {
+      frag.append(token.text)
+      continue
+    }
+    const span = document.createElement('span')
+    span.className = token.cls
+    span.textContent = token.text
+    frag.append(span)
   }
+  return frag
 }
 
 function headerText(list?: [string, string][]): string {
   return (list ?? []).map(([name, value]) => `${name}: ${value}`).join('\n') || '(none)'
 }
 
-function block(title: string, text: string): HTMLDivElement {
+function block(title: string, text: string, json = false): HTMLDivElement {
   const wrap = document.createElement('div')
   wrap.className = 'block'
   const head = document.createElement('div')
   head.className = 'block-title'
   head.textContent = title
   const pre = document.createElement('pre')
-  pre.textContent = text
+  if (json) pre.append(jsonLine(text))
+  else pre.textContent = text
   wrap.append(head, pre)
   return wrap
 }
@@ -65,9 +74,9 @@ function networkItem(entry: NetworkEntry): HTMLLIElement {
   details.append(summary)
   if (entry.error) details.append(block('Error', entry.error))
   details.append(block('Request headers', headerText(entry.requestHeaders)))
-  if (entry.requestBody) details.append(block('Request payload', pretty(entry.requestBody)))
+  if (entry.requestBody) details.append(block('Request payload', entry.requestBody, true))
   details.append(block('Response headers', headerText(entry.responseHeaders)))
-  if (entry.responseBody) details.append(block('Response body', pretty(entry.responseBody)))
+  if (entry.responseBody) details.append(block('Response body', entry.responseBody, true))
   li.append(details)
   return li
 }
