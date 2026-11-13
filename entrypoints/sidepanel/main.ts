@@ -50,7 +50,13 @@ const ui = {
   recordTime: el<HTMLSpanElement>('record-time'),
   recordStatus: el<HTMLDivElement>('record-status'),
   recordPreview: el<HTMLVideoElement>('record-preview'),
+  recordPlayer: el<HTMLDivElement>('record-player'),
+  playVideo: el<HTMLButtonElement>('play-video'),
+  seekVideo: el<HTMLInputElement>('seek-video'),
+  timeVideo: el<HTMLSpanElement>('time-video'),
+  muteVideo: el<HTMLButtonElement>('mute-video'),
   recordActions: el<HTMLDivElement>('record-actions'),
+  fullscreenVideo: el<HTMLButtonElement>('fullscreen-video'),
   downloadVideo: el<HTMLButtonElement>('download-video'),
   removeVideo: el<HTMLButtonElement>('remove-video'),
   title: el<HTMLInputElement>('title'),
@@ -335,15 +341,47 @@ function renderVideo(): void {
 
 function renderClip(): void {
   const has = clip !== null
-  ui.recordPreview.hidden = !has
+  ui.recordPlayer.hidden = !has
   ui.recordActions.hidden = !has
   if (clip) {
     if (ui.recordPreview.src !== clip.url) ui.recordPreview.src = clip.url
+    renderPlayer()
     return
   }
   ui.recordPreview.pause()
   ui.recordPreview.removeAttribute('src')
   ui.recordPreview.load()
+  renderPlayer()
+}
+
+function playerSeconds(): number {
+  const duration = ui.recordPreview.duration
+  // MediaRecorder clips can report Infinity until they are played through.
+  return Number.isFinite(duration) && duration > 0 ? duration : (clip?.durationMs ?? 0) / 1000
+}
+
+function renderPlayer(): void {
+  const player = ui.recordPreview
+  const total = playerSeconds()
+  const current = Math.min(player.currentTime || 0, total)
+  ui.playVideo.classList.toggle('playing', !player.paused)
+  ui.playVideo.setAttribute('aria-label', player.paused ? 'Play' : 'Pause')
+  ui.muteVideo.classList.toggle('muted', player.muted)
+  ui.muteVideo.setAttribute('aria-label', player.muted ? 'Unmute' : 'Mute')
+  ui.timeVideo.textContent = `${formatDuration(current * 1000)} / ${formatDuration(total * 1000)}`
+  ui.seekVideo.value = String(total > 0 ? Math.round((current / total) * 1000) : 0)
+}
+
+function togglePlay(): void {
+  if (!clip) return
+  if (ui.recordPreview.paused) void ui.recordPreview.play().catch(() => undefined)
+  else ui.recordPreview.pause()
+}
+
+function seekVideo(): void {
+  const total = playerSeconds()
+  if (!clip || total === 0) return
+  ui.recordPreview.currentTime = (Number(ui.seekVideo.value) / 1000) * total
 }
 
 async function syncVideo(): Promise<void> {
@@ -407,6 +445,16 @@ async function toggleVideo(): Promise<void> {
     ui.record.disabled = false
     renderVideo()
     renderClip()
+  }
+}
+
+async function openFullscreenVideo(): Promise<void> {
+  if (!clip) return
+  // Side panels cannot enter the Fullscreen API, so the clip opens in a tab.
+  try {
+    await browser.tabs.create({ url: clip.url })
+  } catch {
+    setRecordStatus('The video could not be opened in a new tab', true)
   }
 }
 
@@ -489,6 +537,16 @@ ui.capture.addEventListener('click', () => void refreshMeta())
 ui.clear.addEventListener('click', clearData)
 ui.shot.addEventListener('click', () => void takeShot())
 ui.record.addEventListener('click', () => void toggleVideo())
+ui.playVideo.addEventListener('click', togglePlay)
+ui.recordPreview.addEventListener('click', togglePlay)
+ui.seekVideo.addEventListener('input', seekVideo)
+ui.muteVideo.addEventListener('click', () => {
+  ui.recordPreview.muted = !ui.recordPreview.muted
+})
+for (const event of ['play', 'pause', 'timeupdate', 'durationchange', 'volumechange'] as const) {
+  ui.recordPreview.addEventListener(event, renderPlayer)
+}
+ui.fullscreenVideo.addEventListener('click', () => void openFullscreenVideo())
 ui.downloadVideo.addEventListener('click', () => void downloadVideo())
 ui.removeVideo.addEventListener('click', () => void removeVideo())
 ui.copy.addEventListener('click', () => void copyReport())

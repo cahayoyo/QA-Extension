@@ -76,8 +76,42 @@
 
     <div id="record-status" class="hint" hidden></div>
 
-    <video id="record-preview" controls hidden></video>
+    <div id="record-player" hidden>
+      <video id="record-preview"></video>
+      <div class="player-bar">
+        <button id="play-video" type="button" aria-label="Play">
+          <svg class="icon-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5.5v13l11-6.5z" />
+          </svg>
+          <svg class="icon-pause" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M9 5v14M15 5v14" />
+          </svg>
+        </button>
+        <input id="seek-video" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek video" />
+        <span id="time-video">0:00 / 0:00</span>
+        <button id="mute-video" type="button" aria-label="Mute">
+          <svg class="icon-sound" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4z" />
+            <path d="M16 9a4 4 0 0 1 0 6" />
+            <path d="M19 6a8 8 0 0 1 0 12" />
+          </svg>
+          <svg class="icon-muted" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4z" />
+            <path d="m17 9 4 6M21 9l-4 6" />
+          </svg>
+        </button>
+      </div>
+    </div>
     <div id="record-actions" class="actions" hidden>
+      <button id="fullscreen-video" type="button" aria-label="Open video full screen in a new tab">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+          <path d="M16 3h3a2 2 0 0 1 2 2v3" />
+          <path d="M8 21H5a2 2 0 0 1-2-2v-3" />
+          <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+        </svg>
+        Full Screen
+      </button>
       <button id="download-video" class="primary" type="button" aria-label="Download video">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 3v12" />

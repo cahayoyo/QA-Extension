@@ -152,6 +152,18 @@ button {
   justify-content: center;
 }
 
+#fullscreen-video {
+  background: #162c42;
+  border-color: #162c42;
+  color: #ffffff;
+}
+
+#fullscreen-video:hover {
+  background: #1f3d5c;
+  border-color: #1f3d5c;
+  color: #ffffff;
+}
+
 button:hover {
   border-color: #94a3b8;
   background: #f1f5f9;
@@ -374,11 +386,63 @@ li.failed {
   margin-bottom: 6px;
 }
 
-#record-preview {
-  width: 100%;
+#record-player {
+  margin-bottom: 10px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  margin-bottom: 6px;
+  overflow: hidden;
   background: #000000;
+}
+
+#record-preview {
+  display: block;
+  width: 100%;
+  background: #000000;
+}
+
+.player-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  background: #0b0b0b;
+  color: #ffffff;
+}
+
+.player-bar button {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-color: transparent;
+  background: transparent;
+  color: #ffffff;
+}
+
+.player-bar button:hover {
+  border-color: #334155;
+  background: #1e293b;
+  color: #ffffff;
+}
+
+#seek-video {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+#time-video {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#play-video.playing .icon-play,
+#mute-video.muted .icon-sound {
+  display: none;
+}
+
+#play-video:not(.playing) .icon-pause,
+#mute-video:not(.muted) .icon-muted {
+  display: none;
 }
 
