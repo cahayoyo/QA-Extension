@@ -579,6 +579,52 @@
           </label>
         </section>
 
+        <section id="gen-digital-section" class="gen-section">
+          <span class="gen-label">
+            <svg class="gen-ico" aria-hidden="true"><use href="#i-layers" /></svg>
+            Link Produk
+          </span>
+          <div id="auto-digital-source" class="segmented gen-price-modes" role="group" aria-label="Link produk">
+            <button type="button" data-source="gdrive" class="active" aria-pressed="true">
+              <span class="gen-radio-dot" aria-hidden="true"></span>
+              Google Drive
+            </button>
+            <button type="button" data-source="others" aria-pressed="false">
+              <span class="gen-radio-dot" aria-hidden="true"></span>
+              Link lain
+            </button>
+            <button type="button" data-source="upload" aria-pressed="false">
+              <span class="gen-radio-dot" aria-hidden="true"></span>
+              Upload File
+            </button>
+            <button type="button" data-source="notes" aria-pressed="false">
+              <span class="gen-radio-dot" aria-hidden="true"></span>
+              Notes
+            </button>
+          </div>
+          <label id="gen-digital-link-field" class="gen-field">
+            <span id="gen-digital-link-label" class="gen-label">Link Google Drive</span>
+            <input id="auto-digital-link" type="text" value="https://drive.google.com" />
+          </label>
+          <label id="gen-digital-notes-field" class="gen-field" hidden>
+            <span class="gen-label">Notes</span>
+            <textarea id="auto-digital-notes" rows="2">Ini Notes</textarea>
+          </label>
+          <div id="gen-digital-file-field" class="gen-field" hidden>
+            <span class="gen-label">File Product</span>
+            <div class="image-field">
+              <button id="auto-digital-file-pick" class="field-btn icon-btn" type="button" title="Pick a file" aria-label="Pick a product file">
+                <svg aria-hidden="true"><use href="#i-box" /></svg>
+              </button>
+              <button id="auto-digital-file-remove" class="field-btn icon-btn danger" type="button" title="Remove file" aria-label="Remove picked file" hidden>
+                <svg aria-hidden="true"><use href="#i-trash" /></svg>
+              </button>
+              <span id="auto-digital-file-name" class="image-name">No file picked</span>
+              <input id="auto-digital-file" type="file" hidden />
+            </div>
+          </div>
+        </section>
+
         <section class="gen-section">
           <label class="gen-field">
             <span class="gen-label">

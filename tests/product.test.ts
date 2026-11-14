@@ -3,6 +3,7 @@ import {
   appointmentError,
   appointmentPayload,
   autoName,
+  digitalError,
   digitalPayload,
   eventDate,
   eventEnd,
@@ -26,6 +27,8 @@ const config: AutoConfig = {
   width: 10,
   height: 5,
   imageUrl: '',
+  digitalSource: 'gdrive',
+  digitalLink: 'https://drive.google.com',
   platform: 'onsite',
   ticketOrientation: 'landscape',
   location: '',
@@ -53,8 +56,35 @@ assert.equal(body.type, 'digital')
 assert.equal(body.user_id, 141259)
 assert.equal(body.digital_product.name, 'QA abc-1')
 assert.equal(body.digital_product.price, 50000)
+assert.equal(body.digital_product.source_link, 'gdrive')
+assert.equal(body.digital_product.link, 'https://drive.google.com')
 assert.deepEqual(body.digital_product.file_detail_product, [])
 assert.equal(typeof body.digital_product.form, 'string')
+
+const digitalSources = [
+  { source: 'gdrive', link: 'https://drive.google.com', stored: 'gdrive' },
+  { source: 'others', link: ' https://triciptapatriot.com ', stored: 'others' },
+  { source: 'upload', link: 'https://x.test/file.pdf', stored: 'upload' },
+  { source: 'notes', link: 'Ini Notes', stored: 'others' },
+] as const
+for (const { source, link, stored } of digitalSources) {
+  const digital = digitalPayload('1', 'QA', {
+    ...config,
+    digitalSource: source,
+    digitalLink: link,
+  }) as { digital_product: Record<string, unknown> }
+  assert.equal(digital.digital_product.source_link, stored)
+  assert.equal(digital.digital_product.link, link.trim())
+}
+
+assert.equal(digitalError(config), null)
+assert.equal(
+  digitalError({ digitalSource: 'gdrive', digitalLink: ' ' }),
+  'Google Drive link is required.',
+)
+assert.equal(digitalError({ digitalSource: 'others', digitalLink: '' }), 'Product link is required.')
+assert.equal(digitalError({ digitalSource: 'upload', digitalLink: '' }), 'Product file is required.')
+assert.equal(digitalError({ digitalSource: 'notes', digitalLink: ' ' }), 'Notes are required.')
 
 const withImage = digitalPayload('1', 'QA', { ...config, imageUrl: 'https://x/y.webp' }) as {
   digital_product: Record<string, unknown>

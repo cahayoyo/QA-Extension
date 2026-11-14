@@ -19,7 +19,7 @@ import type {
   VideoResponse,
   VideoState,
 } from '../utils/types'
-import { AUTO_PROTOCOL, appointmentError, eventError, physicalError } from '../utils/product'
+import { AUTO_PROTOCOL, appointmentError, digitalError, eventError, physicalError } from '../utils/product'
 
 const MAX_STEPS = 50
 const MAX_CONSOLE = 30
@@ -626,6 +626,17 @@ async function handle(
       if (imageUrl && !/^(https:\/\/|data:image\/)/i.test(imageUrl)) {
         return { ok: false, error: 'Image must be an https:// URL or a picked image' }
       }
+      const digitalSource =
+        message.payload.digitalSource === 'others' ||
+        message.payload.digitalSource === 'upload' ||
+        message.payload.digitalSource === 'notes'
+          ? message.payload.digitalSource
+          : 'gdrive'
+      const digitalLink = String(message.payload.digitalLink ?? '')
+      if (productType === 'digital') {
+        const error = digitalError({ digitalSource, digitalLink })
+        if (error) return { ok: false, error }
+      }
       const location = String(message.payload.location ?? '').trim()
       const linkEvent = String(message.payload.linkEvent ?? '').trim()
       const platform = message.payload.platform === 'online' ? 'online' : 'onsite'
@@ -710,6 +721,8 @@ async function handle(
             width,
             height,
             imageUrl,
+            digitalSource,
+            digitalLink,
             platform,
             ticketOrientation,
             location,

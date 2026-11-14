@@ -2,7 +2,7 @@ import type { AutoConfig } from './types'
 
 // Bump when the content script's product generation contract changes, so the
 // panel refuses to run on a stale content script from an older build.
-export const AUTO_PROTOCOL = 9
+export const AUTO_PROTOCOL = 10
 
 const FORM = '[{"label":"Email","required":true}]'
 const FORM_PHYSICAL =
@@ -111,6 +111,16 @@ export function autoName(prefix: string, index: number): string {
   return `${prefix.trim()} ${index}`
 }
 
+export function digitalError(
+  config: Pick<AutoConfig, 'digitalSource' | 'digitalLink'>,
+): string | null {
+  if (config.digitalLink.trim()) return null
+  if (config.digitalSource === 'gdrive') return 'Google Drive link is required.'
+  if (config.digitalSource === 'upload') return 'Product file is required.'
+  if (config.digitalSource === 'notes') return 'Notes are required.'
+  return 'Product link is required.'
+}
+
 export function digitalPayload(
   userId: string,
   name: string,
@@ -124,8 +134,9 @@ export function digitalPayload(
       product_category: 1,
       status: 1,
       tracker: 1,
-      source_link: 'others',
-      link: 'Ini Notes',
+      // The site saves the Notes option as source_link "others" with the note text as the link.
+      source_link: config.digitalSource === 'notes' ? 'others' : config.digitalSource,
+      link: config.digitalLink.trim(),
       price: config.price,
       minimum_price: 0,
       recommended_price: 0,

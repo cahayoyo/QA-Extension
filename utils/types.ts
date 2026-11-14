@@ -110,6 +110,7 @@ export type VideoClip = {
 }
 
 export type ProductType = 'digital' | 'group_chat' | 'event' | 'physical' | 'appointment'
+export type DigitalSource = 'gdrive' | 'others' | 'upload' | 'notes'
 export type EventPlatform = 'onsite' | 'online'
 export type TicketOrientation = 'landscape' | 'portrait'
 export type AppointmentMode = 'automatic' | 'static-online' | 'static-onsite'
@@ -127,6 +128,8 @@ export type AutoConfig = {
   width: number
   height: number
   imageUrl: string
+  digitalSource: DigitalSource
+  digitalLink: string
   platform: EventPlatform
   ticketOrientation: TicketOrientation
   location: string

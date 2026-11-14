@@ -2,7 +2,7 @@ import { browser } from 'wxt/browser'
 import { envLabel } from '../../utils/env'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
 import { formatIdr, parseIdr } from '../../utils/idr'
-import { appointmentError, eventError, physicalError } from '../../utils/product'
+import { appointmentError, digitalError, eventError, physicalError } from '../../utils/product'
 import {
   APPOINTMENT_NAMES,
   EVENT_NAMES,
@@ -19,6 +19,7 @@ import type {
   AutoUpdatedMessage,
   CaptureData,
   CaptureResponse,
+  DigitalSource,
   EventPlatform,
   MetaResponse,
   PageInfo,
@@ -121,6 +122,18 @@ const ui = {
   autoImageThumb: el<HTMLImageElement>('auto-image-thumb'),
   autoImageFile: el<HTMLInputElement>('auto-image-file'),
   autoImageLabel: el<HTMLSpanElement>('gen-image-label'),
+  autoDigitalSection: el<HTMLElement>('gen-digital-section'),
+  autoDigitalSource: el<HTMLDivElement>('auto-digital-source'),
+  autoDigitalLinkField: el<HTMLElement>('gen-digital-link-field'),
+  autoDigitalLinkLabel: el<HTMLElement>('gen-digital-link-label'),
+  autoDigitalLink: el<HTMLInputElement>('auto-digital-link'),
+  autoDigitalNotesField: el<HTMLElement>('gen-digital-notes-field'),
+  autoDigitalNotes: el<HTMLTextAreaElement>('auto-digital-notes'),
+  autoDigitalFileField: el<HTMLElement>('gen-digital-file-field'),
+  autoDigitalFilePick: el<HTMLButtonElement>('auto-digital-file-pick'),
+  autoDigitalFileRemove: el<HTMLButtonElement>('auto-digital-file-remove'),
+  autoDigitalFileName: el<HTMLSpanElement>('auto-digital-file-name'),
+  autoDigitalFile: el<HTMLInputElement>('auto-digital-file'),
   autoPhysicalSection: el<HTMLElement>('gen-physical-section'),
   autoStock: el<HTMLInputElement>('auto-stock'),
   autoWeight: el<HTMLInputElement>('auto-weight'),
@@ -206,6 +219,8 @@ let fixedName = ui.autoPrefix.value
 let priceMode: 'fixed' | 'free' = 'fixed'
 let fixedPrice = ui.autoPrice.value
 let pickedImage = ''
+let digitalSource: DigitalSource = 'gdrive'
+let pickedDigitalFile = ''
 let recordTab: number | null = null
 let videoTimer: number | null = null
 
@@ -226,6 +241,18 @@ const TYPE_DEFAULT_NAME: Record<ProductType, string> = {
   event: 'Event',
   physical: 'Produk Fisik',
   appointment: 'Appointment',
+}
+
+const DIGITAL_LINKS: Record<
+  'gdrive' | 'others',
+  { label: string; placeholder: string; value: string }
+> = {
+  gdrive: {
+    label: 'Link Google Drive',
+    placeholder: 'Masukkan Link Google Drive',
+    value: 'https://drive.google.com',
+  },
+  others: { label: 'Link Lain', placeholder: 'Masukkan Link', value: 'https://example.com' },
 }
 
 // desktopCapture stream ids are bound to the frame that asked for them, so a
@@ -442,9 +469,44 @@ function renderProductType(): void {
   ui.autoEventSection.hidden = productType !== 'event'
   ui.autoPhysicalSection.hidden = productType !== 'physical'
   ui.autoAppointmentSection.hidden = productType !== 'appointment'
+  ui.autoDigitalSection.hidden = productType !== 'digital'
   // Physical products cannot be free.
   if (productType === 'physical' && priceMode === 'free') setPriceMode('fixed')
   renderPriceMode()
+}
+
+function renderDigitalSource(): void {
+  for (const button of ui.autoDigitalSource.querySelectorAll<HTMLButtonElement>('[data-source]')) {
+    const active = button.dataset.source === digitalSource
+    button.classList.toggle('active', active)
+    button.setAttribute('aria-pressed', String(active))
+  }
+  const upload = digitalSource === 'upload'
+  const notes = digitalSource === 'notes'
+  ui.autoDigitalLinkField.hidden = upload || notes
+  ui.autoDigitalFileField.hidden = !upload
+  ui.autoDigitalNotesField.hidden = !notes
+  if (digitalSource === 'gdrive' || digitalSource === 'others') {
+    const link = DIGITAL_LINKS[digitalSource]
+    ui.autoDigitalLinkLabel.textContent = link.label
+    ui.autoDigitalLink.placeholder = link.placeholder
+  }
+}
+
+function setDigitalSource(next: DigitalSource): void {
+  if (next === digitalSource) return
+  if (digitalSource === 'gdrive' || digitalSource === 'others') {
+    DIGITAL_LINKS[digitalSource].value = ui.autoDigitalLink.value
+  }
+  digitalSource = next
+  if (next === 'gdrive' || next === 'others') ui.autoDigitalLink.value = DIGITAL_LINKS[next].value
+  renderDigitalSource()
+}
+
+function digitalLink(): string {
+  if (digitalSource === 'upload') return pickedDigitalFile
+  if (digitalSource === 'notes') return ui.autoDigitalNotes.value
+  return ui.autoDigitalLink.value
 }
 
 function renderEventPlatform(): void {
@@ -662,6 +724,10 @@ async function startAuto(): Promise<void> {
     })
     if (error) return autoError(error)
   }
+  if (productType === 'digital') {
+    const error = digitalError({ digitalSource, digitalLink: digitalLink() })
+    if (error) return autoError(error)
+  }
   const payload = {
     type: productType,
     count: autoCount,
@@ -673,6 +739,8 @@ async function startAuto(): Promise<void> {
     width,
     height,
     imageUrl,
+    digitalSource,
+    digitalLink: digitalLink(),
     platform: eventPlatform,
     ticketOrientation,
     location: productType === 'event' ? ui.autoLocation.value : '',
@@ -1457,6 +1525,43 @@ ui.autoImageFile.addEventListener('change', () => {
   reader.onerror = () => alert('The image could not be read.')
   reader.readAsDataURL(file)
 })
+ui.autoDigitalSource.addEventListener('click', (event) => {
+  if (!(event.target instanceof Element)) return
+  const button = event.target.closest<HTMLButtonElement>('[data-source]')
+  if (!button) return
+  const source = button.dataset.source
+  setDigitalSource(
+    source === 'others' || source === 'upload' || source === 'notes' ? source : 'gdrive',
+  )
+})
+ui.autoDigitalFilePick.addEventListener('click', () => ui.autoDigitalFile.click())
+ui.autoDigitalFileRemove.addEventListener('click', () => {
+  pickedDigitalFile = ''
+  ui.autoDigitalFileName.textContent = 'No file picked'
+  ui.autoDigitalFileRemove.hidden = true
+  ui.autoDigitalFile.value = ''
+})
+ui.autoDigitalFile.addEventListener('change', () => {
+  const file = ui.autoDigitalFile.files?.[0]
+  if (!file) return
+  // The panel cannot reach the site's upload bucket, so the file travels as a
+  // data URL link; shortcut: files above 5 MB, upload through the site instead.
+  if (file.size > 5 * 1024 * 1024) {
+    alert('File must be 5 MB or smaller.')
+    ui.autoDigitalFile.value = ''
+    return
+  }
+  const reader = new FileReader()
+  reader.onload = () => {
+    if (typeof reader.result !== 'string') return
+    pickedDigitalFile = reader.result
+    ui.autoDigitalFileName.textContent = file.name
+    ui.autoDigitalFileRemove.hidden = false
+    ui.autoDigitalFile.value = ''
+  }
+  reader.onerror = () => alert('The file could not be read.')
+  reader.readAsDataURL(file)
+})
 ui.playVideo.addEventListener('click', togglePlay)
 ui.recordPreview.addEventListener('click', togglePlay)
 ui.seekVideo.addEventListener('input', seekVideo)
@@ -1518,4 +1623,5 @@ renderAutoCount()
 renderAutoMode()
 renderPriceMode()
 renderAppointmentMode()
+renderDigitalSource()
 renderEventPlatform()
