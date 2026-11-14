@@ -115,8 +115,8 @@ const ui = {
   autoPrefix: el<HTMLInputElement>('auto-prefix'),
   autoPrice: el<HTMLInputElement>('auto-price'),
   autoPriceMode: el<HTMLDivElement>('auto-price-mode'),
-  autoImage: el<HTMLInputElement>('auto-image'),
   autoImagePick: el<HTMLButtonElement>('auto-image-pick'),
+  autoImageName: el<HTMLSpanElement>('auto-image-name'),
   autoImageFile: el<HTMLInputElement>('auto-image-file'),
   autoImageLabel: el<HTMLSpanElement>('gen-image-label'),
   autoPhysicalSection: el<HTMLElement>('gen-physical-section'),
@@ -436,7 +436,7 @@ function renderProductType(): void {
       ? 'Event Logo (required)'
       : productType === 'physical'
         ? 'Product Image (required)'
-        : 'Image URL (optional)'
+        : 'Image (optional)'
   ui.autoEventSection.hidden = productType !== 'event'
   ui.autoPhysicalSection.hidden = productType !== 'physical'
   ui.autoAppointmentSection.hidden = productType !== 'appointment'
@@ -627,7 +627,7 @@ async function startAuto(): Promise<void> {
   if (current?.page?.env === 'production' && !window.confirm('This is a PRODUCTION page. Generate products anyway?')) {
     return
   }
-  const imageUrl = pickedImage || ui.autoImage.value
+  const imageUrl = pickedImage
   const stock = Number(ui.autoStock.value)
   const weight = Number(ui.autoWeight.value)
   const length = Number(ui.autoLength.value)
@@ -1438,14 +1438,11 @@ ui.autoImageFile.addEventListener('change', () => {
   reader.onload = () => {
     if (typeof reader.result !== 'string') return
     pickedImage = reader.result
-    ui.autoImage.value = file.name
+    ui.autoImageName.textContent = file.name
     ui.autoImageFile.value = ''
   }
   reader.onerror = () => alert('The image could not be read.')
   reader.readAsDataURL(file)
-})
-ui.autoImage.addEventListener('input', () => {
-  pickedImage = ''
 })
 ui.playVideo.addEventListener('click', togglePlay)
 ui.recordPreview.addEventListener('click', togglePlay)
