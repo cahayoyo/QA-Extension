@@ -35,7 +35,7 @@
 body {
   margin: 0;
   padding: 12px 12px 20px;
-  font: 13px/1.45 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 12px/1.45 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--ink);
   background:
     radial-gradient(90% 30% at 105% 100%, rgba(80, 48, 210, 0.2), transparent 72%),
@@ -171,13 +171,14 @@ button:focus-visible {
   justify-content: space-between;
   gap: 8px;
   padding: 13px 2px;
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.01em;
   color: #ffffff;
 }
 
-.meta > summary {
+.meta > summary,
+.ticket > summary {
   margin: 0 -12px;
   padding: 13px 14px;
   border-bottom: 1px solid #2b3349;
@@ -185,7 +186,8 @@ button:focus-visible {
   background: linear-gradient(180deg, #1e2639, #1a2132);
 }
 
-.meta:not([open]) > summary {
+.meta:not([open]) > summary,
+.ticket:not([open]) > summary {
   border-bottom: 0;
   border-radius: 10px;
 }
@@ -193,8 +195,20 @@ button:focus-visible {
 .summary-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   min-width: 0;
+}
+
+.hdr-ico {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: #a78bfa;
 }
 
 .summary-side {
@@ -212,7 +226,7 @@ button:focus-visible {
   border-radius: 999px;
   background: #1b8a44;
   color: #eafff1;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.35;
   white-space: nowrap;
@@ -289,7 +303,7 @@ button:focus-visible {
 }
 
 .identity-mail {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -363,7 +377,7 @@ button:focus-visible {
 }
 
 .count {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--muted);
 }
@@ -400,7 +414,7 @@ button:focus-visible {
 }
 
 .url {
-  font-size: 10.5px;
+  font-size: 12px;
   color: #8f9ab2;
   word-break: break-all;
 }
@@ -411,8 +425,8 @@ button:focus-visible {
 
 .section.panel > summary.section-head {
   padding: 13px;
-  background: transparent;
-  border-radius: 11px;
+  background: linear-gradient(180deg, #1e2639, #1a2132);
+  border-radius: 10px;
   font-size: 15px;
   font-weight: 700;
   color: #ffffff;
@@ -420,13 +434,15 @@ button:focus-visible {
 
 .section.panel > summary .label {
   flex: 1;
+  gap: 9px;
   max-width: none;
   font-weight: 700;
   color: #ffffff;
 }
 
 .section.panel[open] > summary.section-head {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid #2b3349;
+  border-radius: 10px 10px 0 0;
 }
 
 .section.panel .row {
@@ -449,7 +465,7 @@ button:focus-visible {
   padding: 2px 8px;
   border: 1px solid transparent;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.4;
   white-space: nowrap;
@@ -639,7 +655,7 @@ button.danger:hover {
 
 .hint {
   margin: -4px 0 10px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -733,7 +749,7 @@ textarea {
 
 h2 {
   margin: 12px 0 6px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -753,7 +769,7 @@ pre {
   margin: 0 0 10px;
   padding: 9px;
   overflow: auto;
-  font: 11px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace;
+  font: 12px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace;
   color: #d5d9ea;
   background: #0c1120;
   border: 1px solid #252d43;
@@ -770,7 +786,7 @@ ul {
 
 li {
   margin-bottom: 3px;
-  font-size: 11px;
+  font-size: 12px;
   word-break: break-word;
 }
 
