@@ -18,3 +18,11 @@ export function toCurl(entry: NetworkEntry): string {
   if (entry.requestBody) parts.push(`--data-raw ${quote(entry.requestBody)}`)
   return parts.join(' \\\n  ')
 }
+
+export function toCurlBundle(entry: NetworkEntry): string {
+  return [
+    `cURL : ${toCurl(entry)}`,
+    `Payload : ${entry.requestBody ?? ''}`,
+    `Response : ${entry.responseBody ?? ''}`,
+  ].join('\n')
+}

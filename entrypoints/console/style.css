@@ -1286,6 +1286,7 @@ details.request .chev {
 
 .card-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -1297,6 +1298,13 @@ details.request .chev {
   color: #ffffff;
   font-size: 12px;
   font-weight: 700;
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
 }
 
 .copy {

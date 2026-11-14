@@ -1,6 +1,6 @@
 import { browser } from 'wxt/browser'
 import { jsonTokens, prettyJson, type JsonToken } from '../../utils/json-highlight'
-import { toCurl } from '../../utils/curl'
+import { toCurl, toCurlBundle } from '../../utils/curl'
 import { groupNetwork } from '../../utils/network-groups'
 import {
   consoleMatches,
@@ -322,27 +322,27 @@ function copyButton(text: string): HTMLButtonElement {
   return button
 }
 
-function curlButton(entry: NetworkEntry): HTMLButtonElement {
+function labeledButton(text: string, labelText: string, title: string): HTMLButtonElement {
   const button = document.createElement('button')
   button.type = 'button'
   button.className = 'curl'
-  button.title = 'Copy as cURL'
+  button.title = title
   const code = svgIcon(CODE_PATHS)
   code.setAttribute('class', 'i-code')
   const check = svgIcon(CHECK_PATHS)
   check.setAttribute('class', 'i-check')
   const label = document.createElement('span')
-  label.textContent = 'Copy cURL'
+  label.textContent = labelText
   button.append(code, label, check)
   button.addEventListener('click', () => {
     navigator.clipboard
-      .writeText(toCurl(entry))
+      .writeText(text)
       .then(() => {
         button.classList.add('copied')
         label.textContent = 'Copied'
         setTimeout(() => {
           button.classList.remove('copied')
-          label.textContent = 'Copy cURL'
+          label.textContent = labelText
         }, 1200)
       })
       .catch(() => undefined)
@@ -422,7 +422,19 @@ function networkItem(entry: NetworkEntry, open: boolean): HTMLLIElement {
   infoHead.className = 'card-head'
   const infoTitle = document.createElement('h4')
   infoTitle.textContent = 'Request'
-  infoHead.append(infoTitle, curlButton(entry))
+  const actions = document.createElement('div')
+  actions.className = 'card-actions'
+  if (entry.method.toUpperCase() === 'POST') {
+    actions.append(
+      labeledButton(
+        toCurlBundle(entry),
+        'Copy cURL + Payload + Response',
+        'Copy cURL, payload and response',
+      ),
+    )
+  }
+  actions.append(labeledButton(toCurl(entry), 'Copy cURL', 'Copy as cURL'))
+  infoHead.append(infoTitle, actions)
 
   const urlRow = document.createElement('div')
   urlRow.className = 'info-row'
