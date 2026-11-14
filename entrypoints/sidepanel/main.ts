@@ -2,6 +2,7 @@ import { browser } from 'wxt/browser'
 import { envLabel } from '../../utils/env'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
 import { formatIdr, parseIdr } from '../../utils/idr'
+import { eventError } from '../../utils/product'
 import { GROUP_CHAT_NAMES, PRODUCT_NAMES } from '../../utils/product-names'
 import type {
   ActionResponse,
@@ -10,6 +11,7 @@ import type {
   AutoUpdatedMessage,
   CaptureData,
   CaptureResponse,
+  EventPlatform,
   MetaResponse,
   PageInfo,
   PageStats,
@@ -108,6 +110,14 @@ const ui = {
   autoImagePick: el<HTMLButtonElement>('auto-image-pick'),
   autoImageFile: el<HTMLInputElement>('auto-image-file'),
   autoImageSection: el<HTMLElement>('gen-image-section'),
+  autoImageLabel: el<HTMLSpanElement>('gen-image-label'),
+  autoEventSection: el<HTMLElement>('gen-event-section'),
+  autoPlatform: el<HTMLDivElement>('auto-platform'),
+  autoLocationField: el<HTMLElement>('gen-location-field'),
+  autoLinkField: el<HTMLElement>('gen-link-field'),
+  autoLocation: el<HTMLInputElement>('auto-location'),
+  autoLinkEvent: el<HTMLInputElement>('auto-link-event'),
+  autoStartAt: el<HTMLInputElement>('auto-start-at'),
   autoStart: el<HTMLButtonElement>('auto-start'),
   autoStop: el<HTMLButtonElement>('auto-stop'),
   autoStatus: el<HTMLParagraphElement>('auto-status'),
@@ -150,6 +160,7 @@ let video: VideoState | null = null
 let clip: VideoClip | null = null
 let autoJob: AutoJob | null = null
 let productType: ProductType = 'digital'
+let eventPlatform: EventPlatform = 'onsite'
 let autoCount = 1
 let namingMode: 'fixed' | 'random' = 'fixed'
 let fixedName = ui.autoPrefix.value
@@ -164,6 +175,7 @@ const MAX_MS = 3 * 60 * 1000
 const TYPE_DEFAULT_NAME: Record<ProductType, string> = {
   digital: 'Produk Digital',
   group_chat: 'Group Chat',
+  event: 'Event',
 }
 
 // desktopCapture stream ids are bound to the frame that asked for them, so a
@@ -354,7 +366,20 @@ function renderProductType(): void {
     button.classList.toggle('active', active)
     button.setAttribute('aria-pressed', String(active))
   }
-  ui.autoImageSection.hidden = productType !== 'digital'
+  ui.autoImageSection.hidden = productType === 'group_chat'
+  ui.autoImageLabel.textContent =
+    productType === 'event' ? 'Event Logo (required)' : 'Image URL (optional)'
+  ui.autoEventSection.hidden = productType !== 'event'
+}
+
+function renderEventPlatform(): void {
+  for (const button of ui.autoPlatform.querySelectorAll<HTMLButtonElement>('[data-platform]')) {
+    const active = button.dataset.platform === eventPlatform
+    button.classList.toggle('active', active)
+    button.setAttribute('aria-pressed', String(active))
+  }
+  ui.autoLocationField.hidden = eventPlatform === 'online'
+  ui.autoLinkField.hidden = eventPlatform !== 'online'
 }
 
 function setProductType(next: ProductType): void {
@@ -485,12 +510,27 @@ async function startAuto(): Promise<void> {
     return
   }
   if (priceMode === 'random') ui.autoPrice.value = pickRandomPrice()
+  const imageUrl = productType === 'group_chat' ? '' : pickedImage || ui.autoImage.value
+  if (productType === 'event') {
+    const error = eventError({
+      imageUrl,
+      platform: eventPlatform,
+      location: ui.autoLocation.value,
+      linkEvent: ui.autoLinkEvent.value,
+      startEvent: ui.autoStartAt.value,
+    })
+    if (error) return autoError(error)
+  }
   const payload = {
     type: productType,
     count: autoCount,
     prefix: ui.autoPrefix.value,
     price: parseIdr(ui.autoPrice.value),
-    imageUrl: productType === 'digital' ? pickedImage || ui.autoImage.value : '',
+    imageUrl,
+    platform: eventPlatform,
+    location: productType === 'event' ? ui.autoLocation.value : '',
+    linkEvent: productType === 'event' ? ui.autoLinkEvent.value : '',
+    startEvent: productType === 'event' ? ui.autoStartAt.value : '',
   }
   ui.autoStart.disabled = true
   try {
@@ -1169,7 +1209,15 @@ ui.autoType.addEventListener('click', (event) => {
   if (!(event.target instanceof Element)) return
   const button = event.target.closest<HTMLButtonElement>('[data-type]')
   if (!button) return
-  setProductType(button.dataset.type === 'group_chat' ? 'group_chat' : 'digital')
+  const type = button.dataset.type
+  setProductType(type === 'group_chat' || type === 'event' ? type : 'digital')
+})
+ui.autoPlatform.addEventListener('click', (event) => {
+  if (!(event.target instanceof Element)) return
+  const button = event.target.closest<HTMLButtonElement>('[data-platform]')
+  if (!button) return
+  eventPlatform = button.dataset.platform === 'online' ? 'online' : 'onsite'
+  renderEventPlatform()
 })
 ui.autoCount.addEventListener('click', (event) => {
   if (!(event.target instanceof Element)) return

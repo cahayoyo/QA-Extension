@@ -19,6 +19,7 @@ import type {
   VideoResponse,
   VideoState,
 } from '../utils/types'
+import { AUTO_PROTOCOL, eventError } from '../utils/product'
 
 const MAX_STEPS = 50
 const MAX_CONSOLE = 30
@@ -601,8 +602,8 @@ async function handle(
         return { ok: false, error: 'Count must be between 1 and 5' }
       }
       const productType = message.payload.type
-      if (productType !== 'digital' && productType !== 'group_chat') {
-        return { ok: false, error: 'Product type must be digital or group_chat' }
+      if (productType !== 'digital' && productType !== 'group_chat' && productType !== 'event') {
+        return { ok: false, error: 'Product type must be digital, group_chat, or event' }
       }
       const prefix = String(message.payload.prefix ?? '').trim()
       if (!prefix) {
@@ -616,6 +617,25 @@ async function handle(
       if (imageUrl && !/^(https:\/\/|data:image\/)/i.test(imageUrl)) {
         return { ok: false, error: 'Image must be an https:// URL or a picked image' }
       }
+      const location = String(message.payload.location ?? '').trim()
+      const linkEvent = String(message.payload.linkEvent ?? '').trim()
+      const platform = message.payload.platform === 'online' ? 'online' : 'onsite'
+      const startEvent = String(message.payload.startEvent ?? '').trim()
+      if (productType === 'event') {
+        const error = eventError({ imageUrl, location, linkEvent, platform, startEvent })
+        if (error) return { ok: false, error }
+        if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(startEvent)) {
+          return { ok: false, error: 'Event start date is invalid' }
+        }
+      }
+
+      // Refuse to run on a content script left over from an older extension build.
+      const ping = (await browser.tabs
+        .sendMessage(tabId, { type: 'qa:auto-ping' })
+        .catch(() => null)) as { protocol?: number } | null
+      if (ping?.protocol !== AUTO_PROTOCOL) {
+        return { ok: false, error: 'Reload the Linkreator page, then try again.' }
+      }
 
       const job: AutoJob = { tabId, running: true, done: 0, total: count, items: [] }
       await saveJob(job)
@@ -623,7 +643,17 @@ async function handle(
       try {
         await browser.tabs.sendMessage(tabId, {
           type: 'qa:auto-run',
-          payload: { type: productType, count, prefix, price, imageUrl },
+          payload: {
+            type: productType,
+            count,
+            prefix,
+            price,
+            imageUrl,
+            platform,
+            location,
+            linkEvent,
+            startEvent,
+          },
         })
       } catch {
         job.running = false

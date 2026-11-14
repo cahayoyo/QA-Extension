@@ -9,7 +9,7 @@ import type {
   StepEvent,
 } from '../utils/types'
 import { envOf } from '../utils/env'
-import { autoName, productPayload } from '../utils/product'
+import { autoName, AUTO_PROTOCOL, productPayload } from '../utils/product'
 
 const MATCHES = ['https://linkreator.id/*', 'https://staging.linkreator.id/*']
 const SOURCE = 'qa-linkreator'
@@ -423,11 +423,26 @@ async function createProduct(
     const json = (await response.json().catch(() => null)) as {
       status?: number
       message?: string
-      data?: { product?: { id?: number } }
+      data?: { type?: string; product?: { id?: number } }
     } | null
     const id = json?.data?.product?.id
     if (!response.ok || json?.status !== 200 || typeof id !== 'number') {
-      return { index, name, ok: false, error: json?.message || `HTTP ${response.status}` }
+      const failure = json?.message || 'Request failed'
+      return {
+        index,
+        name,
+        ok: false,
+        error: `${failure} (status ${json?.status ?? response.status})`,
+      }
+    }
+    const createdType = json?.data?.type
+    if (createdType && createdType !== config.type) {
+      return {
+        index,
+        name,
+        ok: false,
+        error: `Created as "${createdType}" instead of "${config.type}". Reload the page and try again.`,
+      }
     }
     return { index, name, ok: true, id }
   } catch (error) {
@@ -473,6 +488,10 @@ export default defineContentScript({
 
     browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       const type = (message as { type?: string } | null)?.type
+      if (type === 'qa:auto-ping') {
+        sendResponse({ ok: true, protocol: AUTO_PROTOCOL })
+        return
+      }
       if (type === 'qa:auto-run') {
         void runAutoCreate((message as { payload: AutoConfig }).payload)
         sendResponse({ ok: true })

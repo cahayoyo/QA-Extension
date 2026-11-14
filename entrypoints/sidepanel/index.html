@@ -464,6 +464,10 @@
               <svg aria-hidden="true"><use href="#i-users" /></svg>
               Group Chat
             </button>
+            <button type="button" data-type="event" aria-pressed="false">
+              <svg aria-hidden="true"><use href="#i-ticket" /></svg>
+              Event
+            </button>
           </div>
         </section>
 
@@ -554,7 +558,7 @@
           <label class="gen-field">
             <span class="gen-label">
               <svg class="gen-ico" aria-hidden="true"><use href="#i-image" /></svg>
-              Image URL (optional)
+              <span id="gen-image-label">Image URL (optional)</span>
             </span>
             <div class="image-field">
               <input id="auto-image" type="url" placeholder="https://..." />
@@ -563,6 +567,33 @@
               </button>
               <input id="auto-image-file" type="file" accept="image/*" hidden />
             </div>
+          </label>
+        </section>
+
+        <section id="gen-event-section" class="gen-section" hidden>
+          <span class="gen-label">
+            <svg class="gen-ico" aria-hidden="true"><use href="#i-ticket" /></svg>
+            Platform Event
+          </span>
+          <div id="auto-platform" class="segmented gen-mode" role="group" aria-label="Event platform">
+            <button type="button" data-platform="onsite" class="active" aria-pressed="true">
+              Onsite
+            </button>
+            <button type="button" data-platform="online" aria-pressed="false">
+              Online
+            </button>
+          </div>
+          <label id="gen-location-field" class="gen-field">
+            <span class="gen-label">Lokasi Event</span>
+            <input id="auto-location" type="text" placeholder="Lokasi Event Onsite" />
+          </label>
+          <label id="gen-link-field" class="gen-field" hidden>
+            <span class="gen-label">Link Event</span>
+            <input id="auto-link-event" type="url" placeholder="meet.google.com" />
+          </label>
+          <label class="gen-field">
+            <span class="gen-label">Start Date &amp; Time</span>
+            <input id="auto-start-at" type="datetime-local" />
           </label>
         </section>
       </form>
