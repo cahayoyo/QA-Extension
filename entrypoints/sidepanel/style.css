@@ -85,39 +85,10 @@ header::after {
 .brand {
   position: relative;
   z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-
-.mea-mark {
-  width: 27px;
-  height: 24px;
+  display: block;
+  height: 26px;
+  width: auto;
   flex: none;
-}
-
-.brand-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.brand-name {
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.04em;
-  color: #ffffff;
-}
-
-.brand-tag {
-  font-size: 7px;
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: 0.1em;
-  color: #9aa3ba;
 }
 
 .hdr-sep {
@@ -163,7 +134,7 @@ button:focus-visible {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  color: #aab3c9;
+  color: #d6dce8;
   transition: transform 0.2s ease;
 }
 
@@ -206,6 +177,19 @@ button:focus-visible {
   color: #ffffff;
 }
 
+.meta > summary {
+  margin: 0 -12px;
+  padding: 13px 14px;
+  border-bottom: 1px solid #2b3349;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(180deg, #1e2639, #1a2132);
+}
+
+.meta:not([open]) > summary {
+  border-bottom: 0;
+  border-radius: 10px;
+}
+
 .summary-title {
   display: flex;
   align-items: center;
@@ -224,10 +208,10 @@ button:focus-visible {
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
-  border: 1px solid #2c9c54;
+  border: 1px solid #2aa458;
   border-radius: 999px;
-  background: #1b7a41;
-  color: #dcffe8;
+  background: #1b8a44;
+  color: #eafff1;
   font-size: 10px;
   font-weight: 600;
   line-height: 1.35;
@@ -240,8 +224,7 @@ button:focus-visible {
   height: 5px;
   flex: none;
   border-radius: 50%;
-  background: #42f07d;
-  box-shadow: 0 0 6px rgba(66, 240, 125, 0.7);
+  background: #4ade80;
 }
 
 .state-pill .when-closed {
@@ -271,7 +254,7 @@ button:focus-visible {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 2px 0 13px;
+  padding: 12px 0 13px;
 }
 
 .avatar {
@@ -286,7 +269,6 @@ button:focus-visible {
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  box-shadow: 0 7px 18px rgba(99, 58, 230, 0.45);
 }
 
 .identity {
@@ -562,7 +544,6 @@ button.primary {
   background: linear-gradient(180deg, #8a77fb, #6f56ee);
   border-color: #9b8aff;
   color: var(--primary-ink);
-  box-shadow: 0 4px 14px rgba(94, 70, 225, 0.35);
 }
 
 button.primary:hover {
