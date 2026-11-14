@@ -2,7 +2,7 @@ import type { AutoConfig } from './types'
 
 // Bump when the content script's product generation contract changes, so the
 // panel refuses to run on a stale content script from an older build.
-export const AUTO_PROTOCOL = 3
+export const AUTO_PROTOCOL = 4
 
 const FORM = '[{"label":"Email","required":true}]'
 const FORM_PARTICIPANT =
@@ -51,6 +51,11 @@ export function eventError(
   return null
 }
 
+function imageFile(imageUrl: string): Record<string, unknown>[] {
+  const url = imageUrl.trim()
+  return url ? [{ link: url, file_type: 'image', position: 1, source_link: 'upload' }] : []
+}
+
 // Names must be unique per account; the caller starts the index after the
 // account's existing products so repeat runs do not collide.
 export function autoName(prefix: string, index: number): string {
@@ -62,7 +67,6 @@ export function digitalPayload(
   name: string,
   config: AutoConfig,
 ): Record<string, unknown> {
-  const imageUrl = config.imageUrl.trim()
   return {
     type: 'digital',
     user_id: Number(userId),
@@ -83,9 +87,7 @@ export function digitalPayload(
       checkout_type: 'cart',
       cta_text_button: 'Beli Sekarang',
       form: FORM,
-      file_detail_product: imageUrl
-        ? [{ link: imageUrl, file_type: 'image', position: 1, source_link: 'upload' }]
-        : [],
+      file_detail_product: imageFile(config.imageUrl),
       deleted_file: [],
       use_wa_notification: 1,
       allow_review: 0,
@@ -128,7 +130,7 @@ export function groupChatPayload(
       form: FORM,
       form_participant: FORM_PARTICIPANT,
       addon_digitals: [],
-      file_detail_product: [],
+      file_detail_product: imageFile(config.imageUrl),
       group_status: 1,
       membership_status: 0,
       show_history: 1,

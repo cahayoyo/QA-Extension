@@ -109,7 +109,6 @@ const ui = {
   autoImage: el<HTMLInputElement>('auto-image'),
   autoImagePick: el<HTMLButtonElement>('auto-image-pick'),
   autoImageFile: el<HTMLInputElement>('auto-image-file'),
-  autoImageSection: el<HTMLElement>('gen-image-section'),
   autoImageLabel: el<HTMLSpanElement>('gen-image-label'),
   autoEventSection: el<HTMLElement>('gen-event-section'),
   autoPlatform: el<HTMLDivElement>('auto-platform'),
@@ -366,7 +365,6 @@ function renderProductType(): void {
     button.classList.toggle('active', active)
     button.setAttribute('aria-pressed', String(active))
   }
-  ui.autoImageSection.hidden = productType === 'group_chat'
   ui.autoImageLabel.textContent =
     productType === 'event' ? 'Event Logo (required)' : 'Image URL (optional)'
   ui.autoEventSection.hidden = productType !== 'event'
@@ -510,7 +508,7 @@ async function startAuto(): Promise<void> {
   if (current?.page?.env === 'production' && !window.confirm('This is a PRODUCTION page. Generate products anyway?')) {
     return
   }
-  const imageUrl = productType === 'group_chat' ? '' : pickedImage || ui.autoImage.value
+  const imageUrl = pickedImage || ui.autoImage.value
   if (productType === 'event') {
     const error = eventError({
       imageUrl,

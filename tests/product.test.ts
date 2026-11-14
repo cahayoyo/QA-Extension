@@ -58,6 +58,12 @@ assert.equal(group.group_chat.price, 50000)
 assert.equal(group.group_chat.product_category, 99)
 assert.equal(group.group_chat.post_by_seller_only, 1)
 assert.deepEqual(group.group_chat.file_detail_product, [])
+const groupWithImage = groupChatPayload('1', 'G', { ...groupConfig, imageUrl: 'https://x/y.webp' }) as {
+  group_chat: Record<string, unknown>
+}
+assert.deepEqual(groupWithImage.group_chat.file_detail_product, [
+  { link: 'https://x/y.webp', file_type: 'image', position: 1, source_link: 'upload' },
+])
 assert.deepEqual(JSON.parse(String(group.group_chat.form_participant)), [
   { label: 'Email', type: 'short_answer', required: true },
   { label: 'Nomor WhatsApp', type: 'short_answer', required: true },
