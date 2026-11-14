@@ -109,7 +109,10 @@ export type VideoClip = {
   bytes: number
 }
 
+export type ProductType = 'digital' | 'group_chat'
+
 export type AutoConfig = {
+  type: ProductType
   count: number
   prefix: string
   price: number

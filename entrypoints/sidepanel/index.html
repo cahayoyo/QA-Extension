@@ -12,6 +12,11 @@
         <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
         <circle cx="12" cy="7" r="4" />
       </symbol>
+      <symbol id="i-users" viewBox="0 0 24 24">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+      </symbol>
       <symbol id="i-layers" viewBox="0 0 24 24">
         <path d="m12 2 9 5-9 5-9-5 9-5z" />
         <path d="m3 12 9 5 9-5M3 17l9 5 9-5" />
@@ -439,12 +444,29 @@
       <summary>
         <span class="summary-title">
           <svg class="hdr-ico" aria-hidden="true"><use href="#i-layers" /></svg>
-          <span>Generate Digital Products</span>
+          <span>Generate Products</span>
         </span>
         <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
       </summary>
 
       <form>
+        <section class="gen-section">
+          <span class="gen-label">
+            <svg class="gen-ico" aria-hidden="true"><use href="#i-layers" /></svg>
+            Product Type
+          </span>
+          <div id="auto-type" class="segmented gen-mode" role="group" aria-label="Product type">
+            <button type="button" data-type="digital" class="active" aria-pressed="true">
+              <svg aria-hidden="true"><use href="#i-box" /></svg>
+              Digital
+            </button>
+            <button type="button" data-type="group_chat" aria-pressed="false">
+              <svg aria-hidden="true"><use href="#i-users" /></svg>
+              Group Chat
+            </button>
+          </div>
+        </section>
+
         <section class="gen-section">
           <span class="gen-label">
             <svg class="gen-ico" aria-hidden="true"><use href="#i-box" /></svg>
@@ -528,7 +550,7 @@
           </label>
         </section>
 
-        <section class="gen-section">
+        <section id="gen-image-section" class="gen-section">
           <label class="gen-field">
             <span class="gen-label">
               <svg class="gen-ico" aria-hidden="true"><use href="#i-image" /></svg>

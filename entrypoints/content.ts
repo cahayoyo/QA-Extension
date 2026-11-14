@@ -9,7 +9,7 @@ import type {
   StepEvent,
 } from '../utils/types'
 import { envOf } from '../utils/env'
-import { autoName, digitalPayload } from '../utils/product'
+import { autoName, productPayload } from '../utils/product'
 
 const MATCHES = ['https://linkreator.id/*', 'https://staging.linkreator.id/*']
 const SOURCE = 'qa-linkreator'
@@ -407,7 +407,7 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-async function createDigitalProduct(
+async function createProduct(
   userId: string,
   name: string,
   config: AutoConfig,
@@ -418,7 +418,7 @@ async function createDigitalProduct(
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json', 'Request-From': 'user' },
-      body: JSON.stringify(digitalPayload(userId, name, config)),
+      body: JSON.stringify(productPayload(userId, name, config)),
     })
     const json = (await response.json().catch(() => null)) as {
       status?: number
@@ -448,7 +448,7 @@ async function runAutoCreate(config: AutoConfig): Promise<void> {
     for (let index = 1; index <= config.count; index++) {
       if (autoStop) break
       const name = autoName(config.prefix, startIndex + index - 1)
-      const item = await createDigitalProduct(user.id, name, config, index)
+      const item = await createProduct(user.id, name, config, index)
       await browser.runtime.sendMessage({ type: 'qa:auto-progress', payload: item })
       if (!item.ok) {
         error = `#${index}: ${item.error}`

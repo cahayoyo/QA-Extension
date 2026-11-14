@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict'
-import { PRODUCT_NAMES } from '../utils/product-names.ts'
+import { GROUP_CHAT_NAMES, PRODUCT_NAMES } from '../utils/product-names.ts'
 
-assert.equal(PRODUCT_NAMES.length, 50)
-assert.equal(new Set(PRODUCT_NAMES).size, PRODUCT_NAMES.length)
-
-for (const name of PRODUCT_NAMES) {
-  assert.equal(name, name.trim(), `untrimmed name: ${name}`)
-  assert.ok(name.length >= 15 && name.length <= 50, `bad length: ${name}`)
+for (const [label, names] of [
+  ['product', PRODUCT_NAMES],
+  ['group chat', GROUP_CHAT_NAMES],
+] as const) {
+  assert.equal(names.length, 50, `${label}: expected 50 names`)
+  assert.equal(new Set(names).size, names.length, `${label}: duplicate name`)
+  for (const name of names) {
+    assert.equal(name, name.trim(), `${label} untrimmed name: ${name}`)
+    assert.ok(name.length >= 15 && name.length <= 50, `${label} bad length: ${name}`)
+  }
 }
 
 console.log('product-names.test: ok')

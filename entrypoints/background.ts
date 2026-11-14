@@ -600,6 +600,10 @@ async function handle(
       if (!Number.isFinite(count) || count < 1 || count > 5) {
         return { ok: false, error: 'Count must be between 1 and 5' }
       }
+      const productType = message.payload.type
+      if (productType !== 'digital' && productType !== 'group_chat') {
+        return { ok: false, error: 'Product type must be digital or group_chat' }
+      }
       const prefix = String(message.payload.prefix ?? '').trim()
       if (!prefix) {
         return { ok: false, error: 'Product name is required' }
@@ -619,7 +623,7 @@ async function handle(
       try {
         await browser.tabs.sendMessage(tabId, {
           type: 'qa:auto-run',
-          payload: { count, prefix, price, imageUrl },
+          payload: { type: productType, count, prefix, price, imageUrl },
         })
       } catch {
         job.running = false

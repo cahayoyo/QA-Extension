@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
-import { autoName, digitalPayload } from '../utils/product.ts'
+import { autoName, digitalPayload, groupChatPayload, productPayload } from '../utils/product.ts'
 import type { AutoConfig } from '../utils/types.ts'
 
 const config: AutoConfig = {
+  type: 'digital',
   count: 2,
   prefix: ' QA Digital ',
   price: 50000,
@@ -30,5 +31,26 @@ const withImage = digitalPayload('1', 'QA', { ...config, imageUrl: 'https://x/y.
 assert.deepEqual(withImage.digital_product.file_detail_product, [
   { link: 'https://x/y.webp', file_type: 'image', position: 1, source_link: 'upload' },
 ])
+
+const groupConfig: AutoConfig = { ...config, type: 'group_chat' }
+const group = groupChatPayload('141259', 'Group Chat 1', groupConfig) as {
+  type: string
+  user_id: number
+  group_chat: Record<string, unknown>
+}
+assert.equal(group.type, 'group_chat')
+assert.equal(group.user_id, 141259)
+assert.equal(group.group_chat.name, 'Group Chat 1')
+assert.equal(group.group_chat.price, 50000)
+assert.equal(group.group_chat.product_category, 99)
+assert.equal(group.group_chat.post_by_seller_only, 1)
+assert.deepEqual(group.group_chat.file_detail_product, [])
+assert.deepEqual(JSON.parse(String(group.group_chat.form_participant)), [
+  { label: 'Email', type: 'short_answer', required: true },
+  { label: 'Nomor WhatsApp', type: 'short_answer', required: true },
+])
+
+assert.equal((productPayload('1', 'A', config) as { type: string }).type, 'digital')
+assert.equal((productPayload('1', 'A', groupConfig) as { type: string }).type, 'group_chat')
 
 console.log('product.test: ok')

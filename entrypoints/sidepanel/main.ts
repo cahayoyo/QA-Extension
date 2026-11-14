@@ -2,7 +2,7 @@ import { browser } from 'wxt/browser'
 import { envLabel } from '../../utils/env'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
 import { formatIdr, parseIdr } from '../../utils/idr'
-import { PRODUCT_NAMES } from '../../utils/product-names'
+import { GROUP_CHAT_NAMES, PRODUCT_NAMES } from '../../utils/product-names'
 import type {
   ActionResponse,
   AutoJob,
@@ -14,6 +14,7 @@ import type {
   PageInfo,
   PageStats,
   PageUpdatedMessage,
+  ProductType,
   RecordResponse,
   ScreenshotResponse,
   VideoClip,
@@ -95,6 +96,7 @@ const ui = {
   viewMobile: el<HTMLButtonElement>('view-mobile'),
   viewDesktop: el<HTMLButtonElement>('view-desktop'),
   openConsole: el<HTMLButtonElement>('open-console'),
+  autoType: el<HTMLDivElement>('auto-type'),
   autoCount: el<HTMLDivElement>('auto-count'),
   autoMode: el<HTMLDivElement>('auto-mode'),
   autoRefresh: el<HTMLButtonElement>('auto-refresh'),
@@ -105,6 +107,7 @@ const ui = {
   autoImage: el<HTMLInputElement>('auto-image'),
   autoImagePick: el<HTMLButtonElement>('auto-image-pick'),
   autoImageFile: el<HTMLInputElement>('auto-image-file'),
+  autoImageSection: el<HTMLElement>('gen-image-section'),
   autoStart: el<HTMLButtonElement>('auto-start'),
   autoStop: el<HTMLButtonElement>('auto-stop'),
   autoStatus: el<HTMLParagraphElement>('auto-status'),
@@ -146,6 +149,7 @@ let shotDataUrl: string | null = null
 let video: VideoState | null = null
 let clip: VideoClip | null = null
 let autoJob: AutoJob | null = null
+let productType: ProductType = 'digital'
 let autoCount = 1
 let namingMode: 'fixed' | 'random' = 'fixed'
 let fixedName = ui.autoPrefix.value
@@ -156,6 +160,11 @@ let recordTab: number | null = null
 let videoTimer: number | null = null
 
 const MAX_MS = 3 * 60 * 1000
+
+const TYPE_DEFAULT_NAME: Record<ProductType, string> = {
+  digital: 'Produk Digital',
+  group_chat: 'Group Chat',
+}
 
 // desktopCapture stream ids are bound to the frame that asked for them, so a
 // picked window/screen must be recorded here instead of the offscreen document.
@@ -339,6 +348,25 @@ function autoError(message: string): void {
   ui.autoStatusText.textContent = message
 }
 
+function renderProductType(): void {
+  for (const button of ui.autoType.querySelectorAll<HTMLButtonElement>('[data-type]')) {
+    const active = button.dataset.type === productType
+    button.classList.toggle('active', active)
+    button.setAttribute('aria-pressed', String(active))
+  }
+  ui.autoImageSection.hidden = productType !== 'digital'
+}
+
+function setProductType(next: ProductType): void {
+  if (next === productType) return
+  const previousDefault = TYPE_DEFAULT_NAME[productType]
+  productType = next
+  if (fixedName.trim() === previousDefault) fixedName = TYPE_DEFAULT_NAME[next]
+  if (namingMode === 'random') ui.autoPrefix.value = pickRandomName()
+  else if (ui.autoPrefix.value.trim() === previousDefault) ui.autoPrefix.value = fixedName
+  renderProductType()
+}
+
 function renderAutoCount(): void {
   for (const button of ui.autoCount.querySelectorAll<HTMLButtonElement>('[data-count]')) {
     const active = Number(button.dataset.count) === autoCount
@@ -358,9 +386,10 @@ function renderAutoMode(): void {
 }
 
 function pickRandomName(exclude?: string): string {
-  const pool = PRODUCT_NAMES.filter((name) => name !== exclude)
+  const names = productType === 'group_chat' ? GROUP_CHAT_NAMES : PRODUCT_NAMES
+  const pool = names.filter((name) => name !== exclude)
   const index = Math.floor(Math.random() * pool.length)
-  return pool[index] ?? PRODUCT_NAMES[0] ?? ''
+  return pool[index] ?? names[0] ?? ''
 }
 
 function setNamingMode(mode: 'fixed' | 'random'): void {
@@ -457,10 +486,11 @@ async function startAuto(): Promise<void> {
   }
   if (priceMode === 'random') ui.autoPrice.value = pickRandomPrice()
   const payload = {
+    type: productType,
     count: autoCount,
     prefix: ui.autoPrefix.value,
     price: parseIdr(ui.autoPrice.value),
-    imageUrl: pickedImage || ui.autoImage.value,
+    imageUrl: productType === 'digital' ? pickedImage || ui.autoImage.value : '',
   }
   ui.autoStart.disabled = true
   try {
@@ -1135,6 +1165,12 @@ ui.openConsole.addEventListener('click', () => void openConsole())
 ui.autoStart.addEventListener('click', () => void startAuto())
 ui.autoStop.addEventListener('click', () => void stopAuto())
 ui.autoClear.addEventListener('click', () => void clearAuto())
+ui.autoType.addEventListener('click', (event) => {
+  if (!(event.target instanceof Element)) return
+  const button = event.target.closest<HTMLButtonElement>('[data-type]')
+  if (!button) return
+  setProductType(button.dataset.type === 'group_chat' ? 'group_chat' : 'digital')
+})
 ui.autoCount.addEventListener('click', (event) => {
   if (!(event.target instanceof Element)) return
   const button = event.target.closest<HTMLButtonElement>('[data-count]')
