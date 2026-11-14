@@ -941,6 +941,14 @@ body.gen-open {
   box-shadow: 0 6px 14px rgba(111, 86, 238, 0.25);
 }
 
+#auto-type {
+  flex-wrap: wrap;
+}
+
+#auto-type button {
+  flex: 1 1 calc(33.333% - 6px);
+}
+
 .generator .gen-mode button {
   height: 38px;
 }

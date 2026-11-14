@@ -2,7 +2,7 @@ import type { AutoConfig } from './types'
 
 // Bump when the content script's product generation contract changes, so the
 // panel refuses to run on a stale content script from an older build.
-export const AUTO_PROTOCOL = 5
+export const AUTO_PROTOCOL = 7
 
 const FORM = '[{"label":"Email","required":true}]'
 const FORM_PHYSICAL =
@@ -10,6 +10,8 @@ const FORM_PHYSICAL =
 const FORM_PARTICIPANT =
   '[{"label":"Email","type":"short_answer","required":true},{"label":"Nomor WhatsApp","type":"short_answer","required":true}]'
 const FORM_PARTICIPANT_EVENT = '[{"label":"Nama Peserta","required":true,"type":"short_answer"}]'
+const FORM_PARTICIPANT_ADDRESS =
+  '[{"label":"Nama Peserta","required":true,"type":"short_answer"},{"label":"Alamat Peserta","required":true,"type":"short_answer"}]'
 
 function termsCondition(): Record<string, unknown> {
   return {
@@ -67,6 +69,37 @@ export function physicalError(
   if (!(config.length > 0)) return 'Package length must be more than 0.'
   if (!(config.width > 0)) return 'Package width must be more than 0.'
   if (!(config.height > 0)) return 'Package height must be more than 0.'
+  return null
+}
+
+export function appointmentError(
+  config: Pick<
+    AutoConfig,
+    | 'appointmentMode'
+    | 'appointmentDay'
+    | 'appointmentStart'
+    | 'appointmentEnd'
+    | 'appointmentPoint'
+    | 'appointmentOnsite'
+    | 'appointmentSeller'
+  >,
+): string | null {
+  if (!config.appointmentDay.trim()) return 'Appointment day is required.'
+  if (!config.appointmentStart) return 'Appointment start time is required.'
+  if (!config.appointmentEnd) return 'Appointment end time is required.'
+  if (config.appointmentEnd <= config.appointmentStart) {
+    return 'Appointment end time must be after start time.'
+  }
+  if (config.appointmentMode === 'static-online' && !config.appointmentPoint.trim()) {
+    return 'Google Meet link is required.'
+  }
+  if (
+    config.appointmentMode === 'static-onsite' &&
+    config.appointmentOnsite === 'seller' &&
+    !config.appointmentSeller.trim()
+  ) {
+    return 'Seller address is required.'
+  }
   return null
 }
 
@@ -283,6 +316,96 @@ export function physicalPayload(
   }
 }
 
+const APPOINTMENT_PLATFORMS = {
+  automatic: 'google_calendar',
+  'static-online': 'google_meet',
+  'static-onsite': 'onsite',
+} as const
+
+export function appointmentPayload(
+  userId: string,
+  name: string,
+  config: AutoConfig,
+): Record<string, unknown> {
+  const buyerAddress =
+    config.appointmentMode === 'static-onsite' && config.appointmentOnsite === 'buyer'
+  const platform = buyerAddress ? 'private' : APPOINTMENT_PLATFORMS[config.appointmentMode]
+  const meetingPoint =
+    config.appointmentMode === 'static-online'
+      ? config.appointmentPoint.trim()
+      : config.appointmentMode === 'static-onsite' && !buyerAddress
+        ? config.appointmentSeller.trim()
+        : ''
+  return {
+    type: 'appointment',
+    user_id: Number(userId),
+    appointment: {
+      name,
+      product_category: 5,
+      status: 1,
+      tracker: 1,
+      platform,
+      meeting_type: 'group',
+      meeting_point: meetingPoint,
+      maximum_date_schedule: '',
+      maximum_booking_period: 30,
+      toggle_max_order: false,
+      calendar_auth: {
+        access_token: '',
+        refresh_token: '',
+        token_type: '',
+        expiry: '',
+        calendar_email: '',
+      },
+      checkout_type: 'cart',
+      form: FORM,
+      form_participant: buyerAddress ? FORM_PARTICIPANT_ADDRESS : FORM_PARTICIPANT_EVENT,
+      schedule_template: [
+        {
+          id: 0,
+          day: config.appointmentDay,
+          session_name: '',
+          start_date: '',
+          end_date: '',
+          start_time: config.appointmentStart,
+          end_time: config.appointmentEnd,
+          duration_minutes: 15,
+          quota: 1,
+          always_ready: 0,
+          type: 'schedule',
+          status: 1,
+          use_different_template_price: 0,
+        },
+      ],
+      deleted_schedule_template_ids: [],
+      deleted_session_timeslot_ids: [],
+      time_zone: 7,
+      price: config.price,
+      discount_price: 0,
+      cta_text_button: 'Beli Sekarang',
+      file_detail_product: imageFile(config.imageUrl),
+      deleted_file: [],
+      allow_purchase_while_session_start: false,
+      use_wa_notification: 1,
+      affiliate_status: 0,
+      affiliate_commission_price: 0,
+      customer_affiliate_status: 0,
+      customer_affiliate_commission_price: 0,
+      public_affiliate_status: 0,
+      public_affiliate_commission_price: 0,
+      affiliate_referral_code_status: 0,
+      use_addon_group_chat: 0,
+      deleted_timeslot_price_ids: [],
+      allow_review: 0,
+      review_default_visibility: 'hide',
+      show_sold_count: 0,
+      combine_actual_sold_count: 0,
+      certificate_mode: 'OFF',
+      terms_condition: termsCondition(),
+    },
+  }
+}
+
 export function productPayload(
   userId: string,
   name: string,
@@ -290,6 +413,7 @@ export function productPayload(
 ): Record<string, unknown> {
   if (config.type === 'event') return eventPayload(userId, name, config)
   if (config.type === 'physical') return physicalPayload(userId, name, config)
+  if (config.type === 'appointment') return appointmentPayload(userId, name, config)
   return config.type === 'group_chat'
     ? groupChatPayload(userId, name, config)
     : digitalPayload(userId, name, config)

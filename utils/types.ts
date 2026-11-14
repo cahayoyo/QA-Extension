@@ -109,8 +109,10 @@ export type VideoClip = {
   bytes: number
 }
 
-export type ProductType = 'digital' | 'group_chat' | 'event' | 'physical'
+export type ProductType = 'digital' | 'group_chat' | 'event' | 'physical' | 'appointment'
 export type EventPlatform = 'onsite' | 'online'
+export type AppointmentMode = 'automatic' | 'static-online' | 'static-onsite'
+export type AppointmentOnsite = 'seller' | 'buyer'
 
 export type AutoConfig = {
   type: ProductType
@@ -127,6 +129,13 @@ export type AutoConfig = {
   location: string
   linkEvent: string
   startEvent: string
+  appointmentMode: AppointmentMode
+  appointmentDay: string
+  appointmentStart: string
+  appointmentEnd: string
+  appointmentPoint: string
+  appointmentOnsite: AppointmentOnsite
+  appointmentSeller: string
 }
 
 export type AutoItem = {

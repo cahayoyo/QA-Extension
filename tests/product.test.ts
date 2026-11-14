@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import {
+  appointmentError,
+  appointmentPayload,
   autoName,
   digitalPayload,
   eventDate,
@@ -28,6 +30,13 @@ const config: AutoConfig = {
   location: '',
   linkEvent: '',
   startEvent: '',
+  appointmentMode: 'automatic',
+  appointmentDay: 'Monday',
+  appointmentStart: '12:00',
+  appointmentEnd: '13:00',
+  appointmentPoint: '',
+  appointmentOnsite: 'seller',
+  appointmentSeller: '',
 }
 
 assert.equal(autoName(' QA Digital ', 1), 'QA Digital 1')
@@ -225,5 +234,117 @@ assert.equal(physicalError({ ...physicalConfig, weight: 0 }), 'Package weight mu
 assert.equal(physicalError({ ...physicalConfig, length: 0 }), 'Package length must be more than 0.')
 assert.equal(physicalError({ ...physicalConfig, width: 0 }), 'Package width must be more than 0.')
 assert.equal(physicalError({ ...physicalConfig, height: 0 }), 'Package height must be more than 0.')
+
+const appointmentConfig: AutoConfig = {
+  ...config,
+  type: 'appointment',
+  price: 5000,
+  appointmentMode: 'static-online',
+  appointmentPoint: ' meet.google.com ',
+}
+const appointment = appointmentPayload('141259', 'Appointment 1', appointmentConfig) as {
+  type: string
+  user_id: number
+  appointment: Record<string, unknown>
+}
+assert.equal(appointment.type, 'appointment')
+assert.equal(appointment.user_id, 141259)
+assert.equal(appointment.appointment.name, 'Appointment 1')
+assert.equal(appointment.appointment.product_category, 5)
+assert.equal(appointment.appointment.platform, 'google_meet')
+assert.equal(appointment.appointment.meeting_type, 'group')
+assert.equal(appointment.appointment.meeting_point, 'meet.google.com')
+assert.equal(appointment.appointment.price, 5000)
+assert.deepEqual(appointment.appointment.file_detail_product, [])
+const schedule = appointment.appointment.schedule_template as Record<string, unknown>[]
+assert.equal(schedule.length, 1)
+const slot = schedule[0] as Record<string, unknown>
+assert.equal(slot.day, 'Monday')
+assert.equal(slot.start_time, '12:00')
+assert.equal(slot.end_time, '13:00')
+assert.equal(slot.duration_minutes, 15)
+assert.equal(slot.quota, 1)
+assert.equal(slot.type, 'schedule')
+assert.deepEqual(JSON.parse(String(appointment.appointment.form_participant)), [
+  { label: 'Nama Peserta', required: true, type: 'short_answer' },
+])
+assert.equal((productPayload('1', 'A', appointmentConfig) as { type: string }).type, 'appointment')
+
+const automaticAppointment = appointmentPayload('1', 'A', config) as {
+  appointment: Record<string, unknown>
+}
+assert.equal(automaticAppointment.appointment.platform, 'google_calendar')
+assert.equal(automaticAppointment.appointment.meeting_point, '')
+
+const onsiteAppointment = appointmentPayload('1', 'A', {
+  ...appointmentConfig,
+  appointmentMode: 'static-onsite',
+  appointmentOnsite: 'seller',
+  appointmentPoint: 'ignored',
+  appointmentSeller: ' Jalan Merdeka 1 ',
+}) as { appointment: Record<string, unknown> }
+assert.equal(onsiteAppointment.appointment.platform, 'onsite')
+assert.equal(onsiteAppointment.appointment.meeting_point, 'Jalan Merdeka 1')
+assert.deepEqual(JSON.parse(String(onsiteAppointment.appointment.form_participant)), [
+  { label: 'Nama Peserta', required: true, type: 'short_answer' },
+])
+
+const buyerAppointment = appointmentPayload('1', 'A', {
+  ...appointmentConfig,
+  appointmentMode: 'static-onsite',
+  appointmentOnsite: 'buyer',
+}) as { appointment: Record<string, unknown> }
+assert.equal(buyerAppointment.appointment.platform, 'private')
+assert.equal(buyerAppointment.appointment.meeting_point, '')
+assert.deepEqual(JSON.parse(String(buyerAppointment.appointment.form_participant)), [
+  { label: 'Nama Peserta', required: true, type: 'short_answer' },
+  { label: 'Alamat Peserta', required: true, type: 'short_answer' },
+])
+
+const appointmentWithImage = appointmentPayload('1', 'A', {
+  ...appointmentConfig,
+  imageUrl: 'https://x/appointment.webp',
+}) as { appointment: Record<string, unknown> }
+assert.deepEqual(appointmentWithImage.appointment.file_detail_product, [
+  { link: 'https://x/appointment.webp', file_type: 'image', position: 1, source_link: 'upload' },
+])
+
+assert.equal(appointmentError(appointmentConfig), null)
+assert.equal(appointmentError(config), null)
+assert.equal(appointmentError({ ...config, appointmentDay: ' ' }), 'Appointment day is required.')
+assert.equal(
+  appointmentError({ ...appointmentConfig, appointmentStart: '' }),
+  'Appointment start time is required.',
+)
+assert.equal(
+  appointmentError({ ...appointmentConfig, appointmentEnd: '' }),
+  'Appointment end time is required.',
+)
+assert.equal(
+  appointmentError({ ...appointmentConfig, appointmentEnd: '12:00' }),
+  'Appointment end time must be after start time.',
+)
+assert.equal(
+  appointmentError({ ...appointmentConfig, appointmentPoint: '  ' }),
+  'Google Meet link is required.',
+)
+assert.equal(
+  appointmentError({
+    ...appointmentConfig,
+    appointmentMode: 'static-onsite',
+    appointmentOnsite: 'seller',
+    appointmentSeller: '',
+  }),
+  'Seller address is required.',
+)
+assert.equal(
+  appointmentError({
+    ...appointmentConfig,
+    appointmentMode: 'static-onsite',
+    appointmentOnsite: 'buyer',
+    appointmentSeller: '',
+  }),
+  null,
+)
 
 console.log('product.test: ok')

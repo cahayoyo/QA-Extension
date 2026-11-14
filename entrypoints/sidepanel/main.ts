@@ -2,10 +2,17 @@ import { browser } from 'wxt/browser'
 import { envLabel } from '../../utils/env'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
 import { formatIdr, parseIdr } from '../../utils/idr'
-import { eventError, physicalError } from '../../utils/product'
-import { EVENT_NAMES, GROUP_CHAT_NAMES, PHYSICAL_NAMES, PRODUCT_NAMES } from '../../utils/product-names'
+import { appointmentError, eventError, physicalError } from '../../utils/product'
+import {
+  APPOINTMENT_NAMES,
+  EVENT_NAMES,
+  GROUP_CHAT_NAMES,
+  PHYSICAL_NAMES,
+  PRODUCT_NAMES,
+} from '../../utils/product-names'
 import type {
   ActionResponse,
+  AppointmentMode,
   AutoJob,
   AutoResponse,
   AutoUpdatedMessage,
@@ -116,6 +123,17 @@ const ui = {
   autoLength: el<HTMLInputElement>('auto-length'),
   autoWidth: el<HTMLInputElement>('auto-width'),
   autoHeight: el<HTMLInputElement>('auto-height'),
+  autoAppointmentSection: el<HTMLElement>('gen-appointment-section'),
+  autoAppointmentMode: el<HTMLDivElement>('auto-appointment-mode'),
+  autoAppointmentPointField: el<HTMLElement>('gen-appointment-point-field'),
+  autoAppointmentPoint: el<HTMLInputElement>('auto-appointment-point'),
+  autoAppointmentOnsiteField: el<HTMLElement>('gen-appointment-onsite-field'),
+  autoAppointmentOnsite: el<HTMLSelectElement>('auto-appointment-onsite'),
+  autoAppointmentSellerField: el<HTMLElement>('gen-appointment-seller-field'),
+  autoAppointmentSeller: el<HTMLInputElement>('auto-appointment-seller'),
+  autoAppointmentDay: el<HTMLSelectElement>('auto-appointment-day'),
+  autoAppointmentStart: el<HTMLInputElement>('auto-appointment-start'),
+  autoAppointmentEnd: el<HTMLInputElement>('auto-appointment-end'),
   autoEventSection: el<HTMLElement>('gen-event-section'),
   autoPlatform: el<HTMLDivElement>('auto-platform'),
   autoLocationField: el<HTMLElement>('gen-location-field'),
@@ -169,6 +187,7 @@ let clip: VideoClip | null = null
 let autoJob: AutoJob | null = null
 let productType: ProductType = 'digital'
 let eventPlatform: EventPlatform = 'onsite'
+let appointmentMode: AppointmentMode = 'automatic'
 let autoCount = 1
 let namingMode: 'fixed' | 'random' = 'fixed'
 let fixedName = ui.autoPrefix.value
@@ -185,6 +204,7 @@ const TYPE_DEFAULT_NAME: Record<ProductType, string> = {
   group_chat: 'Group Chat',
   event: 'Event',
   physical: 'Produk Fisik',
+  appointment: 'Appointment',
 }
 
 // desktopCapture stream ids are bound to the frame that asked for them, so a
@@ -400,6 +420,7 @@ function renderProductType(): void {
         : 'Image URL (optional)'
   ui.autoEventSection.hidden = productType !== 'event'
   ui.autoPhysicalSection.hidden = productType !== 'physical'
+  ui.autoAppointmentSection.hidden = productType !== 'appointment'
   // Physical products cannot be free.
   if (productType === 'physical' && priceMode === 'free') setPriceMode('fixed')
   renderPriceMode()
@@ -413,6 +434,21 @@ function renderEventPlatform(): void {
   }
   ui.autoLocationField.hidden = eventPlatform === 'online'
   ui.autoLinkField.hidden = eventPlatform !== 'online'
+}
+
+function renderAppointmentMode(): void {
+  for (const button of ui.autoAppointmentMode.querySelectorAll<HTMLButtonElement>(
+    '[data-appointment]',
+  )) {
+    const active = button.dataset.appointment === appointmentMode
+    button.classList.toggle('active', active)
+    button.setAttribute('aria-pressed', String(active))
+  }
+  const online = appointmentMode === 'static-online'
+  ui.autoAppointmentPointField.hidden = !online
+  const onsite = appointmentMode === 'static-onsite'
+  ui.autoAppointmentOnsiteField.hidden = !onsite
+  ui.autoAppointmentSellerField.hidden = !onsite || ui.autoAppointmentOnsite.value !== 'seller'
 }
 
 function setProductType(next: ProductType): void {
@@ -448,6 +484,7 @@ const RANDOM_NAMES: Record<ProductType, string[]> = {
   group_chat: GROUP_CHAT_NAMES,
   event: EVENT_NAMES,
   physical: PHYSICAL_NAMES,
+  appointment: APPOINTMENT_NAMES,
 }
 
 function pickRandomName(exclude?: string): string {
@@ -567,6 +604,18 @@ async function startAuto(): Promise<void> {
     const error = physicalError({ imageUrl, stock, weight, length, width, height })
     if (error) return autoError(error)
   }
+  if (productType === 'appointment') {
+    const error = appointmentError({
+      appointmentMode,
+      appointmentDay: ui.autoAppointmentDay.value,
+      appointmentStart: ui.autoAppointmentStart.value,
+      appointmentEnd: ui.autoAppointmentEnd.value,
+      appointmentPoint: ui.autoAppointmentPoint.value,
+      appointmentOnsite: ui.autoAppointmentOnsite.value === 'buyer' ? 'buyer' : 'seller',
+      appointmentSeller: ui.autoAppointmentSeller.value,
+    })
+    if (error) return autoError(error)
+  }
   const payload = {
     type: productType,
     count: autoCount,
@@ -582,6 +631,13 @@ async function startAuto(): Promise<void> {
     location: productType === 'event' ? ui.autoLocation.value : '',
     linkEvent: productType === 'event' ? ui.autoLinkEvent.value : '',
     startEvent: productType === 'event' ? ui.autoStartAt.value : '',
+    appointmentMode,
+    appointmentDay: ui.autoAppointmentDay.value,
+    appointmentStart: ui.autoAppointmentStart.value,
+    appointmentEnd: ui.autoAppointmentEnd.value,
+    appointmentPoint: ui.autoAppointmentPoint.value,
+    appointmentOnsite: ui.autoAppointmentOnsite.value === 'buyer' ? 'buyer' : 'seller',
+    appointmentSeller: ui.autoAppointmentSeller.value,
   }
   ui.autoStart.disabled = true
   try {
@@ -1264,9 +1320,23 @@ ui.autoType.addEventListener('click', (event) => {
   if (!button) return
   const type = button.dataset.type
   setProductType(
-    type === 'group_chat' || type === 'event' || type === 'physical' ? type : 'digital',
+    type === 'group_chat' ||
+      type === 'event' ||
+      type === 'physical' ||
+      type === 'appointment'
+      ? type
+      : 'digital',
   )
 })
+ui.autoAppointmentMode.addEventListener('click', (event) => {
+  if (!(event.target instanceof Element)) return
+  const button = event.target.closest<HTMLButtonElement>('[data-appointment]')
+  if (!button) return
+  const mode = button.dataset.appointment
+  appointmentMode = mode === 'static-online' || mode === 'static-onsite' ? mode : 'automatic'
+  renderAppointmentMode()
+})
+ui.autoAppointmentOnsite.addEventListener('change', renderAppointmentMode)
 ui.autoPlatform.addEventListener('click', (event) => {
   if (!(event.target instanceof Element)) return
   const button = event.target.closest<HTMLButtonElement>('[data-platform]')
@@ -1383,3 +1453,4 @@ void syncAuto()
 renderAutoCount()
 renderAutoMode()
 renderPriceMode()
+renderAppointmentMode()

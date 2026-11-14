@@ -47,6 +47,10 @@
         <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
         <path d="m3.3 7 8.7 5 8.7-5M12 22V12" />
       </symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="18" rx="2" />
+        <path d="M16 2v4M8 2v4M3 10h18" />
+      </symbol>
       <symbol id="i-tag" viewBox="0 0 24 24">
         <path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42z" />
         <circle cx="7.5" cy="7.5" r="1" />
@@ -483,6 +487,10 @@
               <svg aria-hidden="true"><use href="#i-package" /></svg>
               Physical
             </button>
+            <button type="button" data-type="appointment" aria-pressed="false">
+              <svg aria-hidden="true"><use href="#i-calendar" /></svg>
+              Appointment
+            </button>
           </div>
         </section>
 
@@ -606,6 +614,61 @@
             <label class="gen-field">
               <span class="gen-label">Height</span>
               <input id="auto-height" type="number" min="1" step="1" value="1" />
+            </label>
+          </div>
+        </section>
+
+        <section id="gen-appointment-section" class="gen-section" hidden>
+          <span class="gen-label">
+            <svg class="gen-ico" aria-hidden="true"><use href="#i-calendar" /></svg>
+            Appointment Settings
+          </span>
+          <div id="auto-appointment-mode" class="segmented gen-mode" role="group" aria-label="Appointment platform">
+            <button type="button" data-appointment="automatic" class="active" aria-pressed="true">
+              Automatic Link
+            </button>
+            <button type="button" data-appointment="static-online" aria-pressed="false">
+              Static Link
+            </button>
+            <button type="button" data-appointment="static-onsite" aria-pressed="false">
+              Alamat Onsite
+            </button>
+          </div>
+          <label id="gen-appointment-onsite-field" class="gen-field" hidden>
+            <span class="gen-label">Alamat Onsite</span>
+            <select id="auto-appointment-onsite">
+              <option value="seller" selected>Alamat Penjual</option>
+              <option value="buyer">Alamat Pembeli</option>
+            </select>
+          </label>
+          <label id="gen-appointment-seller-field" class="gen-field" hidden>
+            <span class="gen-label">Alamat Penjual</span>
+            <input id="auto-appointment-seller" type="text" placeholder="Alamat lengkap penjual" />
+          </label>
+          <label id="gen-appointment-point-field" class="gen-field" hidden>
+            <span class="gen-label">Google Meet Link</span>
+            <input id="auto-appointment-point" type="url" placeholder="meet.google.com" />
+          </label>
+          <label class="gen-field">
+            <span class="gen-label">Day</span>
+            <select id="auto-appointment-day">
+              <option value="Monday" selected>Senin</option>
+              <option value="Tuesday">Selasa</option>
+              <option value="Wednesday">Rabu</option>
+              <option value="Thursday">Kamis</option>
+              <option value="Friday">Jumat</option>
+              <option value="Saturday">Sabtu</option>
+              <option value="Sunday">Minggu</option>
+            </select>
+          </label>
+          <div class="gen-grid">
+            <label class="gen-field">
+              <span class="gen-label">Start Time</span>
+              <input id="auto-appointment-start" type="time" value="12:00" />
+            </label>
+            <label class="gen-field">
+              <span class="gen-label">End Time</span>
+              <input id="auto-appointment-end" type="time" value="13:00" />
             </label>
           </div>
         </section>

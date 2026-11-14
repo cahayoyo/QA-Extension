@@ -19,7 +19,7 @@ import type {
   VideoResponse,
   VideoState,
 } from '../utils/types'
-import { AUTO_PROTOCOL, eventError, physicalError } from '../utils/product'
+import { AUTO_PROTOCOL, appointmentError, eventError, physicalError } from '../utils/product'
 
 const MAX_STEPS = 50
 const MAX_CONSOLE = 30
@@ -606,9 +606,13 @@ async function handle(
         productType !== 'digital' &&
         productType !== 'group_chat' &&
         productType !== 'event' &&
-        productType !== 'physical'
+        productType !== 'physical' &&
+        productType !== 'appointment'
       ) {
-        return { ok: false, error: 'Product type must be digital, group_chat, event, or physical' }
+        return {
+          ok: false,
+          error: 'Product type must be digital, group_chat, event, physical, or appointment',
+        }
       }
       const prefix = String(message.payload.prefix ?? '').trim()
       if (!prefix) {
@@ -642,6 +646,36 @@ async function handle(
         const error = physicalError({ imageUrl, stock, weight, length, width, height })
         if (error) return { ok: false, error }
       }
+      const appointmentMode =
+        message.payload.appointmentMode === 'static-online' ||
+        message.payload.appointmentMode === 'static-onsite'
+          ? message.payload.appointmentMode
+          : 'automatic'
+      const appointmentDay = String(message.payload.appointmentDay ?? '').trim()
+      const appointmentStart = String(message.payload.appointmentStart ?? '').trim()
+      const appointmentEnd = String(message.payload.appointmentEnd ?? '').trim()
+      const appointmentPoint = String(message.payload.appointmentPoint ?? '').trim()
+      const appointmentOnsite =
+        message.payload.appointmentOnsite === 'buyer' ? 'buyer' : 'seller'
+      const appointmentSeller = String(message.payload.appointmentSeller ?? '').trim()
+      if (productType === 'appointment') {
+        if (!['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].includes(appointmentDay)) {
+          return { ok: false, error: 'Appointment day is invalid' }
+        }
+        if (!/^\d{2}:\d{2}$/.test(appointmentStart) || !/^\d{2}:\d{2}$/.test(appointmentEnd)) {
+          return { ok: false, error: 'Appointment schedule is invalid' }
+        }
+        const error = appointmentError({
+          appointmentMode,
+          appointmentDay,
+          appointmentStart,
+          appointmentEnd,
+          appointmentPoint,
+          appointmentOnsite,
+          appointmentSeller,
+        })
+        if (error) return { ok: false, error }
+      }
 
       // Refuse to run on a content script left over from an older extension build.
       const ping = (await browser.tabs
@@ -672,6 +706,13 @@ async function handle(
             location,
             linkEvent,
             startEvent,
+            appointmentMode,
+            appointmentDay,
+            appointmentStart,
+            appointmentEnd,
+            appointmentPoint,
+            appointmentOnsite,
+            appointmentSeller,
           },
         })
       } catch {
