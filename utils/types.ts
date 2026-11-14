@@ -160,6 +160,7 @@ export type RuntimeMessage =
   | { type: 'qa:tab-capture'; payload: { tabId: number } }
   | { type: 'qa:auto-start'; payload: AutoConfig }
   | { type: 'qa:auto-stop' }
+  | { type: 'qa:auto-clear' }
   | { type: 'qa:auto-state' }
   | { type: 'qa:auto-ready' }
   | { type: 'qa:auto-progress'; payload: AutoItem }

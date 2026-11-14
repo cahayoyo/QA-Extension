@@ -640,6 +640,14 @@ async function handle(
       void browser.tabs.sendMessage(job.tabId, { type: 'qa:auto-stop' }).catch(() => undefined)
       return { ok: true, job }
     }
+    case 'qa:auto-clear': {
+      const tabId = await activeTabId()
+      const job = tabId != null ? await loadJob(tabId) : null
+      if (job?.running) return { ok: false, error: 'A generation is running' }
+      if (tabId != null) await browser.storage.session.remove(`${AUTO_PREFIX}${tabId}`)
+      broadcastJob(null)
+      return { ok: true, job: null }
+    }
     case 'qa:auto-state': {
       const tabId = await activeTabId()
       const job = (tabId != null ? await loadJob(tabId) : null) ?? (await runningJob())

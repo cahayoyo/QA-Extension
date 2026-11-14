@@ -435,62 +435,11 @@
       </div>
     </details>
 
-    <div class="actions center">
-      <button id="shot" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
-          <circle cx="12" cy="13" r="3" />
-        </svg>
-        Screenshot
-      </button>
-      <button id="record" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" />
-          <circle class="rec-dot" cx="12" cy="12" r="4" fill="currentColor" stroke="none" />
-        </svg>
-        <span id="record-label">Record Screen</span>
-        <span id="record-time" hidden>0:00</span>
-      </button>
-    </div>
-
-    <div class="actions center">
-      <button id="view-desktop" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="2" y="3" width="20" height="14" rx="2" />
-          <path d="M8 21h8" />
-          <path d="M12 17v4" />
-        </svg>
-        Desktop View
-      </button>
-      <button id="view-mobile" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="7" y="2" width="10" height="20" rx="2" />
-          <path d="M11 18h2" />
-        </svg>
-        Mobile View
-      </button>
-    </div>
-
-    <div class="actions center">
-      <button id="open-console" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m4 17 6-6-6-6" />
-          <path d="M12 19h8" />
-        </svg>
-        Open Console
-      </button>
-    </div>
-
     <details class="ticket generator">
       <summary>
         <span class="summary-title">
-          <span class="gen-badge">
-            <svg class="hdr-ico" aria-hidden="true"><use href="#i-layers" /></svg>
-          </span>
-          <span class="gen-heading">
-            <span class="gen-title">Generate Digital Products</span>
-            <span class="gen-sub">Automatically create digital products for testing.</span>
-          </span>
+          <svg class="hdr-ico" aria-hidden="true"><use href="#i-layers" /></svg>
+          <span>Generate Digital Products</span>
         </span>
         <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
       </summary>
@@ -606,9 +555,58 @@
         <button id="auto-stop" class="danger" type="button" hidden>Stop</button>
       </div>
 
-      <p id="auto-status" class="hint" hidden></p>
+      <p id="auto-status" class="hint" hidden>
+        <span id="auto-status-text"></span>
+        <button id="auto-clear" class="link-btn" type="button" aria-label="Clear results">Clear</button>
+      </p>
       <ol id="auto-results" class="auto-results"></ol>
     </details>
+
+    <div class="actions center">
+      <button id="shot" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+          <circle cx="12" cy="13" r="3" />
+        </svg>
+        Screenshot
+      </button>
+      <button id="record" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <circle class="rec-dot" cx="12" cy="12" r="4" fill="currentColor" stroke="none" />
+        </svg>
+        <span id="record-label">Record Screen</span>
+        <span id="record-time" hidden>0:00</span>
+      </button>
+    </div>
+
+    <div class="actions center">
+      <button id="view-desktop" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="3" width="20" height="14" rx="2" />
+          <path d="M8 21h8" />
+          <path d="M12 17v4" />
+        </svg>
+        Desktop View
+      </button>
+      <button id="view-mobile" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="7" y="2" width="10" height="20" rx="2" />
+          <path d="M11 18h2" />
+        </svg>
+        Mobile View
+      </button>
+    </div>
+
+    <div class="actions center">
+      <button id="open-console" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m4 17 6-6-6-6" />
+          <path d="M12 19h8" />
+        </svg>
+        Open Console
+      </button>
+    </div>
 
     <div id="record-status" class="hint" hidden></div>
 

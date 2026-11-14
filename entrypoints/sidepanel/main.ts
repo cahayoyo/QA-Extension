@@ -108,6 +108,8 @@ const ui = {
   autoStart: el<HTMLButtonElement>('auto-start'),
   autoStop: el<HTMLButtonElement>('auto-stop'),
   autoStatus: el<HTMLParagraphElement>('auto-status'),
+  autoStatusText: el<HTMLSpanElement>('auto-status-text'),
+  autoClear: el<HTMLButtonElement>('auto-clear'),
   autoResults: el<HTMLOListElement>('auto-results'),
   recordLabel: el<HTMLSpanElement>('record-label'),
   recordTime: el<HTMLSpanElement>('record-time'),
@@ -334,7 +336,7 @@ function renderRecording(): void {
 function autoError(message: string): void {
   ui.autoStatus.hidden = false
   ui.autoStatus.classList.add('error')
-  ui.autoStatus.textContent = message
+  ui.autoStatusText.textContent = message
 }
 
 function renderAutoCount(): void {
@@ -403,15 +405,16 @@ function renderAuto(): void {
   ui.autoStatus.hidden = !job
   ui.autoStatus.classList.toggle('error', Boolean(job?.error))
   ui.autoStatus.classList.toggle('ok', Boolean(job && !job.running && !job.error))
+  ui.autoClear.hidden = !job || job.running || job.items.length === 0
 
   if (job) {
     if (job.running) {
-      ui.autoStatus.textContent = `Creating ${Math.min(job.done + 1, job.total)}/${job.total}...`
+      ui.autoStatusText.textContent = `Creating ${Math.min(job.done + 1, job.total)}/${job.total}...`
     } else if (job.error) {
-      ui.autoStatus.textContent = job.error
+      ui.autoStatusText.textContent = job.error
     } else {
       const created = job.items.filter((item) => item.ok).length
-      ui.autoStatus.textContent =
+      ui.autoStatusText.textContent =
         job.done >= job.total
           ? `Done: ${created}/${job.total} products created.`
           : `Stopped: ${created}/${job.total} products created.`
@@ -490,6 +493,16 @@ async function stopAuto(): Promise<void> {
     // the broadcast still updates the panel
   } finally {
     ui.autoStop.disabled = false
+  }
+}
+
+async function clearAuto(): Promise<void> {
+  autoJob = null
+  renderAuto()
+  try {
+    await browser.runtime.sendMessage({ type: 'qa:auto-clear' })
+  } catch {
+    // results are already hidden locally
   }
 }
 
@@ -1121,6 +1134,7 @@ ui.viewDesktop.addEventListener('click', () => void setViewport('desktop'))
 ui.openConsole.addEventListener('click', () => void openConsole())
 ui.autoStart.addEventListener('click', () => void startAuto())
 ui.autoStop.addEventListener('click', () => void stopAuto())
+ui.autoClear.addEventListener('click', () => void clearAuto())
 ui.autoCount.addEventListener('click', (event) => {
   if (!(event.target instanceof Element)) return
   const button = event.target.closest<HTMLButtonElement>('[data-count]')
