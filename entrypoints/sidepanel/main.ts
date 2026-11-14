@@ -307,9 +307,17 @@ function render(): void {
 
   ui.stepCount.textContent = String(current?.steps.length ?? 0)
   ui.steps.replaceChildren(
-    ...(current?.steps ?? []).map((step) => {
+    ...(current?.steps ?? []).map((step, index) => {
       const item = document.createElement('li')
-      item.textContent = step.label
+      item.className = 'step'
+      const remove = document.createElement('button')
+      remove.type = 'button'
+      remove.className = 'step-remove'
+      remove.title = 'Remove step'
+      remove.setAttribute('aria-label', `Remove step ${index + 1}`)
+      remove.innerHTML = '<svg aria-hidden="true"><use href="#i-x" /></svg>'
+      remove.addEventListener('click', () => void removeStep(index))
+      item.append(step.label, remove)
       return item
     }),
   )
@@ -801,6 +809,17 @@ async function copyEmail(): Promise<void> {
     window.setTimeout(() => ui.copyEmail.classList.remove('done'), 1200)
   } catch {
     // clipboard may be unavailable
+  }
+}
+
+async function removeStep(index: number): Promise<void> {
+  if (!current) return
+  current = { ...current, steps: current.steps.filter((_, i) => i !== index) }
+  render()
+  try {
+    await browser.runtime.sendMessage({ type: 'qa:step-remove', payload: { index } })
+  } catch {
+    // step is already hidden locally
   }
 }
 

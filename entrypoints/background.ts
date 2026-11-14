@@ -294,6 +294,15 @@ async function handle(
       }
       return { ok: true }
     }
+    case 'qa:step-remove': {
+      const tabId = await activeTabId()
+      if (tabId != null) {
+        await mutate(tabId, (state) => {
+          state.steps.splice(message.payload.index, 1)
+        })
+      }
+      return { ok: true }
+    }
     case 'qa:network-clear': {
       await mutate(message.payload.tabId, (state) => {
         state.network = []

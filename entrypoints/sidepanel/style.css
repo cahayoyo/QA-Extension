@@ -831,6 +831,39 @@ li {
   word-break: break-word;
 }
 
+.step {
+  position: relative;
+  padding-right: 24px;
+}
+
+.step-remove {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #8f9ab2;
+}
+
+.step-remove svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.step-remove:hover {
+  background: rgba(224, 72, 72, 0.16);
+  border-color: transparent;
+  color: #f87171;
+}
+
 #shot-preview {
   width: 100%;
   margin-bottom: 10px;
