@@ -902,7 +902,64 @@ li {
   overflow: hidden;
   background: #000000;
   border: 1px solid #2c3550;
-  border-radius: 9px;
+  border-radius: 10px;
+}
+
+.record-card {
+  margin-bottom: 10px;
+  padding: 12px;
+  border: 1px solid #4b4090;
+  border-radius: 14px;
+  background: #0e0c1c;
+}
+
+.record-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.record-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.record-title svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: #a78bfa;
+}
+
+.record-meta {
+  padding: 3px 10px;
+  border: 1px solid #353052;
+  border-radius: 999px;
+  font-size: 11px;
+  color: #c9cede;
+  white-space: nowrap;
+}
+
+.record-actions {
+  margin-bottom: 0;
+}
+
+.record-actions > button {
+  height: auto;
+  min-height: 38px;
+  padding: 4px 10px;
+  line-height: 1.2;
 }
 
 #record-preview {

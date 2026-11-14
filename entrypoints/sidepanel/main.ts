@@ -93,13 +93,14 @@ const ui = {
   recordLabel: el<HTMLSpanElement>('record-label'),
   recordTime: el<HTMLSpanElement>('record-time'),
   recordStatus: el<HTMLDivElement>('record-status'),
+  recordCard: el<HTMLElement>('record-card'),
+  recordMeta: el<HTMLSpanElement>('record-meta'),
   recordPreview: el<HTMLVideoElement>('record-preview'),
-  recordPlayer: el<HTMLDivElement>('record-player'),
   playVideo: el<HTMLButtonElement>('play-video'),
   seekVideo: el<HTMLInputElement>('seek-video'),
   timeVideo: el<HTMLSpanElement>('time-video'),
   muteVideo: el<HTMLButtonElement>('mute-video'),
-  recordActions: el<HTMLDivElement>('record-actions'),
+  expandVideo: el<HTMLButtonElement>('expand-video'),
   fullscreenVideo: el<HTMLButtonElement>('fullscreen-video'),
   downloadVideo: el<HTMLButtonElement>('download-video'),
   removeVideo: el<HTMLButtonElement>('remove-video'),
@@ -489,10 +490,11 @@ function renderVideo(): void {
 
 function renderClip(): void {
   const has = clip !== null
-  ui.recordPlayer.hidden = !has
-  ui.recordActions.hidden = !has
+  ui.recordCard.hidden = !has
   if (clip) {
     if (ui.recordPreview.src !== clip.url) ui.recordPreview.src = clip.url
+    const format = (clip.filename.split('.').pop() ?? 'webm').toUpperCase()
+    ui.recordMeta.textContent = `${format} • ${formatBytes(clip.bytes)} • ${formatDuration(clip.durationMs)}`
     renderPlayer()
     return
   }
@@ -649,9 +651,7 @@ async function finishLocal(): Promise<void> {
   try {
     clip = await stopLocal()
     clipLocal = true
-    setRecordStatus(
-      `Preview ready: ${clip.filename} (${formatDuration(clip.durationMs)}, ${formatBytes(clip.bytes)})`,
-    )
+    setRecordStatus('')
   } catch {
     setRecordStatus('The recording could not be saved', true)
   } finally {
@@ -676,9 +676,7 @@ async function toggleVideo(): Promise<void> {
       if (response?.ok && response.clip) {
         clip = response.clip
         clipLocal = false
-        setRecordStatus(
-          `Preview ready: ${clip.filename} (${formatDuration(clip.durationMs)}, ${formatBytes(clip.bytes)})`,
-        )
+        setRecordStatus('')
       } else {
         setRecordStatus(response?.error ?? 'The recording could not be saved', true)
       }
@@ -885,6 +883,7 @@ for (const event of ['play', 'pause', 'timeupdate', 'durationchange', 'volumecha
   ui.recordPreview.addEventListener(event, renderPlayer)
 }
 ui.fullscreenVideo.addEventListener('click', () => void openFullscreenVideo())
+ui.expandVideo.addEventListener('click', () => void openFullscreenVideo())
 ui.downloadVideo.addEventListener('click', () => void downloadVideo())
 ui.removeVideo.addEventListener('click', () => void removeVideo())
 ui.copy.addEventListener('click', () => void copyReport())
@@ -920,7 +919,6 @@ browser.runtime.onMessage.addListener((message) => {
   clipLocal = false
   renderVideo()
   renderClip()
-  setRecordStatus(`Preview ready: ${clip.filename} (${formatDuration(clip.durationMs)}, ${formatBytes(clip.bytes)})`)
 })
 
 void refresh()
