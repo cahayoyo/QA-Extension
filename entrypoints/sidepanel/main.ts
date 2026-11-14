@@ -79,7 +79,6 @@ const ui = {
   autoWithdrawalHours: el<HTMLSpanElement>('auto-withdrawal-hours'),
   autoWithdrawalMinAmount: el<HTMLSpanElement>('auto-withdrawal-min-amount'),
   capture: el<HTMLButtonElement>('capture'),
-  clear: el<HTMLButtonElement>('clear'),
   shot: el<HTMLButtonElement>('shot'),
   shotPreview: el<HTMLImageElement>('shot-preview'),
   shotActions: el<HTMLDivElement>('shot-actions'),
@@ -408,10 +407,6 @@ async function refresh(tabId?: number | null): Promise<void> {
   } finally {
     setCaptureLoading(false)
   }
-}
-
-function clearData(): void {
-  renderMeta(null)
 }
 
 async function takeShot(): Promise<void> {
@@ -862,8 +857,12 @@ async function copyShot(): Promise<void> {
   }
 }
 
-ui.capture.addEventListener('click', () => void refreshMeta())
-ui.clear.addEventListener('click', clearData)
+ui.capture.addEventListener('click', (event) => {
+  // An inner button click must not toggle the summary it sits in.
+  event.preventDefault()
+  event.stopPropagation()
+  void refreshMeta()
+})
 ui.copyEmail.addEventListener('click', () => void copyEmail())
 ui.shot.addEventListener('click', () => void takeShot())
 ui.record.addEventListener('click', () => void toggleVideo())

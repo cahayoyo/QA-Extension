@@ -217,51 +217,12 @@ button:focus-visible {
   gap: 8px;
 }
 
-.state-pill {
-  display: inline-flex;
-  align-items: center;
+.summary-side .header-btn {
+  height: 30px;
+  padding: 0 11px;
   gap: 6px;
-  padding: 3px 10px;
-  border: 1px solid #2aa458;
   border-radius: 999px;
-  background: #1b8a44;
-  color: #eafff1;
   font-size: 12px;
-  font-weight: 600;
-  line-height: 1.35;
-  white-space: nowrap;
-}
-
-.state-pill::before {
-  content: "";
-  width: 5px;
-  height: 5px;
-  flex: none;
-  border-radius: 50%;
-  background: #4ade80;
-}
-
-.state-pill .when-closed {
-  display: none;
-}
-
-.meta:not([open]) .state-pill {
-  border-color: #4b5368;
-  background: #3a4152;
-  color: #cdd3e1;
-}
-
-.meta:not([open]) .state-pill::before {
-  background: #9aa3b8;
-  box-shadow: none;
-}
-
-.meta:not([open]) .state-pill .when-open {
-  display: none;
-}
-
-.meta:not([open]) .state-pill .when-closed {
-  display: inline;
 }
 
 .user-card {
