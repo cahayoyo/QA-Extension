@@ -591,31 +591,75 @@ button.danger:hover {
   border-color: #647092;
 }
 
-#shot,
-#record,
-#view-desktop,
-#view-mobile,
 #fullscreen-video {
   background: linear-gradient(180deg, rgba(30, 37, 58, 0.9), rgba(23, 29, 46, 0.9));
   border-color: #5743c4;
   color: #e9e6ff;
 }
 
-#shot:hover,
-#record:hover,
-#view-desktop:hover,
-#view-mobile:hover,
 #fullscreen-video:hover {
   background: #221c44;
   border-color: #8a71ff;
 }
 
+#fullscreen-video svg {
+  color: #a58bff;
+}
+
+#shot,
+#record,
+#view-desktop,
+#view-mobile {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+#shot,
+#record,
+#view-desktop,
+#view-mobile,
 #shot svg,
 #record svg,
 #view-desktop svg,
-#view-mobile svg,
-#fullscreen-video svg {
-  color: #a58bff;
+#view-mobile svg {
+  color: #ffffff;
+}
+
+#shot {
+  background: linear-gradient(135deg, #14b98d, #0a8f6c);
+}
+
+#shot:hover {
+  background: linear-gradient(135deg, #1ccd9d, #0ea47b);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+#record {
+  background: linear-gradient(135deg, #10a99c, #0b877e);
+}
+
+#record:hover {
+  background: linear-gradient(135deg, #17bdae, #0f9a90);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+#view-desktop {
+  background: linear-gradient(135deg, #2a6fe4, #1b52c2);
+}
+
+#view-desktop:hover {
+  background: linear-gradient(135deg, #3a80f2, #2260d4);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+#view-mobile {
+  background: linear-gradient(135deg, #a63cf0, #7625d0);
+}
+
+#view-mobile:hover {
+  background: linear-gradient(135deg, #b653f7, #8a35e0);
+  border-color: rgba(255, 255, 255, 0.34);
 }
 
 #open-console {
