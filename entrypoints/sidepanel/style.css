@@ -414,11 +414,6 @@ button:focus-visible {
   border-bottom: 0;
 }
 
-.section.panel.tx {
-  border-color: #342b5e;
-  background: #100e1c;
-}
-
 .section.panel.tx .group-head {
   margin: 10px 9px 4px;
   padding: 4px 9px;
