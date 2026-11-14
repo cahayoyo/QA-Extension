@@ -9,7 +9,7 @@
     "build": "wxt build",
     "zip": "wxt zip",
     "compile": "tsc --noEmit",
-    "test": "node tests/report.test.ts && node tests/network-groups.test.ts && node tests/json-highlight.test.ts && node tests/curl.test.ts",
+    "test": "node tests/report.test.ts && node tests/network-groups.test.ts && node tests/json-highlight.test.ts && node tests/curl.test.ts && node tests/search.test.ts",
     "postinstall": "wxt prepare"
   },
   "devDependencies": {

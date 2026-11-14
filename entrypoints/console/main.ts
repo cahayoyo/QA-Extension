@@ -2,6 +2,7 @@ import { browser } from 'wxt/browser'
 import { jsonTokens, prettyJson, type JsonToken } from '../../utils/json-highlight'
 import { toCurl } from '../../utils/curl'
 import { groupNetwork } from '../../utils/network-groups'
+import { consoleMatches, networkMatches, type SearchScope } from '../../utils/search'
 import type { CaptureData, CaptureResponse, NetworkEntry } from '../../utils/types'
 
 function el<T extends HTMLElement>(id: string): T {
@@ -16,8 +17,14 @@ const ui = {
   statusPill: el<HTMLSpanElement>('status-pill'),
   statusLabel: el<HTMLSpanElement>('status-label'),
   statusText: el<HTMLSpanElement>('status-text'),
-  pageUrl: el<HTMLSpanElement>('page-url'),
-  copyUrl: el<HTMLButtonElement>('copy-url'),
+  search: el<HTMLInputElement>('search'),
+  searchClear: el<HTMLButtonElement>('search-clear'),
+  searchBar: el<HTMLDivElement>('search-bar'),
+  searchReset: el<HTMLButtonElement>('search-reset'),
+  resultCount: el<HTMLSpanElement>('result-count'),
+  advanced: el<HTMLDetailsElement>('advanced'),
+  errorsOnly: el<HTMLInputElement>('filter-errors'),
+  scopes: [...document.querySelectorAll<HTMLButtonElement>('.scope')],
   menu: el<HTMLDetailsElement>('menu'),
   menuCollapse: el<HTMLButtonElement>('menu-collapse'),
   clearAll: el<HTMLButtonElement>('clear-all'),
@@ -26,17 +33,28 @@ const ui = {
   consoleCount: el<HTMLSpanElement>('console-count'),
   consoleList: el<HTMLUListElement>('console'),
   consoleEmpty: el<HTMLDivElement>('console-empty'),
+  consoleEmptyTitle: el<HTMLHeadingElement>('console-empty-title'),
+  consoleEmptyText: el<HTMLParagraphElement>('console-empty-text'),
   clearConsole: el<HTMLButtonElement>('clear-console'),
   networkCount: el<HTMLSpanElement>('network-count'),
   networkList: el<HTMLUListElement>('network'),
   networkEmpty: el<HTMLDivElement>('network-empty'),
+  networkEmptyTitle: el<HTMLHeadingElement>('network-empty-title'),
+  networkEmptyText: el<HTMLParagraphElement>('network-empty-text'),
   collapseAll: el<HTMLButtonElement>('collapse-all'),
   clearNetwork: el<HTMLButtonElement>('clear-network'),
 }
 
 let rendered = ''
-let pageUrl = ''
-let copyTimer: number | null = null
+let latest: CaptureData | null = null
+let query = ''
+let scope: SearchScope = 'all'
+let errorsOnly = false
+
+const EMPTY_COPY = {
+  console: { title: ui.consoleEmptyTitle.textContent ?? '', text: ui.consoleEmptyText.innerHTML },
+  network: { title: ui.networkEmptyTitle.textContent ?? '', text: ui.networkEmptyText.innerHTML },
+}
 
 // Follow the tail only while the reader is parked at the bottom; otherwise a
 // rebuild every refresh would drag the list away from what they are reading.
@@ -447,12 +465,73 @@ function openKeys(selector: string): Set<string> {
   )
 }
 
+// Wrap every match inside the rendered lists so the result is visible in place.
+function highlight(root: HTMLElement, needle: string): void {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  const nodes: Text[] = []
+  while (walker.nextNode()) nodes.push(walker.currentNode as Text)
+
+  for (const node of nodes) {
+    const text = node.nodeValue ?? ''
+    const lower = text.toLowerCase()
+    let at = lower.indexOf(needle)
+    if (at === -1) continue
+    const parts = document.createDocumentFragment()
+    let from = 0
+    while (at !== -1) {
+      if (at > from) parts.append(text.slice(from, at))
+      const mark = document.createElement('mark')
+      mark.className = 'hit'
+      mark.textContent = text.slice(at, at + needle.length)
+      parts.append(mark)
+      from = at + needle.length
+      at = lower.indexOf(needle, from)
+    }
+    if (from < text.length) parts.append(text.slice(from))
+    node.replaceWith(parts)
+  }
+}
+
+function emptyMessage(
+  kind: 'console' | 'network',
+  raw: number,
+  available: number,
+  shown: number,
+  searching: boolean,
+): void {
+  const block = kind === 'console' ? ui.consoleEmpty : ui.networkEmpty
+  block.hidden = shown > 0
+  if (shown > 0) return
+
+  const title = kind === 'console' ? ui.consoleEmptyTitle : ui.networkEmptyTitle
+  const text = kind === 'console' ? ui.consoleEmptyText : ui.networkEmptyText
+  const outOfScope = kind === 'console' ? scope !== 'all' && scope !== 'console' : scope === 'console'
+  if (available > 0 && outOfScope) {
+    title.textContent = kind === 'console' ? 'No console in this scope' : 'No requests in this scope'
+    text.textContent = 'Switch to All to search every section.'
+    return
+  }
+  if (available === 0) {
+    if (errorsOnly && raw > 0) {
+      title.textContent = 'No errors here'
+      text.textContent = 'Turn off Errors only to see everything.'
+      return
+    }
+    title.textContent = EMPTY_COPY[kind].title
+    text.innerHTML = EMPTY_COPY[kind].text
+    return
+  }
+  title.textContent = 'No matches here'
+  text.textContent = `Nothing in ${kind === 'console' ? 'console logs' : 'API requests'} matches "${query}".`
+}
+
 function render(data: CaptureData): void {
+  latest = data
   const key = `${data.page?.url ?? ''}|${data.logs}|${data.console.length}|${data.steps.length}:${
     data.steps[data.steps.length - 1]?.at ?? 0
   }|${data.network
     .map((entry) => `${entry.at}:${entry.responseBody?.length ?? 0}:${entry.requestBody?.length ?? 0}`)
-    .join(',')}`
+    .join(',')}|${query}|${scope}|${errorsOnly}`
   if (key === rendered) return
   rendered = key
 
@@ -468,29 +547,46 @@ function render(data: CaptureData): void {
       ? 'Logging is on. Console and API requests are being collected.'
       : 'Logging is off. Press Start to collect console and API requests.'
 
-  pageUrl = data.page?.url ?? ''
-  ui.pageUrl.textContent = pageUrl || 'No Linkreator page detected'
-  ui.copyUrl.disabled = !pageUrl
+  const needle = query.toLowerCase()
+  const searching = needle.length > 0
+  const consoleData = errorsOnly
+    ? data.console.filter((entry) => entry.level === 'error')
+    : data.console
+  const networkData = errorsOnly
+    ? data.network.filter((entry) => entry.status >= 400 || entry.status === 0)
+    : data.network
 
-  ui.consoleCount.textContent = String(data.console.length)
-  ui.consoleList.hidden = data.console.length === 0
-  ui.consoleEmpty.hidden = data.console.length > 0
+  let consoleItems = scope === 'all' || scope === 'console' ? consoleData : []
+  let networkItems = scope === 'console' ? [] : networkData
+
+  if (searching) {
+    consoleItems = consoleItems.filter((entry) => consoleMatches(entry, scope, needle))
+    networkItems = networkItems.filter((entry) => networkMatches(entry, scope, needle))
+    const total = consoleItems.length + networkItems.length
+    ui.resultCount.textContent = `${total} result${total === 1 ? '' : 's'} found`
+  }
+
+  ui.consoleCount.textContent = String(consoleItems.length)
+  ui.consoleList.hidden = consoleItems.length === 0
   swapContent(
     ui.consoleList,
-    data.console.map((entry) => item(entry.at, entry.message, entry.level)),
+    consoleItems.map((entry) => item(entry.at, entry.message, entry.level)),
   )
+  if (searching) highlight(ui.consoleList, needle)
+  emptyMessage('console', data.console.length, consoleData.length, consoleItems.length, searching)
 
-  ui.networkCount.textContent = String(data.network.length)
-  ui.networkList.hidden = data.network.length === 0
-  ui.networkEmpty.hidden = data.network.length > 0
+  ui.networkCount.textContent = String(networkItems.length)
+  ui.networkList.hidden = networkItems.length === 0
   const openGroups = openKeys('details.group-details')
   const openRequests = openKeys('details.request')
   swapContent(
     ui.networkList,
-    groupNetwork(data.steps, data.network).map((group) =>
+    groupNetwork(data.steps, networkItems).map((group) =>
       groupItem(group, openGroups, openRequests),
     ),
   )
+  if (searching) highlight(ui.networkList, needle)
+  emptyMessage('network', data.network.length, networkData.length, networkItems.length, searching)
 }
 
 async function refresh(): Promise<void> {
@@ -536,16 +632,30 @@ function clearAll(): void {
     .catch(() => undefined)
 }
 
-async function copyPageUrl(): Promise<void> {
-  if (!pageUrl) return
-  try {
-    await navigator.clipboard.writeText(pageUrl)
-    ui.copyUrl.classList.add('copied')
-    if (copyTimer !== null) clearTimeout(copyTimer)
-    copyTimer = window.setTimeout(() => ui.copyUrl.classList.remove('copied'), 1200)
-  } catch {
-    // clipboard may be unavailable
+function runSearch(): void {
+  query = ui.search.value.trim()
+  ui.searchClear.hidden = !ui.search.value
+  ui.searchBar.hidden = !query
+  if (latest) render(latest)
+}
+
+function setScope(next: SearchScope): void {
+  scope = next
+  for (const button of ui.scopes) {
+    const active = button.dataset.scope === scope
+    button.classList.toggle('active', active)
+    button.setAttribute('aria-pressed', String(active))
   }
+  if (latest) render(latest)
+}
+
+function clearSearch(): void {
+  ui.search.value = ''
+  query = ''
+  ui.searchClear.hidden = true
+  ui.searchBar.hidden = true
+  setScope('all')
+  ui.search.focus()
 }
 
 function setLogs(active: boolean): void {
@@ -572,7 +682,28 @@ function collapseAll(): void {
 
 ui.start.addEventListener('click', () => setLogs(true))
 ui.stop.addEventListener('click', () => setLogs(false))
-ui.copyUrl.addEventListener('click', () => void copyPageUrl())
+ui.search.addEventListener('input', runSearch)
+ui.search.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return
+  event.preventDefault()
+  clearSearch()
+})
+ui.searchClear.addEventListener('click', clearSearch)
+ui.searchReset.addEventListener('click', clearSearch)
+for (const button of ui.scopes) {
+  button.addEventListener('click', () => setScope((button.dataset.scope as SearchScope) ?? 'all'))
+}
+ui.errorsOnly.addEventListener('change', () => {
+  errorsOnly = ui.errorsOnly.checked
+  ui.advanced.classList.toggle('active', errorsOnly)
+  if (latest) render(latest)
+})
+document.addEventListener('keydown', (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return
+  event.preventDefault()
+  ui.search.focus()
+  ui.search.select()
+})
 ui.clearAll.addEventListener('click', () => {
   clearAll()
   ui.menu.open = false
@@ -587,4 +718,5 @@ ui.clearNetwork.addEventListener('click', () => clear('qa:network-clear'))
 
 document.addEventListener('click', (event) => {
   if (!ui.menu.contains(event.target as Node)) ui.menu.open = false
+  if (!ui.advanced.contains(event.target as Node)) ui.advanced.open = false
 })
