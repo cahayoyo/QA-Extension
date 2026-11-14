@@ -3,7 +3,7 @@ import { envLabel } from '../../utils/env'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
 import { formatIdr, parseIdr } from '../../utils/idr'
 import { eventError } from '../../utils/product'
-import { GROUP_CHAT_NAMES, PRODUCT_NAMES } from '../../utils/product-names'
+import { EVENT_NAMES, GROUP_CHAT_NAMES, PRODUCT_NAMES } from '../../utils/product-names'
 import type {
   ActionResponse,
   AutoJob,
@@ -410,8 +410,14 @@ function renderAutoMode(): void {
   ui.autoRefresh.hidden = namingMode !== 'random'
 }
 
+const RANDOM_NAMES: Record<ProductType, string[]> = {
+  digital: PRODUCT_NAMES,
+  group_chat: GROUP_CHAT_NAMES,
+  event: EVENT_NAMES,
+}
+
 function pickRandomName(exclude?: string): string {
-  const names = productType === 'group_chat' ? GROUP_CHAT_NAMES : PRODUCT_NAMES
+  const names = RANDOM_NAMES[productType]
   const pool = names.filter((name) => name !== exclude)
   const index = Math.floor(Math.random() * pool.length)
   return pool[index] ?? names[0] ?? ''
