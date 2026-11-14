@@ -1019,6 +1019,7 @@ body.gen-open {
 
 .image-field {
   display: flex;
+  align-items: flex-start;
   gap: 6px;
 }
 
@@ -1041,7 +1042,7 @@ body.gen-open {
 .image-thumb {
   flex: 1;
   min-width: 0;
-  height: 38px;
+  height: auto;
   object-fit: contain;
   background: #0d1220;
   border: 1px solid #2c3550;
