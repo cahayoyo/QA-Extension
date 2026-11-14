@@ -11,7 +11,6 @@ export type PageUser = {
   twoFaEnabled: boolean | null
   physicalProductBanned: boolean | null
   hasPhysicalProduct: boolean | null
-  role: string
   package: string
   packageRemainingDays: number | null
   packageExpiredAt: string
@@ -54,15 +53,12 @@ export type PageStats = {
 
 export type PageInfo = {
   url: string
-  title: string
-  buildId: string | null
   env: Environment
   viewport: { width: number; height: number }
   userAgent: string
   browserVersion: string | null
   user: PageUser | null
   stats: PageStats | null
-  capturedAt: number
 }
 
 export type StepEvent = {

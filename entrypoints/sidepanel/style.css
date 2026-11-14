@@ -15,13 +15,10 @@
   --bg: #080b13;
   --card: #141a29;
   --band: #2d3354;
-  --primary: #7c63f6;
   --primary-ink: #ffffff;
   --accent: #a78bfa;
   --danger: #f87171;
-  --warn: #fbbf24;
   --ok: #4ade80;
-  --info: #60a5fa;
 }
 
 * {
@@ -560,14 +557,12 @@ button.danger:hover {
   border-color: #f87171;
 }
 
-#clear,
 #clear-form {
   background: #1b2133;
   border-color: #4b5573;
   color: #e9edf7;
 }
 
-#clear:hover,
 #clear-form:hover {
   background: #242b40;
   border-color: #647092;

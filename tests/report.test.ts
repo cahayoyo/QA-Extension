@@ -5,8 +5,6 @@ import type { CaptureData } from '../utils/types.ts'
 const base: CaptureData = {
   page: {
     url: 'https://linkreator.id/dashboard',
-    title: 'Dashboard',
-    buildId: 'abc123',
     env: 'production',
     viewport: { width: 1280, height: 800 },
     userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/157.0.0.0 Safari/537.36',
@@ -22,7 +20,6 @@ const base: CaptureData = {
       twoFaEnabled: true,
       physicalProductBanned: false,
       hasPhysicalProduct: true,
-      role: 'seller',
       package: 'Pro',
       packageRemainingDays: 88,
       packageExpiredAt: '2027-02-10T14:58:29+07:00',
@@ -61,7 +58,6 @@ const base: CaptureData = {
       autoWithdrawalHours: [0, 6, 19],
       autoWithdrawalMinAmount: 50000,
     },
-    capturedAt: 0,
   },
   steps: [],
   console: [],

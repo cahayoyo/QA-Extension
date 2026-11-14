@@ -20,13 +20,10 @@
   --muted: #8f92b3;
   --line: rgba(148, 163, 184, 0.14);
   --bg: #0a0c18;
-  --card: #14162c;
   --danger: #f87171;
   --warn: #fbbf24;
-  --key: #c4b5fd;
   --str: #86efac;
   --lit: #93c5fd;
-  --purple: #7c5cff;
   --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
 }
 
@@ -820,16 +817,6 @@ mark.hit {
   .advanced-panel {
     width: calc(100vw - 48px);
   }
-}
-
-.actions {
-  display: flex;
-  gap: 6px;
-}
-
-.actions button:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 
 .pane-title {

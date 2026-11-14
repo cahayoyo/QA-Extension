@@ -21,17 +21,6 @@ let cachedStats: PageStats | null = null
 let statsCachedAt = 0
 let autoStop = false
 
-function readBuildId(): string | null {
-  const node = document.getElementById('__NEXT_DATA__')
-  if (!node?.textContent) return null
-  try {
-    const next = JSON.parse(node.textContent) as { buildId?: string }
-    return next.buildId ?? null
-  } catch {
-    return null
-  }
-}
-
 function pick(source: Record<string, unknown>, keys: string[]): string {
   for (const key of keys) {
     const value = source[key]
@@ -69,10 +58,6 @@ function flagOrNull(value: unknown): boolean | null {
   return isVerifiedFlag(value)
 }
 
-function numberOrNull(data: Record<string, unknown> | null, key: string): number | null {
-  return toNumber(data?.[key])
-}
-
 function kycOf(data: Record<string, unknown>): string {
   const status = String(data.kyc_approval_status ?? '').toLowerCase()
   if (status === 'rejected') return 'Rejected'
@@ -99,7 +84,6 @@ function normalizeUser(raw: Record<string, unknown>): NonNullable<PageInfo['user
     twoFaEnabled: flagOrNull(data.two_fa_login_enabled),
     physicalProductBanned: null,
     hasPhysicalProduct: null,
-    role: pick(data, ['role', 'user_type', 'account_type']),
     package: packageNameOf(data),
     packageRemainingDays: null,
     packageExpiredAt: '',
@@ -349,15 +333,12 @@ async function fetchUser(): Promise<PageInfo['user']> {
 function readPage(user: PageInfo['user'], stats: PageStats | null, browserVersion: string | null): PageInfo {
   return {
     url: location.href,
-    title: document.title,
-    buildId: readBuildId(),
     env: envOf(location.href),
     viewport: { width: window.innerWidth, height: window.innerHeight },
     userAgent: navigator.userAgent,
     browserVersion,
     user,
     stats,
-    capturedAt: Date.now(),
   }
 }
 
