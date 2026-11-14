@@ -116,6 +116,7 @@ const ui = {
   autoPrice: el<HTMLInputElement>('auto-price'),
   autoPriceMode: el<HTMLDivElement>('auto-price-mode'),
   autoImagePick: el<HTMLButtonElement>('auto-image-pick'),
+  autoImageRemove: el<HTMLButtonElement>('auto-image-remove'),
   autoImageName: el<HTMLSpanElement>('auto-image-name'),
   autoImageThumb: el<HTMLImageElement>('auto-image-thumb'),
   autoImageFile: el<HTMLInputElement>('auto-image-file'),
@@ -1427,6 +1428,14 @@ ui.autoPrice.addEventListener('input', () => {
   ui.autoPrice.value = formatIdr(ui.autoPrice.value)
 })
 ui.autoImagePick.addEventListener('click', () => ui.autoImageFile.click())
+ui.autoImageRemove.addEventListener('click', () => {
+  pickedImage = ''
+  ui.autoImageThumb.src = ''
+  ui.autoImageThumb.hidden = true
+  ui.autoImageName.hidden = false
+  ui.autoImageRemove.hidden = true
+  ui.autoImageFile.value = ''
+})
 ui.autoImageFile.addEventListener('change', () => {
   const file = ui.autoImageFile.files?.[0]
   if (!file) return
@@ -1442,6 +1451,7 @@ ui.autoImageFile.addEventListener('change', () => {
     ui.autoImageThumb.src = pickedImage
     ui.autoImageThumb.hidden = false
     ui.autoImageName.hidden = true
+    ui.autoImageRemove.hidden = false
     ui.autoImageFile.value = ''
   }
   reader.onerror = () => alert('The image could not be read.')
