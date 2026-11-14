@@ -1038,6 +1038,16 @@ body.gen-open {
   border-radius: 7px;
 }
 
+.image-thumb {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  object-fit: contain;
+  background: #0d1220;
+  border: 1px solid #2c3550;
+  border-radius: 7px;
+}
+
 .gen-mode svg {
   width: 14px;
   height: 14px;
