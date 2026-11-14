@@ -902,6 +902,38 @@ details.request .chev {
   color: #4ade80;
 }
 
+.curl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 1px solid rgba(124, 92, 255, 0.55);
+  border-radius: 7px;
+  background: linear-gradient(135deg, #7c5cff, #5b3eea);
+  color: #ffffff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.curl:hover {
+  background: linear-gradient(135deg, #8b6fff, #6a4cf5);
+}
+
+.curl .i-check {
+  display: none;
+}
+
+.curl.copied .i-code {
+  display: none;
+}
+
+.curl.copied .i-check {
+  display: block;
+  color: #4ade80;
+}
+
 .info-row {
   display: grid;
   grid-template-columns: 64px 1fr;

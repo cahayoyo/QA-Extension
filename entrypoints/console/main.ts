@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser'
 import { jsonTokens, prettyJson, type JsonToken } from '../../utils/json-highlight'
+import { toCurl } from '../../utils/curl'
 import { groupNetwork } from '../../utils/network-groups'
 import type { CaptureData, CaptureResponse, NetworkEntry } from '../../utils/types'
 
@@ -190,6 +191,7 @@ const COPY_PATHS = [
   'M5 16H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1',
 ]
 const CHECK_PATHS = ['M20 6 9 17l-5-5']
+const CODE_PATHS = ['m16 18 6-6-6-6', 'm8 6-6 6 6 6']
 
 function copyButton(text: string): HTMLButtonElement {
   const button = document.createElement('button')
@@ -207,6 +209,34 @@ function copyButton(text: string): HTMLButtonElement {
       .then(() => {
         button.classList.add('copied')
         setTimeout(() => button.classList.remove('copied'), 1200)
+      })
+      .catch(() => undefined)
+  })
+  return button
+}
+
+function curlButton(entry: NetworkEntry): HTMLButtonElement {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'curl'
+  button.title = 'Copy as cURL'
+  const code = svgIcon(CODE_PATHS)
+  code.setAttribute('class', 'i-code')
+  const check = svgIcon(CHECK_PATHS)
+  check.setAttribute('class', 'i-check')
+  const label = document.createElement('span')
+  label.textContent = 'Copy cURL'
+  button.append(code, label, check)
+  button.addEventListener('click', () => {
+    navigator.clipboard
+      .writeText(toCurl(entry))
+      .then(() => {
+        button.classList.add('copied')
+        label.textContent = 'Copied'
+        setTimeout(() => {
+          button.classList.remove('copied')
+          label.textContent = 'Copy cURL'
+        }, 1200)
       })
       .catch(() => undefined)
   })
@@ -285,7 +315,7 @@ function networkItem(entry: NetworkEntry, open: boolean): HTMLLIElement {
   infoHead.className = 'card-head'
   const infoTitle = document.createElement('h4')
   infoTitle.textContent = 'Request'
-  infoHead.append(infoTitle)
+  infoHead.append(infoTitle, curlButton(entry))
 
   const urlRow = document.createElement('div')
   urlRow.className = 'info-row'
