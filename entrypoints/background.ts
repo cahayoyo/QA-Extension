@@ -108,6 +108,7 @@ function mergeNetwork(state: TabState, entry: NetworkEntry): void {
   existing.at = Math.min(existing.at, entry.at)
   existing.status = entry.status || existing.status
   existing.durationMs = entry.durationMs || existing.durationMs
+  existing.type = entry.type ?? existing.type
   existing.error = entry.error ?? existing.error
   existing.requestBody = entry.requestBody ?? existing.requestBody
   existing.responseBody = entry.responseBody ?? existing.responseBody

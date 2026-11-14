@@ -83,6 +83,7 @@ export type NetworkEntry = {
   url: string
   status: number
   durationMs: number
+  type?: 'xhr' | 'fetch'
   error?: string
   requestHeaders?: [string, string][]
   responseHeaders?: [string, string][]

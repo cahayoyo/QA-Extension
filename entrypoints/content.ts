@@ -496,6 +496,7 @@ export default defineContentScript({
             url: entry.url.slice(0, 2000),
             status: typeof entry.status === 'number' ? entry.status : 0,
             durationMs: typeof entry.durationMs === 'number' ? entry.durationMs : 0,
+            type: entry.type === 'xhr' ? 'xhr' : entry.type === 'fetch' ? 'fetch' : undefined,
             error: typeof entry.error === 'string' ? entry.error.slice(0, 500) : undefined,
             requestBody: typeof entry.requestBody === 'string' ? entry.requestBody.slice(0, 20000) : undefined,
             responseBody:
