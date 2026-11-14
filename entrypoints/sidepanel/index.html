@@ -497,25 +497,40 @@
       </button>
     </div>
 
-    <img id="shot-preview" alt="Page screenshot" hidden />
-    <div id="shot-actions" class="actions center" hidden>
-      <button id="copy-shot" class="primary" type="button" aria-label="Copy image">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="9" y="9" width="12" height="12" rx="2" />
-          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-        </svg>
-        Copy
-      </button>
-      <button id="remove-shot" class="danger" type="button" aria-label="Delete screenshot">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 6h18" />
-          <path d="M8 6V4h8v2" />
-          <path d="M19 6l-1 14H6L5 6" />
-          <path d="M10 11v6M14 11v6" />
-        </svg>
-        Remove
-      </button>
-    </div>
+    <section id="shot-card" class="shot-card" hidden>
+      <div class="shot-head">
+        <span class="shot-title">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="9" y="9" width="12" height="12" rx="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+          Screenshot Preview
+        </span>
+        <span id="shot-meta" class="shot-meta"></span>
+      </div>
+      <img id="shot-preview" alt="Page screenshot" />
+      <div id="shot-actions" class="actions">
+        <button id="copy-shot" class="primary" type="button" aria-label="Copy image">
+          <svg class="ico-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="12" height="12" rx="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+          <svg class="ico-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+          <span id="copy-shot-label">Copy</span>
+        </button>
+        <button id="remove-shot" class="danger" type="button" aria-label="Delete screenshot">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 6h18" />
+            <path d="M8 6V4h8v2" />
+            <path d="M19 6l-1 14H6L5 6" />
+            <path d="M10 11v6M14 11v6" />
+          </svg>
+          Remove
+        </button>
+      </div>
+    </section>
 
     <script type="module" src="./main.ts"></script>
   </body>

@@ -833,9 +833,68 @@ li {
 
 #shot-preview {
   width: 100%;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   border: 1px solid #2c3550;
   border-radius: 9px;
+}
+
+.shot-card {
+  margin-bottom: 10px;
+  padding: 12px;
+  border: 1px solid #4b4090;
+  border-radius: 14px;
+  background: #0e0c1c;
+}
+
+.shot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.shot-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.shot-title svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: #a78bfa;
+}
+
+.shot-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.shot-card #shot-actions {
+  margin-bottom: 0;
+}
+
+#copy-shot .ico-check {
+  display: none;
+}
+
+#copy-shot.done .ico-copy {
+  display: none;
+}
+
+#copy-shot.done .ico-check {
+  display: inline;
+  color: var(--ok);
 }
 
 #record-player {

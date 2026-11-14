@@ -80,9 +80,11 @@ const ui = {
   autoWithdrawalMinAmount: el<HTMLSpanElement>('auto-withdrawal-min-amount'),
   capture: el<HTMLButtonElement>('capture'),
   shot: el<HTMLButtonElement>('shot'),
+  shotCard: el<HTMLElement>('shot-card'),
+  shotMeta: el<HTMLSpanElement>('shot-meta'),
   shotPreview: el<HTMLImageElement>('shot-preview'),
-  shotActions: el<HTMLDivElement>('shot-actions'),
   copyShot: el<HTMLButtonElement>('copy-shot'),
+  copyShotLabel: el<HTMLSpanElement>('copy-shot-label'),
   removeShot: el<HTMLButtonElement>('remove-shot'),
   record: el<HTMLButtonElement>('record'),
   viewMobile: el<HTMLButtonElement>('view-mobile'),
@@ -416,8 +418,7 @@ async function takeShot(): Promise<void> {
     if (!response?.ok) return
     shotDataUrl = response.dataUrl
     ui.shotPreview.src = response.dataUrl
-    ui.shotPreview.hidden = false
-    ui.shotActions.hidden = false
+    ui.shotCard.hidden = false
     updatePreview()
   } catch {
     // screenshot stays as-is on failure
@@ -449,9 +450,8 @@ async function openConsole(): Promise<void> {
 
 function removeShot(): void {
   shotDataUrl = null
-  ui.shotPreview.hidden = true
+  ui.shotCard.hidden = true
   ui.shotPreview.removeAttribute('src')
-  ui.shotActions.hidden = true
   updatePreview()
 }
 
@@ -853,8 +853,14 @@ async function copyShot(): Promise<void> {
     const blob = await (await fetch(shotDataUrl)).blob()
     await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })])
   } catch {
-    // clipboard may be unavailable
+    return // clipboard may be unavailable
   }
+  ui.copyShot.classList.add('done')
+  ui.copyShotLabel.textContent = 'Copied'
+  window.setTimeout(() => {
+    ui.copyShot.classList.remove('done')
+    ui.copyShotLabel.textContent = 'Copy'
+  }, 1500)
 }
 
 ui.capture.addEventListener('click', (event) => {
@@ -887,6 +893,11 @@ ui.start.addEventListener('click', () => void setRecording(true))
 ui.stop.addEventListener('click', () => void setRecording(false))
 ui.copyShot.addEventListener('click', () => void copyShot())
 ui.removeShot.addEventListener('click', removeShot)
+ui.shotPreview.addEventListener('load', () => {
+  const type = shotDataUrl?.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG'
+  const size = `${ui.shotPreview.naturalWidth.toLocaleString('en-US')} × ${ui.shotPreview.naturalHeight.toLocaleString('en-US')}`
+  ui.shotMeta.textContent = `${size} • ${type}`
+})
 
 for (const input of [ui.title, ui.summary, ui.expected, ui.actual]) {
   input.addEventListener('input', updatePreview)
