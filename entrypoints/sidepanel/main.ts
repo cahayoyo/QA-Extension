@@ -13,6 +13,7 @@ import {
 import type {
   ActionResponse,
   AppointmentMode,
+  AppointmentOnline,
   AutoJob,
   AutoResponse,
   AutoUpdatedMessage,
@@ -26,6 +27,7 @@ import type {
   ProductType,
   RecordResponse,
   ScreenshotResponse,
+  TicketOrientation,
   VideoClip,
   VideoEndedMessage,
   VideoResponse,
@@ -125,7 +127,13 @@ const ui = {
   autoHeight: el<HTMLInputElement>('auto-height'),
   autoAppointmentSection: el<HTMLElement>('gen-appointment-section'),
   autoAppointmentMode: el<HTMLDivElement>('auto-appointment-mode'),
+  autoAppointmentComing: el<HTMLElement>('gen-appointment-coming'),
+  autoAppointmentDayField: el<HTMLElement>('gen-appointment-day-field'),
+  autoAppointmentTimeField: el<HTMLElement>('gen-appointment-time-field'),
+  autoAppointmentPlatformField: el<HTMLElement>('gen-appointment-platform-field'),
+  autoAppointmentPlatform: el<HTMLSelectElement>('auto-appointment-platform'),
   autoAppointmentPointField: el<HTMLElement>('gen-appointment-point-field'),
+  autoAppointmentPointLabel: el<HTMLElement>('gen-appointment-point-label'),
   autoAppointmentPoint: el<HTMLInputElement>('auto-appointment-point'),
   autoAppointmentOnsiteField: el<HTMLElement>('gen-appointment-onsite-field'),
   autoAppointmentOnsite: el<HTMLSelectElement>('auto-appointment-onsite'),
@@ -136,6 +144,7 @@ const ui = {
   autoAppointmentEnd: el<HTMLInputElement>('auto-appointment-end'),
   autoEventSection: el<HTMLElement>('gen-event-section'),
   autoPlatform: el<HTMLDivElement>('auto-platform'),
+  autoTicketOrientation: el<HTMLDivElement>('auto-ticket-orientation'),
   autoLocationField: el<HTMLElement>('gen-location-field'),
   autoLinkField: el<HTMLElement>('gen-link-field'),
   autoLocation: el<HTMLInputElement>('auto-location'),
@@ -187,7 +196,8 @@ let clip: VideoClip | null = null
 let autoJob: AutoJob | null = null
 let productType: ProductType = 'digital'
 let eventPlatform: EventPlatform = 'onsite'
-let appointmentMode: AppointmentMode = 'automatic'
+let ticketOrientation: TicketOrientation = 'landscape'
+let appointmentMode: AppointmentMode = 'static-online'
 let autoCount = 1
 let namingMode: 'fixed' | 'random' = 'fixed'
 let fixedName = ui.autoPrefix.value
@@ -198,6 +208,15 @@ let recordTab: number | null = null
 let videoTimer: number | null = null
 
 const MAX_MS = 3 * 60 * 1000
+
+const APPOINTMENT_ONLINE_LINKS: Record<
+  AppointmentOnline,
+  { label: string; placeholder: string }
+> = {
+  google_meet: { label: 'Google Meet Link', placeholder: 'meet.google.com' },
+  zoom: { label: 'Zoom Link', placeholder: 'zoom.us' },
+  other: { label: 'Link Lain', placeholder: 'https://...' },
+}
 
 const TYPE_DEFAULT_NAME: Record<ProductType, string> = {
   digital: 'Produk Digital',
@@ -432,8 +451,20 @@ function renderEventPlatform(): void {
     button.classList.toggle('active', active)
     button.setAttribute('aria-pressed', String(active))
   }
+  for (const button of ui.autoTicketOrientation.querySelectorAll<HTMLButtonElement>(
+    '[data-orientation]',
+  )) {
+    const active = button.dataset.orientation === ticketOrientation
+    button.classList.toggle('active', active)
+    button.setAttribute('aria-pressed', String(active))
+  }
   ui.autoLocationField.hidden = eventPlatform === 'online'
   ui.autoLinkField.hidden = eventPlatform !== 'online'
+}
+
+function appointmentOnline(): AppointmentOnline {
+  const value = ui.autoAppointmentPlatform.value
+  return value === 'zoom' || value === 'other' ? value : 'google_meet'
 }
 
 function renderAppointmentMode(): void {
@@ -445,7 +476,15 @@ function renderAppointmentMode(): void {
     button.setAttribute('aria-pressed', String(active))
   }
   const online = appointmentMode === 'static-online'
+  const automatic = appointmentMode === 'automatic'
+  ui.autoAppointmentComing.hidden = !automatic
+  ui.autoAppointmentDayField.hidden = automatic
+  ui.autoAppointmentTimeField.hidden = automatic
+  ui.autoAppointmentPlatformField.hidden = !online
   ui.autoAppointmentPointField.hidden = !online
+  const link = APPOINTMENT_ONLINE_LINKS[appointmentOnline()]
+  ui.autoAppointmentPointLabel.textContent = link.label
+  ui.autoAppointmentPoint.placeholder = link.placeholder
   const onsite = appointmentMode === 'static-onsite'
   ui.autoAppointmentOnsiteField.hidden = !onsite
   ui.autoAppointmentSellerField.hidden = !onsite || ui.autoAppointmentOnsite.value !== 'seller'
@@ -455,10 +494,14 @@ function setProductType(next: ProductType): void {
   if (next === productType) return
   const previousDefault = TYPE_DEFAULT_NAME[productType]
   productType = next
+  if (next === 'appointment' && appointmentMode === 'automatic') {
+    appointmentMode = 'static-online'
+  }
   if (fixedName.trim() === previousDefault) fixedName = TYPE_DEFAULT_NAME[next]
   if (namingMode === 'random') ui.autoPrefix.value = pickRandomName()
   else if (ui.autoPrefix.value.trim() === previousDefault) ui.autoPrefix.value = fixedName
   renderProductType()
+  renderAppointmentMode()
 }
 
 function renderAutoCount(): void {
@@ -611,6 +654,7 @@ async function startAuto(): Promise<void> {
       appointmentStart: ui.autoAppointmentStart.value,
       appointmentEnd: ui.autoAppointmentEnd.value,
       appointmentPoint: ui.autoAppointmentPoint.value,
+      appointmentOnline: appointmentOnline(),
       appointmentOnsite: ui.autoAppointmentOnsite.value === 'buyer' ? 'buyer' : 'seller',
       appointmentSeller: ui.autoAppointmentSeller.value,
     })
@@ -628,6 +672,7 @@ async function startAuto(): Promise<void> {
     height,
     imageUrl,
     platform: eventPlatform,
+    ticketOrientation,
     location: productType === 'event' ? ui.autoLocation.value : '',
     linkEvent: productType === 'event' ? ui.autoLinkEvent.value : '',
     startEvent: productType === 'event' ? ui.autoStartAt.value : '',
@@ -636,6 +681,7 @@ async function startAuto(): Promise<void> {
     appointmentStart: ui.autoAppointmentStart.value,
     appointmentEnd: ui.autoAppointmentEnd.value,
     appointmentPoint: ui.autoAppointmentPoint.value,
+    appointmentOnline: appointmentOnline(),
     appointmentOnsite: ui.autoAppointmentOnsite.value === 'buyer' ? 'buyer' : 'seller',
     appointmentSeller: ui.autoAppointmentSeller.value,
   }
@@ -1337,11 +1383,19 @@ ui.autoAppointmentMode.addEventListener('click', (event) => {
   renderAppointmentMode()
 })
 ui.autoAppointmentOnsite.addEventListener('change', renderAppointmentMode)
+ui.autoAppointmentPlatform.addEventListener('change', renderAppointmentMode)
 ui.autoPlatform.addEventListener('click', (event) => {
   if (!(event.target instanceof Element)) return
   const button = event.target.closest<HTMLButtonElement>('[data-platform]')
   if (!button) return
   eventPlatform = button.dataset.platform === 'online' ? 'online' : 'onsite'
+  renderEventPlatform()
+})
+ui.autoTicketOrientation.addEventListener('click', (event) => {
+  if (!(event.target instanceof Element)) return
+  const button = event.target.closest<HTMLButtonElement>('[data-orientation]')
+  if (!button) return
+  ticketOrientation = button.dataset.orientation === 'portrait' ? 'portrait' : 'landscape'
   renderEventPlatform()
 })
 ui.autoCount.addEventListener('click', (event) => {
@@ -1454,3 +1508,4 @@ renderAutoCount()
 renderAutoMode()
 renderPriceMode()
 renderAppointmentMode()
+renderEventPlatform()

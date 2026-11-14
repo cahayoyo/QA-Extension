@@ -111,8 +111,10 @@ export type VideoClip = {
 
 export type ProductType = 'digital' | 'group_chat' | 'event' | 'physical' | 'appointment'
 export type EventPlatform = 'onsite' | 'online'
+export type TicketOrientation = 'landscape' | 'portrait'
 export type AppointmentMode = 'automatic' | 'static-online' | 'static-onsite'
 export type AppointmentOnsite = 'seller' | 'buyer'
+export type AppointmentOnline = 'google_meet' | 'zoom' | 'other'
 
 export type AutoConfig = {
   type: ProductType
@@ -126,6 +128,7 @@ export type AutoConfig = {
   height: number
   imageUrl: string
   platform: EventPlatform
+  ticketOrientation: TicketOrientation
   location: string
   linkEvent: string
   startEvent: string
@@ -134,6 +137,7 @@ export type AutoConfig = {
   appointmentStart: string
   appointmentEnd: string
   appointmentPoint: string
+  appointmentOnline: AppointmentOnline
   appointmentOnsite: AppointmentOnsite
   appointmentSeller: string
 }

@@ -624,16 +624,17 @@
             Appointment Settings
           </span>
           <div id="auto-appointment-mode" class="segmented gen-mode" role="group" aria-label="Appointment platform">
-            <button type="button" data-appointment="automatic" class="active" aria-pressed="true">
+            <button type="button" data-appointment="automatic" aria-pressed="false">
               Automatic Link
             </button>
-            <button type="button" data-appointment="static-online" aria-pressed="false">
+            <button type="button" data-appointment="static-online" class="active" aria-pressed="true">
               Static Link
             </button>
             <button type="button" data-appointment="static-onsite" aria-pressed="false">
               Alamat Onsite
             </button>
           </div>
+          <p id="gen-appointment-coming" class="hint" hidden>COMING SOON (TEU NGARTI)</p>
           <label id="gen-appointment-onsite-field" class="gen-field" hidden>
             <span class="gen-label">Alamat Onsite</span>
             <select id="auto-appointment-onsite">
@@ -645,11 +646,19 @@
             <span class="gen-label">Alamat Penjual</span>
             <input id="auto-appointment-seller" type="text" placeholder="Alamat lengkap penjual" />
           </label>
+          <label id="gen-appointment-platform-field" class="gen-field" hidden>
+            <span class="gen-label">Platform</span>
+            <select id="auto-appointment-platform">
+              <option value="google_meet" selected>Google Meet</option>
+              <option value="zoom">Zoom</option>
+              <option value="other">Link Lain</option>
+            </select>
+          </label>
           <label id="gen-appointment-point-field" class="gen-field" hidden>
-            <span class="gen-label">Google Meet Link</span>
+            <span id="gen-appointment-point-label" class="gen-label">Google Meet Link</span>
             <input id="auto-appointment-point" type="url" placeholder="meet.google.com" />
           </label>
-          <label class="gen-field">
+          <label id="gen-appointment-day-field" class="gen-field">
             <span class="gen-label">Day</span>
             <select id="auto-appointment-day">
               <option value="Monday" selected>Senin</option>
@@ -661,7 +670,7 @@
               <option value="Sunday">Minggu</option>
             </select>
           </label>
-          <div class="gen-grid">
+          <div id="gen-appointment-time-field" class="gen-grid">
             <label class="gen-field">
               <span class="gen-label">Start Time</span>
               <input id="auto-appointment-start" type="time" value="12:00" />
@@ -685,6 +694,17 @@
             <button type="button" data-platform="online" aria-pressed="false">
               Online
             </button>
+          </div>
+          <div class="gen-field">
+            <span class="gen-label">Ticket Orientation</span>
+            <div id="auto-ticket-orientation" class="segmented gen-mode" role="group" aria-label="Ticket orientation">
+              <button type="button" data-orientation="landscape" class="active" aria-pressed="true">
+                Landscape
+              </button>
+              <button type="button" data-orientation="portrait" aria-pressed="false">
+                Portrait
+              </button>
+            </div>
           </div>
           <label id="gen-location-field" class="gen-field">
             <span class="gen-label">Lokasi Event</span>

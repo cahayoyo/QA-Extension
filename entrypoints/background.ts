@@ -629,6 +629,8 @@ async function handle(
       const location = String(message.payload.location ?? '').trim()
       const linkEvent = String(message.payload.linkEvent ?? '').trim()
       const platform = message.payload.platform === 'online' ? 'online' : 'onsite'
+      const ticketOrientation =
+        message.payload.ticketOrientation === 'portrait' ? 'portrait' : 'landscape'
       const startEvent = String(message.payload.startEvent ?? '').trim()
       const stock = Number(message.payload.stock)
       const weight = Number(message.payload.weight)
@@ -655,6 +657,11 @@ async function handle(
       const appointmentStart = String(message.payload.appointmentStart ?? '').trim()
       const appointmentEnd = String(message.payload.appointmentEnd ?? '').trim()
       const appointmentPoint = String(message.payload.appointmentPoint ?? '').trim()
+      const appointmentOnline =
+        message.payload.appointmentOnline === 'zoom' ||
+        message.payload.appointmentOnline === 'other'
+          ? message.payload.appointmentOnline
+          : 'google_meet'
       const appointmentOnsite =
         message.payload.appointmentOnsite === 'buyer' ? 'buyer' : 'seller'
       const appointmentSeller = String(message.payload.appointmentSeller ?? '').trim()
@@ -671,6 +678,7 @@ async function handle(
           appointmentStart,
           appointmentEnd,
           appointmentPoint,
+          appointmentOnline,
           appointmentOnsite,
           appointmentSeller,
         })
@@ -703,6 +711,7 @@ async function handle(
             height,
             imageUrl,
             platform,
+            ticketOrientation,
             location,
             linkEvent,
             startEvent,
@@ -711,6 +720,7 @@ async function handle(
             appointmentStart,
             appointmentEnd,
             appointmentPoint,
+            appointmentOnline,
             appointmentOnsite,
             appointmentSeller,
           },

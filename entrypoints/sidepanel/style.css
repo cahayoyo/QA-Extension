@@ -814,6 +814,7 @@ body.gen-open {
 }
 
 .gen-field {
+  display: grid;
   gap: 7px;
 }
 

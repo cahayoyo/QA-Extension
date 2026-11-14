@@ -27,6 +27,7 @@ const config: AutoConfig = {
   height: 5,
   imageUrl: '',
   platform: 'onsite',
+  ticketOrientation: 'landscape',
   location: '',
   linkEvent: '',
   startEvent: '',
@@ -35,6 +36,7 @@ const config: AutoConfig = {
   appointmentStart: '12:00',
   appointmentEnd: '13:00',
   appointmentPoint: '',
+  appointmentOnline: 'google_meet',
   appointmentOnsite: 'seller',
   appointmentSeller: '',
 }
@@ -108,6 +110,7 @@ assert.equal(event.event.logo, 'https://x/logo.webp')
 assert.equal(event.event.platform_type, 'onsite')
 assert.equal(event.event.link_event, '')
 assert.equal(event.event.location, 'Lokasi Event Onsite')
+assert.equal(event.event.ticket_orientation, 'landscape')
 assert.equal(event.event.start_event, '2027-12-31 12:00:00')
 assert.equal(event.event.end_event, '2027-12-31 14:00:00')
 assert.equal(eventEnd('2027-12-31T23:30'), '2028-01-01 01:30:00')
@@ -175,6 +178,12 @@ assert.equal(online.event.platform_type, 'online')
 assert.equal(online.event.link_event, 'meet.google.com')
 assert.equal(online.event.location, '')
 assert.equal('end_event' in online.event, false)
+
+const portraitEvent = eventPayload('141259', 'Event 1', {
+  ...eventConfig,
+  ticketOrientation: 'portrait',
+}) as { event: Record<string, unknown> }
+assert.equal(portraitEvent.event.ticket_orientation, 'portrait')
 
 assert.equal(eventError(eventConfig), null)
 assert.equal(eventError(onlineConfig), null)
@@ -270,6 +279,22 @@ assert.deepEqual(JSON.parse(String(appointment.appointment.form_participant)), [
 ])
 assert.equal((productPayload('1', 'A', appointmentConfig) as { type: string }).type, 'appointment')
 
+const zoomAppointment = appointmentPayload('1', 'A', {
+  ...appointmentConfig,
+  appointmentOnline: 'zoom',
+  appointmentPoint: ' zoom.us ',
+}) as { appointment: Record<string, unknown> }
+assert.equal(zoomAppointment.appointment.platform, 'zoom')
+assert.equal(zoomAppointment.appointment.meeting_point, 'zoom.us')
+
+const otherAppointment = appointmentPayload('1', 'A', {
+  ...appointmentConfig,
+  appointmentOnline: 'other',
+  appointmentPoint: ' https://x.test/room ',
+}) as { appointment: Record<string, unknown> }
+assert.equal(otherAppointment.appointment.platform, 'other')
+assert.equal(otherAppointment.appointment.meeting_point, 'https://x.test/room')
+
 const automaticAppointment = appointmentPayload('1', 'A', config) as {
   appointment: Record<string, unknown>
 }
@@ -310,8 +335,11 @@ assert.deepEqual(appointmentWithImage.appointment.file_detail_product, [
 ])
 
 assert.equal(appointmentError(appointmentConfig), null)
-assert.equal(appointmentError(config), null)
-assert.equal(appointmentError({ ...config, appointmentDay: ' ' }), 'Appointment day is required.')
+assert.equal(appointmentError(config), 'Automatic Link is coming soon.')
+assert.equal(
+  appointmentError({ ...appointmentConfig, appointmentDay: ' ' }),
+  'Appointment day is required.',
+)
 assert.equal(
   appointmentError({ ...appointmentConfig, appointmentStart: '' }),
   'Appointment start time is required.',
@@ -327,6 +355,14 @@ assert.equal(
 assert.equal(
   appointmentError({ ...appointmentConfig, appointmentPoint: '  ' }),
   'Google Meet link is required.',
+)
+assert.equal(
+  appointmentError({ ...appointmentConfig, appointmentOnline: 'zoom', appointmentPoint: '  ' }),
+  'Zoom link is required.',
+)
+assert.equal(
+  appointmentError({ ...appointmentConfig, appointmentOnline: 'other', appointmentPoint: '  ' }),
+  'Link is required.',
 )
 assert.equal(
   appointmentError({

@@ -2,7 +2,7 @@ import type { AutoConfig } from './types'
 
 // Bump when the content script's product generation contract changes, so the
 // panel refuses to run on a stale content script from an older build.
-export const AUTO_PROTOCOL = 7
+export const AUTO_PROTOCOL = 9
 
 const FORM = '[{"label":"Email","required":true}]'
 const FORM_PHYSICAL =
@@ -80,10 +80,12 @@ export function appointmentError(
     | 'appointmentStart'
     | 'appointmentEnd'
     | 'appointmentPoint'
+    | 'appointmentOnline'
     | 'appointmentOnsite'
     | 'appointmentSeller'
   >,
 ): string | null {
+  if (config.appointmentMode === 'automatic') return 'Automatic Link is coming soon.'
   if (!config.appointmentDay.trim()) return 'Appointment day is required.'
   if (!config.appointmentStart) return 'Appointment start time is required.'
   if (!config.appointmentEnd) return 'Appointment end time is required.'
@@ -91,7 +93,7 @@ export function appointmentError(
     return 'Appointment end time must be after start time.'
   }
   if (config.appointmentMode === 'static-online' && !config.appointmentPoint.trim()) {
-    return 'Google Meet link is required.'
+    return `${{ google_meet: 'Google Meet link', zoom: 'Zoom link', other: 'Link' }[config.appointmentOnline]} is required.`
   }
   if (
     config.appointmentMode === 'static-onsite' &&
@@ -217,7 +219,7 @@ export function eventPayload(
       link_event: config.platform === 'online' ? config.linkEvent.trim() : '',
       event_note: '',
       location: config.platform === 'onsite' ? config.location.trim() : '',
-      ticket_orientation: 'landscape',
+      ticket_orientation: config.ticketOrientation,
       form_participant: FORM_PARTICIPANT_EVENT,
       active_feature_attendance: 1,
       checkout_type: 'cart',
@@ -318,7 +320,6 @@ export function physicalPayload(
 
 const APPOINTMENT_PLATFORMS = {
   automatic: 'google_calendar',
-  'static-online': 'google_meet',
   'static-onsite': 'onsite',
 } as const
 
@@ -329,7 +330,11 @@ export function appointmentPayload(
 ): Record<string, unknown> {
   const buyerAddress =
     config.appointmentMode === 'static-onsite' && config.appointmentOnsite === 'buyer'
-  const platform = buyerAddress ? 'private' : APPOINTMENT_PLATFORMS[config.appointmentMode]
+  const platform = buyerAddress
+    ? 'private'
+    : config.appointmentMode === 'static-online'
+      ? config.appointmentOnline
+      : APPOINTMENT_PLATFORMS[config.appointmentMode]
   const meetingPoint =
     config.appointmentMode === 'static-online'
       ? config.appointmentPoint.trim()
