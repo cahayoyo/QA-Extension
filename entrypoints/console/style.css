@@ -406,7 +406,6 @@ header {
   height: 46px;
   border-radius: 13px;
   background: linear-gradient(135deg, #7c5cff, #4c2be0);
-  box-shadow: 0 8px 22px rgba(91, 62, 234, 0.45);
   color: #ffffff;
 }
 
