@@ -98,9 +98,13 @@ const ui = {
   autoCount: el<HTMLDivElement>('auto-count'),
   autoMode: el<HTMLDivElement>('auto-mode'),
   autoRefresh: el<HTMLButtonElement>('auto-refresh'),
+  autoCopy: el<HTMLButtonElement>('auto-copy'),
   autoPrefix: el<HTMLInputElement>('auto-prefix'),
   autoPrice: el<HTMLInputElement>('auto-price'),
+  autoPriceMode: el<HTMLDivElement>('auto-price-mode'),
   autoImage: el<HTMLInputElement>('auto-image'),
+  autoImagePick: el<HTMLButtonElement>('auto-image-pick'),
+  autoImageFile: el<HTMLInputElement>('auto-image-file'),
   autoStart: el<HTMLButtonElement>('auto-start'),
   autoStop: el<HTMLButtonElement>('auto-stop'),
   autoStatus: el<HTMLParagraphElement>('auto-status'),
@@ -143,6 +147,9 @@ let autoJob: AutoJob | null = null
 let autoCount = 1
 let namingMode: 'fixed' | 'random' = 'fixed'
 let fixedName = ui.autoPrefix.value
+let priceMode: 'fixed' | 'random' | 'free' = 'fixed'
+let fixedPrice = ui.autoPrice.value
+let pickedImage = ''
 let recordTab: number | null = null
 let videoTimer: number | null = null
 
@@ -366,12 +373,36 @@ function setNamingMode(mode: 'fixed' | 'random'): void {
   renderAutoMode()
 }
 
+function pickRandomPrice(): string {
+  return formatIdr(String((Math.floor(Math.random() * 20) + 1) * 5000))
+}
+
+function renderPriceMode(): void {
+  for (const button of ui.autoPriceMode.querySelectorAll<HTMLButtonElement>('[data-price]')) {
+    const active = button.dataset.price === priceMode
+    button.classList.toggle('active', active)
+    button.setAttribute('aria-pressed', String(active))
+  }
+  ui.autoPrice.readOnly = priceMode !== 'fixed'
+}
+
+function setPriceMode(mode: 'fixed' | 'random' | 'free'): void {
+  if (mode === priceMode) return
+  if (priceMode === 'fixed') fixedPrice = ui.autoPrice.value
+  priceMode = mode
+  if (mode === 'fixed') ui.autoPrice.value = fixedPrice
+  else if (mode === 'random') ui.autoPrice.value = pickRandomPrice()
+  else ui.autoPrice.value = '0'
+  renderPriceMode()
+}
+
 function renderAuto(): void {
   const job = autoJob
   ui.autoStart.disabled = job?.running ?? false
   ui.autoStop.hidden = !job?.running
   ui.autoStatus.hidden = !job
   ui.autoStatus.classList.toggle('error', Boolean(job?.error))
+  ui.autoStatus.classList.toggle('ok', Boolean(job && !job.running && !job.error))
 
   if (job) {
     if (job.running) {
@@ -391,9 +422,27 @@ function renderAuto(): void {
     ...(job?.items ?? []).map((item) => {
       const li = document.createElement('li')
       li.className = item.ok ? 'auto-ok' : 'auto-fail'
-      li.textContent = item.ok
-        ? `#${item.index} ID ${item.id} - ${item.name}`
-        : `#${item.index} failed - ${item.error}`
+
+      const icon = document.createElement('span')
+      icon.className = 'auto-ico'
+      icon.textContent = item.ok ? '✓' : '×'
+      icon.setAttribute('aria-hidden', 'true')
+
+      const name = document.createElement('span')
+      name.className = 'auto-name'
+      name.textContent = item.name
+
+      const badge = document.createElement('span')
+      badge.className = 'auto-badge'
+      badge.textContent = item.ok ? 'Created' : 'Failed'
+
+      li.append(icon, name, badge)
+      if (!item.ok && item.error) {
+        const error = document.createElement('span')
+        error.className = 'auto-error'
+        error.textContent = item.error
+        li.append(error)
+      }
       return li
     }),
   )
@@ -403,11 +452,12 @@ async function startAuto(): Promise<void> {
   if (current?.page?.env === 'production' && !window.confirm('This is a PRODUCTION page. Generate products anyway?')) {
     return
   }
+  if (priceMode === 'random') ui.autoPrice.value = pickRandomPrice()
   const payload = {
     count: autoCount,
     prefix: ui.autoPrefix.value,
     price: parseIdr(ui.autoPrice.value),
-    imageUrl: ui.autoImage.value,
+    imageUrl: pickedImage || ui.autoImage.value,
   }
   ui.autoStart.disabled = true
   try {
@@ -966,6 +1016,18 @@ async function copyEmail(): Promise<void> {
   }
 }
 
+async function copyAutoName(): Promise<void> {
+  const name = ui.autoPrefix.value.trim()
+  if (!name) return
+  try {
+    await navigator.clipboard.writeText(name)
+    ui.autoCopy.classList.add('done')
+    window.setTimeout(() => ui.autoCopy.classList.remove('done'), 1200)
+  } catch {
+    // clipboard may be unavailable
+  }
+}
+
 async function removeStep(index: number): Promise<void> {
   if (!current) return
   current = { ...current, steps: current.steps.filter((_, i) => i !== index) }
@@ -1075,8 +1137,38 @@ ui.autoMode.addEventListener('click', (event) => {
 ui.autoRefresh.addEventListener('click', () => {
   ui.autoPrefix.value = pickRandomName(ui.autoPrefix.value)
 })
+ui.autoCopy.addEventListener('click', () => void copyAutoName())
+ui.autoPriceMode.addEventListener('click', (event) => {
+  if (!(event.target instanceof Element)) return
+  const button = event.target.closest<HTMLButtonElement>('[data-price]')
+  if (!button) return
+  const mode = button.dataset.price
+  setPriceMode(mode === 'random' || mode === 'free' ? mode : 'fixed')
+})
 ui.autoPrice.addEventListener('input', () => {
   ui.autoPrice.value = formatIdr(ui.autoPrice.value)
+})
+ui.autoImagePick.addEventListener('click', () => ui.autoImageFile.click())
+ui.autoImageFile.addEventListener('change', () => {
+  const file = ui.autoImageFile.files?.[0]
+  if (!file) return
+  if (file.size > 2 * 1024 * 1024) {
+    alert('Image must be 2 MB or smaller.')
+    ui.autoImageFile.value = ''
+    return
+  }
+  const reader = new FileReader()
+  reader.onload = () => {
+    if (typeof reader.result !== 'string') return
+    pickedImage = reader.result
+    ui.autoImage.value = file.name
+    ui.autoImageFile.value = ''
+  }
+  reader.onerror = () => alert('The image could not be read.')
+  reader.readAsDataURL(file)
+})
+ui.autoImage.addEventListener('input', () => {
+  pickedImage = ''
 })
 ui.playVideo.addEventListener('click', togglePlay)
 ui.recordPreview.addEventListener('click', togglePlay)
@@ -1137,3 +1229,4 @@ void syncVideo()
 void syncAuto()
 renderAutoCount()
 renderAutoMode()
+renderPriceMode()

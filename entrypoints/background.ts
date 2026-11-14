@@ -609,8 +609,8 @@ async function handle(
         return { ok: false, error: 'Price must be 0 or more' }
       }
       const imageUrl = String(message.payload.imageUrl ?? '').trim()
-      if (imageUrl && !/^https:\/\//i.test(imageUrl)) {
-        return { ok: false, error: 'Image URL must start with https://' }
+      if (imageUrl && !/^(https:\/\/|data:image\/)/i.test(imageUrl)) {
+        return { ok: false, error: 'Image must be an https:// URL or a picked image' }
       }
 
       const job: AutoJob = { tabId, running: true, done: 0, total: count, items: [] }
