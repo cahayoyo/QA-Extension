@@ -164,7 +164,7 @@ let eventPlatform: EventPlatform = 'onsite'
 let autoCount = 1
 let namingMode: 'fixed' | 'random' = 'fixed'
 let fixedName = ui.autoPrefix.value
-let priceMode: 'fixed' | 'random' | 'free' = 'fixed'
+let priceMode: 'fixed' | 'free' = 'fixed'
 let fixedPrice = ui.autoPrice.value
 let pickedImage = ''
 let recordTab: number | null = null
@@ -435,10 +435,6 @@ function setNamingMode(mode: 'fixed' | 'random'): void {
   renderAutoMode()
 }
 
-function pickRandomPrice(): string {
-  return formatIdr(String((Math.floor(Math.random() * 20) + 1) * 5000))
-}
-
 function renderPriceMode(): void {
   for (const button of ui.autoPriceMode.querySelectorAll<HTMLButtonElement>('[data-price]')) {
     const active = button.dataset.price === priceMode
@@ -448,12 +444,11 @@ function renderPriceMode(): void {
   ui.autoPrice.readOnly = priceMode !== 'fixed'
 }
 
-function setPriceMode(mode: 'fixed' | 'random' | 'free'): void {
+function setPriceMode(mode: 'fixed' | 'free'): void {
   if (mode === priceMode) return
   if (priceMode === 'fixed') fixedPrice = ui.autoPrice.value
   priceMode = mode
   if (mode === 'fixed') ui.autoPrice.value = fixedPrice
-  else if (mode === 'random') ui.autoPrice.value = pickRandomPrice()
   else ui.autoPrice.value = '0'
   renderPriceMode()
 }
@@ -515,7 +510,6 @@ async function startAuto(): Promise<void> {
   if (current?.page?.env === 'production' && !window.confirm('This is a PRODUCTION page. Generate products anyway?')) {
     return
   }
-  if (priceMode === 'random') ui.autoPrice.value = pickRandomPrice()
   const imageUrl = productType === 'group_chat' ? '' : pickedImage || ui.autoImage.value
   if (productType === 'event') {
     const error = eventError({
@@ -1247,7 +1241,7 @@ ui.autoPriceMode.addEventListener('click', (event) => {
   const button = event.target.closest<HTMLButtonElement>('[data-price]')
   if (!button) return
   const mode = button.dataset.price
-  setPriceMode(mode === 'random' || mode === 'free' ? mode : 'fixed')
+  setPriceMode(mode === 'free' ? 'free' : 'fixed')
 })
 ui.autoPrice.addEventListener('input', () => {
   ui.autoPrice.value = formatIdr(ui.autoPrice.value)
