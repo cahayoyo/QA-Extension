@@ -731,6 +731,42 @@ button.danger:hover {
   background: linear-gradient(180deg, #101624, #0c111d);
 }
 
+.gen-page {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow-y: auto;
+  padding: 12px 12px 20px;
+  background: inherit;
+}
+
+body.gen-open {
+  overflow: hidden;
+}
+
+.gen-page-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 2px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.gen-page-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+}
+
+.gen-page-title .hdr-ico {
+  color: var(--accent);
+}
+
 .generator > form {
   display: block;
   margin: 0;
@@ -779,6 +815,12 @@ button.danger:hover {
 
 .gen-field {
   gap: 7px;
+}
+
+.gen-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .name-field {
@@ -907,6 +949,10 @@ button.danger:hover {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
+}
+
+.gen-price-modes.single {
+  grid-template-columns: 1fr;
 }
 
 .generator .gen-price-modes button {

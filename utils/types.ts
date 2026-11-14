@@ -109,7 +109,7 @@ export type VideoClip = {
   bytes: number
 }
 
-export type ProductType = 'digital' | 'group_chat' | 'event'
+export type ProductType = 'digital' | 'group_chat' | 'event' | 'physical'
 export type EventPlatform = 'onsite' | 'online'
 
 export type AutoConfig = {
@@ -117,6 +117,11 @@ export type AutoConfig = {
   count: number
   prefix: string
   price: number
+  stock: number
+  weight: number
+  length: number
+  width: number
+  height: number
   imageUrl: string
   platform: EventPlatform
   location: string

@@ -2,8 +2,8 @@ import { browser } from 'wxt/browser'
 import { envLabel } from '../../utils/env'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
 import { formatIdr, parseIdr } from '../../utils/idr'
-import { eventError } from '../../utils/product'
-import { EVENT_NAMES, GROUP_CHAT_NAMES, PRODUCT_NAMES } from '../../utils/product-names'
+import { eventError, physicalError } from '../../utils/product'
+import { EVENT_NAMES, GROUP_CHAT_NAMES, PHYSICAL_NAMES, PRODUCT_NAMES } from '../../utils/product-names'
 import type {
   ActionResponse,
   AutoJob,
@@ -110,6 +110,12 @@ const ui = {
   autoImagePick: el<HTMLButtonElement>('auto-image-pick'),
   autoImageFile: el<HTMLInputElement>('auto-image-file'),
   autoImageLabel: el<HTMLSpanElement>('gen-image-label'),
+  autoPhysicalSection: el<HTMLElement>('gen-physical-section'),
+  autoStock: el<HTMLInputElement>('auto-stock'),
+  autoWeight: el<HTMLInputElement>('auto-weight'),
+  autoLength: el<HTMLInputElement>('auto-length'),
+  autoWidth: el<HTMLInputElement>('auto-width'),
+  autoHeight: el<HTMLInputElement>('auto-height'),
   autoEventSection: el<HTMLElement>('gen-event-section'),
   autoPlatform: el<HTMLDivElement>('auto-platform'),
   autoLocationField: el<HTMLElement>('gen-location-field'),
@@ -119,6 +125,9 @@ const ui = {
   autoStartAt: el<HTMLInputElement>('auto-start-at'),
   autoStart: el<HTMLButtonElement>('auto-start'),
   autoStop: el<HTMLButtonElement>('auto-stop'),
+  genOpen: el<HTMLButtonElement>('gen-open'),
+  genBack: el<HTMLButtonElement>('gen-back'),
+  genPage: el<HTMLElement>('gen-page'),
   autoStatus: el<HTMLParagraphElement>('auto-status'),
   autoStatusText: el<HTMLSpanElement>('auto-status-text'),
   autoClear: el<HTMLButtonElement>('auto-clear'),
@@ -175,6 +184,7 @@ const TYPE_DEFAULT_NAME: Record<ProductType, string> = {
   digital: 'Produk Digital',
   group_chat: 'Group Chat',
   event: 'Event',
+  physical: 'Produk Fisik',
 }
 
 // desktopCapture stream ids are bound to the frame that asked for them, so a
@@ -359,6 +369,23 @@ function autoError(message: string): void {
   ui.autoStatusText.textContent = message
 }
 
+let genScrollY = 0
+
+function showGenerator(open: boolean): void {
+  if (open) {
+    genScrollY = window.scrollY
+    window.scrollTo(0, 0)
+    const header = document.querySelector('header')
+    if (header) ui.genPage.style.top = `${header.getBoundingClientRect().bottom}px`
+  }
+  ui.genPage.hidden = !open
+  document.body.classList.toggle('gen-open', open)
+  if (open) ui.genPage.scrollTop = 0
+  const target = open ? ui.genBack : ui.genOpen
+  target.focus({ preventScroll: true })
+  if (!open) window.scrollTo(0, genScrollY)
+}
+
 function renderProductType(): void {
   for (const button of ui.autoType.querySelectorAll<HTMLButtonElement>('[data-type]')) {
     const active = button.dataset.type === productType
@@ -366,8 +393,16 @@ function renderProductType(): void {
     button.setAttribute('aria-pressed', String(active))
   }
   ui.autoImageLabel.textContent =
-    productType === 'event' ? 'Event Logo (required)' : 'Image URL (optional)'
+    productType === 'event'
+      ? 'Event Logo (required)'
+      : productType === 'physical'
+        ? 'Product Image (required)'
+        : 'Image URL (optional)'
   ui.autoEventSection.hidden = productType !== 'event'
+  ui.autoPhysicalSection.hidden = productType !== 'physical'
+  // Physical products cannot be free.
+  if (productType === 'physical' && priceMode === 'free') setPriceMode('fixed')
+  renderPriceMode()
 }
 
 function renderEventPlatform(): void {
@@ -412,6 +447,7 @@ const RANDOM_NAMES: Record<ProductType, string[]> = {
   digital: PRODUCT_NAMES,
   group_chat: GROUP_CHAT_NAMES,
   event: EVENT_NAMES,
+  physical: PHYSICAL_NAMES,
 }
 
 function pickRandomName(exclude?: string): string {
@@ -435,10 +471,13 @@ function setNamingMode(mode: 'fixed' | 'random'): void {
 
 function renderPriceMode(): void {
   for (const button of ui.autoPriceMode.querySelectorAll<HTMLButtonElement>('[data-price]')) {
+    const free = button.dataset.price === 'free'
     const active = button.dataset.price === priceMode
+    button.hidden = free && productType === 'physical'
     button.classList.toggle('active', active)
     button.setAttribute('aria-pressed', String(active))
   }
+  ui.autoPriceMode.classList.toggle('single', productType === 'physical')
   ui.autoPrice.readOnly = priceMode !== 'fixed'
 }
 
@@ -509,6 +548,11 @@ async function startAuto(): Promise<void> {
     return
   }
   const imageUrl = pickedImage || ui.autoImage.value
+  const stock = Number(ui.autoStock.value)
+  const weight = Number(ui.autoWeight.value)
+  const length = Number(ui.autoLength.value)
+  const width = Number(ui.autoWidth.value)
+  const height = Number(ui.autoHeight.value)
   if (productType === 'event') {
     const error = eventError({
       imageUrl,
@@ -519,11 +563,20 @@ async function startAuto(): Promise<void> {
     })
     if (error) return autoError(error)
   }
+  if (productType === 'physical') {
+    const error = physicalError({ imageUrl, stock, weight, length, width, height })
+    if (error) return autoError(error)
+  }
   const payload = {
     type: productType,
     count: autoCount,
     prefix: ui.autoPrefix.value,
     price: parseIdr(ui.autoPrice.value),
+    stock,
+    weight,
+    length,
+    width,
+    height,
     imageUrl,
     platform: eventPlatform,
     location: productType === 'event' ? ui.autoLocation.value : '',
@@ -1200,6 +1253,8 @@ ui.record.addEventListener('click', () => void toggleVideo())
 ui.viewMobile.addEventListener('click', () => void setViewport('mobile'))
 ui.viewDesktop.addEventListener('click', () => void setViewport('desktop'))
 ui.openConsole.addEventListener('click', () => void openConsole())
+ui.genOpen.addEventListener('click', () => showGenerator(true))
+ui.genBack.addEventListener('click', () => showGenerator(false))
 ui.autoStart.addEventListener('click', () => void startAuto())
 ui.autoStop.addEventListener('click', () => void stopAuto())
 ui.autoClear.addEventListener('click', () => void clearAuto())
@@ -1208,7 +1263,9 @@ ui.autoType.addEventListener('click', (event) => {
   const button = event.target.closest<HTMLButtonElement>('[data-type]')
   if (!button) return
   const type = button.dataset.type
-  setProductType(type === 'group_chat' || type === 'event' ? type : 'digital')
+  setProductType(
+    type === 'group_chat' || type === 'event' || type === 'physical' ? type : 'digital',
+  )
 })
 ui.autoPlatform.addEventListener('click', (event) => {
   if (!(event.target instanceof Element)) return

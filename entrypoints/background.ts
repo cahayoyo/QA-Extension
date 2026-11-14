@@ -19,7 +19,7 @@ import type {
   VideoResponse,
   VideoState,
 } from '../utils/types'
-import { AUTO_PROTOCOL, eventError } from '../utils/product'
+import { AUTO_PROTOCOL, eventError, physicalError } from '../utils/product'
 
 const MAX_STEPS = 50
 const MAX_CONSOLE = 30
@@ -602,8 +602,13 @@ async function handle(
         return { ok: false, error: 'Count must be between 1 and 5' }
       }
       const productType = message.payload.type
-      if (productType !== 'digital' && productType !== 'group_chat' && productType !== 'event') {
-        return { ok: false, error: 'Product type must be digital, group_chat, or event' }
+      if (
+        productType !== 'digital' &&
+        productType !== 'group_chat' &&
+        productType !== 'event' &&
+        productType !== 'physical'
+      ) {
+        return { ok: false, error: 'Product type must be digital, group_chat, event, or physical' }
       }
       const prefix = String(message.payload.prefix ?? '').trim()
       if (!prefix) {
@@ -621,12 +626,21 @@ async function handle(
       const linkEvent = String(message.payload.linkEvent ?? '').trim()
       const platform = message.payload.platform === 'online' ? 'online' : 'onsite'
       const startEvent = String(message.payload.startEvent ?? '').trim()
+      const stock = Number(message.payload.stock)
+      const weight = Number(message.payload.weight)
+      const length = Number(message.payload.length)
+      const width = Number(message.payload.width)
+      const height = Number(message.payload.height)
       if (productType === 'event') {
         const error = eventError({ imageUrl, location, linkEvent, platform, startEvent })
         if (error) return { ok: false, error }
         if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(startEvent)) {
           return { ok: false, error: 'Event start date is invalid' }
         }
+      }
+      if (productType === 'physical') {
+        const error = physicalError({ imageUrl, stock, weight, length, width, height })
+        if (error) return { ok: false, error }
       }
 
       // Refuse to run on a content script left over from an older extension build.
@@ -648,6 +662,11 @@ async function handle(
             count,
             prefix,
             price,
+            stock,
+            weight,
+            length,
+            width,
+            height,
             imageUrl,
             platform,
             location,

@@ -42,6 +42,11 @@
         <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
         <path d="M3.3 7 12 12l8.7-5M12 22V12" />
       </symbol>
+      <symbol id="i-package" viewBox="0 0 24 24">
+        <path d="m7.5 4.27 9 5.15" />
+        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+        <path d="m3.3 7 8.7 5 8.7-5M12 22V12" />
+      </symbol>
       <symbol id="i-tag" viewBox="0 0 24 24">
         <path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42z" />
         <circle cx="7.5" cy="7.5" r="1" />
@@ -442,14 +447,18 @@
       </div>
     </details>
 
-    <details class="ticket generator">
-      <summary>
-        <span class="summary-title">
+    <section id="gen-page" class="generator gen-page" hidden>
+      <div class="gen-page-head">
+        <button id="gen-back" class="icon-btn" type="button" aria-label="Back to dashboard">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+        <span class="gen-page-title">
           <svg class="hdr-ico" aria-hidden="true"><use href="#i-layers" /></svg>
-          <span>Generate Products</span>
+          Generate Products
         </span>
-        <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
-      </summary>
+      </div>
 
       <form>
         <section class="gen-section">
@@ -469,6 +478,10 @@
             <button type="button" data-type="event" aria-pressed="false">
               <svg aria-hidden="true"><use href="#i-ticket" /></svg>
               Event
+            </button>
+            <button type="button" data-type="physical" aria-pressed="false">
+              <svg aria-hidden="true"><use href="#i-package" /></svg>
+              Physical
             </button>
           </div>
         </section>
@@ -568,6 +581,35 @@
           </label>
         </section>
 
+        <section id="gen-physical-section" class="gen-section" hidden>
+          <span class="gen-label">
+            <svg class="gen-ico" aria-hidden="true"><use href="#i-package" /></svg>
+            Product Details
+          </span>
+          <label class="gen-field">
+            <span class="gen-label">Stock</span>
+            <input id="auto-stock" type="number" min="1" step="1" value="100" />
+          </label>
+          <div class="gen-grid">
+            <label class="gen-field">
+              <span class="gen-label">Weight</span>
+              <input id="auto-weight" type="number" min="1" step="1" value="5" />
+            </label>
+            <label class="gen-field">
+              <span class="gen-label">Length</span>
+              <input id="auto-length" type="number" min="1" step="1" value="1" />
+            </label>
+            <label class="gen-field">
+              <span class="gen-label">Width</span>
+              <input id="auto-width" type="number" min="1" step="1" value="1" />
+            </label>
+            <label class="gen-field">
+              <span class="gen-label">Height</span>
+              <input id="auto-height" type="number" min="1" step="1" value="1" />
+            </label>
+          </div>
+        </section>
+
         <section id="gen-event-section" class="gen-section" hidden>
           <span class="gen-label">
             <svg class="gen-ico" aria-hidden="true"><use href="#i-ticket" /></svg>
@@ -611,7 +653,7 @@
         <button id="auto-clear" class="link-btn" type="button" aria-label="Clear results">Clear</button>
       </p>
       <ol id="auto-results" class="auto-results"></ol>
-    </details>
+    </section>
 
     <div class="actions center">
       <button id="shot" type="button">
@@ -646,6 +688,17 @@
           <path d="M11 18h2" />
         </svg>
         Mobile View
+      </button>
+    </div>
+
+    <div class="actions center">
+      <button id="gen-open" class="primary" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m12 2 9 5-9 5-9-5z" />
+          <path d="m3 12 9 5 9-5" />
+          <path d="m3 17 9 5 9-5" />
+        </svg>
+        Generate Products
       </button>
     </div>
 

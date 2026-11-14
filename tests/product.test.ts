@@ -7,6 +7,8 @@ import {
   eventError,
   eventPayload,
   groupChatPayload,
+  physicalError,
+  physicalPayload,
   productPayload,
 } from '../utils/product.ts'
 import type { AutoConfig } from '../utils/types.ts'
@@ -16,6 +18,11 @@ const config: AutoConfig = {
   count: 2,
   prefix: ' QA Digital ',
   price: 50000,
+  stock: 100,
+  weight: 500,
+  length: 10,
+  width: 10,
+  height: 5,
   imageUrl: '',
   platform: 'onsite',
   location: '',
@@ -169,5 +176,54 @@ assert.equal(
 assert.equal(eventError({ ...eventConfig, location: '' }), 'Event location is required.')
 assert.equal(eventError({ ...onlineConfig, linkEvent: '  ' }), 'Event link is required.')
 assert.equal(eventError({ ...eventConfig, startEvent: '' }), 'Event start date and time is required.')
+
+const physicalConfig: AutoConfig = {
+  ...config,
+  type: 'physical',
+  imageUrl: 'https://x/product.webp',
+  price: 5000,
+}
+const physical = physicalPayload('141259', 'Produk Fisik 1', physicalConfig) as {
+  type: string
+  user_id: number
+  physical_product: Record<string, unknown>
+}
+assert.equal(physical.type, 'physical')
+assert.equal(physical.user_id, 141259)
+assert.equal(physical.physical_product.name, 'Produk Fisik 1')
+assert.equal(physical.physical_product.product_category, 98)
+assert.equal(physical.physical_product.price, 5000)
+assert.equal(physical.physical_product.stock, 100)
+assert.equal(physical.physical_product.package_weight, 500)
+assert.equal(physical.physical_product.package_length, 10)
+assert.equal(physical.physical_product.package_width, 10)
+assert.equal(physical.physical_product.package_height, 5)
+assert.deepEqual(physical.physical_product.file_detail_product, [
+  { link: 'https://x/product.webp', file_type: 'image', position: 1, source_link: 'upload' },
+])
+assert.deepEqual(physical.physical_product.physical_product_sellable_unit, [
+  {
+    price: 5000,
+    stock: 100,
+    discount_price: 0,
+    weight: 500,
+    length: 10,
+    width: 10,
+    height: 5,
+  },
+])
+assert.deepEqual(JSON.parse(String(physical.physical_product.form)), [
+  { label: 'Email', required: true },
+  { label: 'Nomor WhatsApp', required: true },
+  { label: 'Nama Pembeli', required: true },
+])
+assert.equal((productPayload('1', 'A', physicalConfig) as { type: string }).type, 'physical')
+assert.equal(physicalError(physicalConfig), null)
+assert.equal(physicalError({ ...physicalConfig, imageUrl: '  ' }), 'Product image is required.')
+assert.equal(physicalError({ ...physicalConfig, stock: 0 }), 'Stock must be 1 or more.')
+assert.equal(physicalError({ ...physicalConfig, weight: 0 }), 'Package weight must be more than 0.')
+assert.equal(physicalError({ ...physicalConfig, length: 0 }), 'Package length must be more than 0.')
+assert.equal(physicalError({ ...physicalConfig, width: 0 }), 'Package width must be more than 0.')
+assert.equal(physicalError({ ...physicalConfig, height: 0 }), 'Package height must be more than 0.')
 
 console.log('product.test: ok')
