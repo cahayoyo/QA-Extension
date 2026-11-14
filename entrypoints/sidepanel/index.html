@@ -453,6 +453,78 @@
       </button>
     </div>
 
+    <details class="ticket">
+      <summary>
+        <span class="summary-title">
+          <svg class="hdr-ico" aria-hidden="true"><use href="#i-layers" /></svg>
+          <span>Generate Digital Products</span>
+        </span>
+        <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
+      </summary>
+
+      <form id="auto-form">
+        <div class="auto-field">
+          <span class="auto-count-label">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <path d="M21 3v6h-6" />
+            </svg>
+            Number of Products
+          </span>
+          <div id="auto-count" class="segmented" role="group" aria-label="Number of products">
+            <button type="button" data-count="1" class="active" aria-pressed="true">1</button>
+            <button type="button" data-count="2" aria-pressed="false">2</button>
+            <button type="button" data-count="3" aria-pressed="false">3</button>
+            <button type="button" data-count="4" aria-pressed="false">4</button>
+            <button type="button" data-count="5" aria-pressed="false">5</button>
+          </div>
+        </div>
+        <div class="auto-field">
+          <span class="auto-count-label">Naming</span>
+          <div id="auto-mode" class="segmented" role="group" aria-label="Naming mode">
+            <button type="button" data-mode="fixed" class="active" aria-pressed="true">Fixed</button>
+            <button type="button" data-mode="random" aria-pressed="false">Random</button>
+          </div>
+        </div>
+        <label>
+          Product Name
+          <div class="name-field">
+            <input id="auto-prefix" type="text" value="Produk Digital" />
+            <button id="auto-refresh" class="name-refresh" type="button" title="Pick another name" aria-label="Pick another random name" hidden>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <path d="M21 3v6h-6" />
+              </svg>
+            </button>
+          </div>
+        </label>
+        <label>
+          Price (IDR)
+          <div class="money-field">
+            <span>Rp</span>
+            <input id="auto-price" type="text" inputmode="numeric" autocomplete="off" value="5.000" />
+          </div>
+        </label>
+        <label>
+          Image URL (optional)
+          <input id="auto-image" type="url" placeholder="https://..." />
+        </label>
+      </form>
+
+      <div class="actions">
+        <button id="auto-start" class="primary" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Generate
+        </button>
+        <button id="auto-stop" class="danger" type="button" hidden>Stop</button>
+      </div>
+
+      <p id="auto-status" class="hint" hidden></p>
+      <ol id="auto-results" class="auto-results"></ol>
+    </details>
+
     <div id="record-status" class="hint" hidden></div>
 
     <section id="record-card" class="record-card" hidden>

@@ -1,6 +1,15 @@
 import { browser } from 'wxt/browser'
-import type { ConsoleEntry, NetworkEntry, PageInfo, PageStats, StepEvent } from '../utils/types'
+import type {
+  AutoConfig,
+  AutoItem,
+  ConsoleEntry,
+  NetworkEntry,
+  PageInfo,
+  PageStats,
+  StepEvent,
+} from '../utils/types'
 import { envOf } from '../utils/env'
+import { autoName, digitalPayload } from '../utils/product'
 
 const MATCHES = ['https://linkreator.id/*', 'https://staging.linkreator.id/*']
 const SOURCE = 'qa-linkreator'
@@ -10,6 +19,7 @@ let cachedUser: PageInfo['user'] = null
 let cachedAt = 0
 let cachedStats: PageStats | null = null
 let statsCachedAt = 0
+let autoStop = false
 
 function readBuildId(): string | null {
   const node = document.getElementById('__NEXT_DATA__')
@@ -410,15 +420,89 @@ function sendConsole(entry: ConsoleEntry): void {
   void browser.runtime.sendMessage({ type: 'qa:console', payload: entry })
 }
 
+const AUTO_DELAY_MS = 300
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function createDigitalProduct(
+  userId: string,
+  name: string,
+  config: AutoConfig,
+  index: number,
+): Promise<AutoItem> {
+  try {
+    const response = await fetch('/api/product-catalog/data', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', 'Request-From': 'user' },
+      body: JSON.stringify(digitalPayload(userId, name, config)),
+    })
+    const json = (await response.json().catch(() => null)) as {
+      status?: number
+      message?: string
+      data?: { product?: { id?: number } }
+    } | null
+    const id = json?.data?.product?.id
+    if (!response.ok || json?.status !== 200 || typeof id !== 'number') {
+      return { index, name, ok: false, error: json?.message || `HTTP ${response.status}` }
+    }
+    return { index, name, ok: true, id }
+  } catch (error) {
+    return { index, name, ok: false, error: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+async function runAutoCreate(config: AutoConfig): Promise<void> {
+  autoStop = false
+  const user = await fetchUser()
+  let error: string | undefined
+
+  if (!user?.id) {
+    error = 'Not signed in to Linkreator.'
+  } else {
+    const status = recordOf(await getJson('/api/user/dashboard/status'))
+    const startIndex = numberOf(status, 'total_product') + 1
+    for (let index = 1; index <= config.count; index++) {
+      if (autoStop) break
+      const name = autoName(config.prefix, startIndex + index - 1)
+      const item = await createDigitalProduct(user.id, name, config, index)
+      await browser.runtime.sendMessage({ type: 'qa:auto-progress', payload: item })
+      if (!item.ok) {
+        error = `#${index}: ${item.error}`
+        break
+      }
+      if (index < config.count) await sleep(AUTO_DELAY_MS)
+    }
+  }
+
+  statsCachedAt = 0
+  await browser.runtime.sendMessage({ type: 'qa:auto-finished', payload: { error } })
+  void sendPage()
+}
+
 export default defineContentScript({
   matches: MATCHES,
   runAt: 'document_idle',
 
   main() {
     void sendPage()
+    void browser.runtime.sendMessage({ type: 'qa:auto-ready' })
 
     browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-      if ((message as { type?: string } | null)?.type !== 'qa:refresh') return
+      const type = (message as { type?: string } | null)?.type
+      if (type === 'qa:auto-run') {
+        void runAutoCreate((message as { payload: AutoConfig }).payload)
+        sendResponse({ ok: true })
+        return
+      }
+      if (type === 'qa:auto-stop') {
+        autoStop = true
+        sendResponse({ ok: true })
+        return
+      }
+      if (type !== 'qa:refresh') return
       void refreshPage().then(sendResponse)
       return true
     })

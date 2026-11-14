@@ -113,6 +113,30 @@ export type VideoClip = {
   bytes: number
 }
 
+export type AutoConfig = {
+  count: number
+  prefix: string
+  price: number
+  imageUrl: string
+}
+
+export type AutoItem = {
+  index: number
+  name: string
+  ok: boolean
+  id?: number
+  error?: string
+}
+
+export type AutoJob = {
+  tabId: number
+  running: boolean
+  done: number
+  total: number
+  items: AutoItem[]
+  error?: string
+}
+
 export type RuntimeMessage =
   | { type: 'qa:page'; payload: PageInfo }
   | { type: 'qa:step'; payload: StepEvent }
@@ -138,6 +162,12 @@ export type RuntimeMessage =
   | { type: 'qa:video-finished'; payload: VideoClip }
   | { type: 'qa:console-open' }
   | { type: 'qa:tab-capture'; payload: { tabId: number } }
+  | { type: 'qa:auto-start'; payload: AutoConfig }
+  | { type: 'qa:auto-stop' }
+  | { type: 'qa:auto-state' }
+  | { type: 'qa:auto-ready' }
+  | { type: 'qa:auto-progress'; payload: AutoItem }
+  | { type: 'qa:auto-finished'; payload: { error?: string } }
 
 export type OffscreenMessage =
   | { target: 'offscreen'; type: 'start'; streamId: string; base: string }
@@ -152,6 +182,11 @@ export type VideoEndedMessage = {
 export type PageUpdatedMessage = {
   type: 'qa:page-updated'
   payload: PageInfo
+}
+
+export type AutoUpdatedMessage = {
+  type: 'qa:auto-update'
+  payload: AutoJob | null
 }
 
 export type CaptureResponse =
@@ -171,6 +206,8 @@ export type ScreenshotResponse =
   | { ok: false; error: string }
 
 export type ActionResponse = { ok: true } | { ok: false; error: string }
+
+export type AutoResponse = { ok: true; job?: AutoJob | null } | { ok: false; error: string }
 
 export type VideoResponse = {
   ok: boolean

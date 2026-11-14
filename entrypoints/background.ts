@@ -1,6 +1,8 @@
 import { browser } from 'wxt/browser'
 import type {
   ActionResponse,
+  AutoJob,
+  AutoResponse,
   CaptureData,
   CaptureResponse,
   ConsoleEntry,
@@ -22,6 +24,7 @@ const MAX_STEPS = 50
 const MAX_CONSOLE = 30
 const MAX_NETWORK = 40
 const STATE_PREFIX = 'qa:state:'
+const AUTO_PREFIX = 'qa:auto:'
 const VIDEO_KEY = 'qa:video'
 const CLIP_KEY = 'qa:video-clip'
 const VIEWPORT_KEY = 'qa:viewport'
@@ -85,6 +88,32 @@ async function mutate(tabId: number, change: (state: TabState) => void): Promise
 function push<T>(list: T[], item: T, max: number): void {
   list.push(item)
   if (list.length > max) list.splice(0, list.length - max)
+}
+
+async function loadJob(tabId: number): Promise<AutoJob | null> {
+  const key = `${AUTO_PREFIX}${tabId}`
+  const stored = await browser.storage.session.get(key)
+  return (stored[key] as AutoJob | undefined) ?? null
+}
+
+async function saveJob(job: AutoJob): Promise<void> {
+  await browser.storage.session.set({ [`${AUTO_PREFIX}${job.tabId}`]: job })
+}
+
+function broadcastJob(job: AutoJob | null): void {
+  void browser.runtime
+    .sendMessage({ type: 'qa:auto-update', payload: job })
+    .catch(() => undefined)
+}
+
+async function runningJob(): Promise<AutoJob | null> {
+  const stored = await browser.storage.session.get(null)
+  for (const [key, value] of Object.entries(stored)) {
+    if (!key.startsWith(AUTO_PREFIX)) continue
+    const job = value as AutoJob
+    if (job?.running) return job
+  }
+  return null
 }
 
 // webRequest sees the call, the page hook sees its bodies; match the two so one
@@ -260,7 +289,7 @@ async function refreshTabPage(tabId: number): Promise<PageInfo | null> {
 async function handle(
   message: RuntimeMessage,
   sender: { tab?: { id?: number } },
-): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | VideoResponse | ActionResponse | RecordResponse | { ok: true }> {
+): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | VideoResponse | ActionResponse | AutoResponse | RecordResponse | { ok: true }> {
   const senderTabId = sender.tab?.id
 
   switch (message.type) {
@@ -562,6 +591,98 @@ async function handle(
       }
       return { ok: true, data: state, tabId }
     }
+    case 'qa:auto-start': {
+      const tabId = await activeTabId()
+      if (tabId == null) return { ok: false, error: 'No active tab to generate products' }
+      if (await runningJob()) return { ok: false, error: 'A generation is already running' }
+
+      const count = Math.floor(Number(message.payload.count))
+      if (!Number.isFinite(count) || count < 1 || count > 5) {
+        return { ok: false, error: 'Count must be between 1 and 5' }
+      }
+      const prefix = String(message.payload.prefix ?? '').trim()
+      if (!prefix) {
+        return { ok: false, error: 'Product name is required' }
+      }
+      const price = Math.floor(Number(message.payload.price))
+      if (!Number.isFinite(price) || price < 0) {
+        return { ok: false, error: 'Price must be 0 or more' }
+      }
+      const imageUrl = String(message.payload.imageUrl ?? '').trim()
+      if (imageUrl && !/^https:\/\//i.test(imageUrl)) {
+        return { ok: false, error: 'Image URL must start with https://' }
+      }
+
+      const job: AutoJob = { tabId, running: true, done: 0, total: count, items: [] }
+      await saveJob(job)
+      broadcastJob(job)
+      try {
+        await browser.tabs.sendMessage(tabId, {
+          type: 'qa:auto-run',
+          payload: { count, prefix, price, imageUrl },
+        })
+      } catch {
+        job.running = false
+        job.error = 'Open a Linkreator page first, then try again.'
+        await saveJob(job)
+        broadcastJob(job)
+        return { ok: false, error: job.error }
+      }
+      return { ok: true, job }
+    }
+    case 'qa:auto-stop': {
+      const tabId = await activeTabId()
+      const job = (tabId != null ? await loadJob(tabId) : null) ?? (await runningJob())
+      if (!job) return { ok: true, job: null }
+      job.running = false
+      await saveJob(job)
+      broadcastJob(job)
+      void browser.tabs.sendMessage(job.tabId, { type: 'qa:auto-stop' }).catch(() => undefined)
+      return { ok: true, job }
+    }
+    case 'qa:auto-state': {
+      const tabId = await activeTabId()
+      const job = (tabId != null ? await loadJob(tabId) : null) ?? (await runningJob())
+      return { ok: true, job }
+    }
+    case 'qa:auto-ready': {
+      // A reload kills the content script loop, so any running job is dead.
+      if (senderTabId != null) {
+        const job = await loadJob(senderTabId)
+        if (job?.running) {
+          job.running = false
+          job.error = 'Page reloaded; generation stopped.'
+          await saveJob(job)
+          broadcastJob(job)
+        }
+      }
+      return { ok: true }
+    }
+    case 'qa:auto-progress': {
+      if (senderTabId != null) {
+        const job = await loadJob(senderTabId)
+        if (job) {
+          job.items.push(message.payload)
+          job.done = job.items.length
+          if (job.done >= job.total) job.running = false
+          await saveJob(job)
+          broadcastJob(job)
+        }
+      }
+      return { ok: true }
+    }
+    case 'qa:auto-finished': {
+      if (senderTabId != null) {
+        const job = await loadJob(senderTabId)
+        if (job) {
+          job.running = false
+          if (message.payload.error) job.error = message.payload.error
+          await saveJob(job)
+          broadcastJob(job)
+        }
+      }
+      return { ok: true }
+    }
     default:
       return { ok: false, error: 'Unknown message' }
   }
@@ -576,6 +697,7 @@ export default defineBackground(() => {
   browser.tabs.onRemoved.addListener((tabId) => {
     pending.delete(tabId)
     void browser.storage.session.remove(stateKey(tabId))
+    void browser.storage.session.remove(`${AUTO_PREFIX}${tabId}`)
     void finishVideoForClosedTab(tabId)
   })
 

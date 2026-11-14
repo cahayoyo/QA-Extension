@@ -1,8 +1,13 @@
 import { browser } from 'wxt/browser'
 import { envLabel } from '../../utils/env'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
+import { formatIdr, parseIdr } from '../../utils/idr'
+import { PRODUCT_NAMES } from '../../utils/product-names'
 import type {
   ActionResponse,
+  AutoJob,
+  AutoResponse,
+  AutoUpdatedMessage,
   CaptureData,
   CaptureResponse,
   MetaResponse,
@@ -90,6 +95,16 @@ const ui = {
   viewMobile: el<HTMLButtonElement>('view-mobile'),
   viewDesktop: el<HTMLButtonElement>('view-desktop'),
   openConsole: el<HTMLButtonElement>('open-console'),
+  autoCount: el<HTMLDivElement>('auto-count'),
+  autoMode: el<HTMLDivElement>('auto-mode'),
+  autoRefresh: el<HTMLButtonElement>('auto-refresh'),
+  autoPrefix: el<HTMLInputElement>('auto-prefix'),
+  autoPrice: el<HTMLInputElement>('auto-price'),
+  autoImage: el<HTMLInputElement>('auto-image'),
+  autoStart: el<HTMLButtonElement>('auto-start'),
+  autoStop: el<HTMLButtonElement>('auto-stop'),
+  autoStatus: el<HTMLParagraphElement>('auto-status'),
+  autoResults: el<HTMLOListElement>('auto-results'),
   recordLabel: el<HTMLSpanElement>('record-label'),
   recordTime: el<HTMLSpanElement>('record-time'),
   recordStatus: el<HTMLDivElement>('record-status'),
@@ -124,6 +139,10 @@ let current: CaptureData | null = null
 let shotDataUrl: string | null = null
 let video: VideoState | null = null
 let clip: VideoClip | null = null
+let autoJob: AutoJob | null = null
+let autoCount = 1
+let namingMode: 'fixed' | 'random' = 'fixed'
+let fixedName = ui.autoPrefix.value
 let recordTab: number | null = null
 let videoTimer: number | null = null
 
@@ -303,6 +322,137 @@ function renderRecording(): void {
   const active = current?.recording ?? false
   ui.start.disabled = active
   ui.stop.disabled = !active
+}
+
+function autoError(message: string): void {
+  ui.autoStatus.hidden = false
+  ui.autoStatus.classList.add('error')
+  ui.autoStatus.textContent = message
+}
+
+function renderAutoCount(): void {
+  for (const button of ui.autoCount.querySelectorAll<HTMLButtonElement>('[data-count]')) {
+    const active = Number(button.dataset.count) === autoCount
+    button.classList.toggle('active', active)
+    button.setAttribute('aria-pressed', String(active))
+  }
+}
+
+function renderAutoMode(): void {
+  for (const button of ui.autoMode.querySelectorAll<HTMLButtonElement>('[data-mode]')) {
+    const active = button.dataset.mode === namingMode
+    button.classList.toggle('active', active)
+    button.setAttribute('aria-pressed', String(active))
+  }
+  ui.autoPrefix.readOnly = namingMode === 'random'
+  ui.autoRefresh.hidden = namingMode !== 'random'
+}
+
+function pickRandomName(exclude?: string): string {
+  const pool = PRODUCT_NAMES.filter((name) => name !== exclude)
+  const index = Math.floor(Math.random() * pool.length)
+  return pool[index] ?? PRODUCT_NAMES[0] ?? ''
+}
+
+function setNamingMode(mode: 'fixed' | 'random'): void {
+  if (mode === namingMode) return
+  if (mode === 'random') {
+    if (ui.autoPrefix.value.trim()) fixedName = ui.autoPrefix.value
+    ui.autoPrefix.value = pickRandomName()
+  } else {
+    ui.autoPrefix.value = fixedName
+  }
+  namingMode = mode
+  renderAutoMode()
+}
+
+function renderAuto(): void {
+  const job = autoJob
+  ui.autoStart.disabled = job?.running ?? false
+  ui.autoStop.hidden = !job?.running
+  ui.autoStatus.hidden = !job
+  ui.autoStatus.classList.toggle('error', Boolean(job?.error))
+
+  if (job) {
+    if (job.running) {
+      ui.autoStatus.textContent = `Creating ${Math.min(job.done + 1, job.total)}/${job.total}...`
+    } else if (job.error) {
+      ui.autoStatus.textContent = job.error
+    } else {
+      const created = job.items.filter((item) => item.ok).length
+      ui.autoStatus.textContent =
+        job.done >= job.total
+          ? `Done: ${created}/${job.total} products created.`
+          : `Stopped: ${created}/${job.total} products created.`
+    }
+  }
+
+  ui.autoResults.replaceChildren(
+    ...(job?.items ?? []).map((item) => {
+      const li = document.createElement('li')
+      li.className = item.ok ? 'auto-ok' : 'auto-fail'
+      li.textContent = item.ok
+        ? `#${item.index} ID ${item.id} - ${item.name}`
+        : `#${item.index} failed - ${item.error}`
+      return li
+    }),
+  )
+}
+
+async function startAuto(): Promise<void> {
+  if (current?.page?.env === 'production' && !window.confirm('This is a PRODUCTION page. Generate products anyway?')) {
+    return
+  }
+  const payload = {
+    count: autoCount,
+    prefix: ui.autoPrefix.value,
+    price: parseIdr(ui.autoPrice.value),
+    imageUrl: ui.autoImage.value,
+  }
+  ui.autoStart.disabled = true
+  try {
+    const response = (await browser.runtime.sendMessage({
+      type: 'qa:auto-start',
+      payload,
+    })) as AutoResponse
+    if (!response.ok) {
+      autoError(response.error)
+      return
+    }
+    autoJob = response.job ?? null
+    renderAuto()
+  } catch (error) {
+    autoError(error instanceof Error ? error.message : String(error))
+  } finally {
+    ui.autoStart.disabled = autoJob?.running ?? false
+  }
+}
+
+async function stopAuto(): Promise<void> {
+  ui.autoStop.disabled = true
+  try {
+    const response = (await browser.runtime.sendMessage({ type: 'qa:auto-stop' })) as AutoResponse
+    if (response.ok) {
+      autoJob = response.job ?? autoJob
+      renderAuto()
+    }
+  } catch {
+    // the broadcast still updates the panel
+  } finally {
+    ui.autoStop.disabled = false
+  }
+}
+
+async function syncAuto(): Promise<void> {
+  try {
+    const response = (await browser.runtime.sendMessage({ type: 'qa:auto-state' })) as AutoResponse
+    if (response.ok) {
+      autoJob = response.job ?? null
+      renderAuto()
+    }
+  } catch {
+    // the panel still works without saved state
+  }
 }
 
 function render(): void {
@@ -907,6 +1057,27 @@ ui.record.addEventListener('click', () => void toggleVideo())
 ui.viewMobile.addEventListener('click', () => void setViewport('mobile'))
 ui.viewDesktop.addEventListener('click', () => void setViewport('desktop'))
 ui.openConsole.addEventListener('click', () => void openConsole())
+ui.autoStart.addEventListener('click', () => void startAuto())
+ui.autoStop.addEventListener('click', () => void stopAuto())
+ui.autoCount.addEventListener('click', (event) => {
+  if (!(event.target instanceof Element)) return
+  const button = event.target.closest<HTMLButtonElement>('[data-count]')
+  if (!button) return
+  autoCount = Number(button.dataset.count)
+  renderAutoCount()
+})
+ui.autoMode.addEventListener('click', (event) => {
+  if (!(event.target instanceof Element)) return
+  const button = event.target.closest<HTMLButtonElement>('[data-mode]')
+  if (!button) return
+  setNamingMode(button.dataset.mode === 'random' ? 'random' : 'fixed')
+})
+ui.autoRefresh.addEventListener('click', () => {
+  ui.autoPrefix.value = pickRandomName(ui.autoPrefix.value)
+})
+ui.autoPrice.addEventListener('input', () => {
+  ui.autoPrice.value = formatIdr(ui.autoPrice.value)
+})
 ui.playVideo.addEventListener('click', togglePlay)
 ui.recordPreview.addEventListener('click', togglePlay)
 ui.seekVideo.addEventListener('input', seekVideo)
@@ -939,13 +1110,18 @@ for (const input of [ui.title, ui.summary, ui.expected, ui.actual, ui.notes]) {
 ui.device.addEventListener('change', updatePreview)
 
 browser.runtime.onMessage.addListener((message) => {
-  const msg = message as PageUpdatedMessage | VideoEndedMessage | null
+  const msg = message as PageUpdatedMessage | VideoEndedMessage | AutoUpdatedMessage | null
   if (msg?.type === 'qa:page-updated') {
     current = current
       ? { ...current, page: msg.payload }
       : { page: msg.payload, steps: [], console: [], network: [], recording: false, logs: false }
     renderMeta(msg.payload)
     updatePreview()
+    return
+  }
+  if (msg?.type === 'qa:auto-update') {
+    autoJob = msg.payload
+    renderAuto()
     return
   }
   if (msg?.type !== 'qa:video-ended') return
@@ -958,3 +1134,6 @@ browser.runtime.onMessage.addListener((message) => {
 
 void refresh()
 void syncVideo()
+void syncAuto()
+renderAutoCount()
+renderAutoMode()
