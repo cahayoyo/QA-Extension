@@ -63,15 +63,18 @@
       </summary>
 
       <div class="user-card">
-        <div class="avatar">QA</div>
+        <img class="avatar" src="/icon/128.png" alt="Linkreator" />
         <div class="identity">
           <span id="full-name" class="identity-name">-</span>
           <span id="email" class="identity-mail">-</span>
         </div>
         <button id="copy-email" class="icon-btn" type="button" aria-label="Copy email">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
+          <svg class="ico-copy" viewBox="0 0 24 24" aria-hidden="true">
             <rect x="9" y="9" width="12" height="12" rx="2" />
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+          <svg class="ico-check" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 6 9 17l-5-5" />
           </svg>
         </button>
       </div>
@@ -323,7 +326,7 @@
       <summary>
         <span class="summary-title">
           <svg class="hdr-ico" aria-hidden="true"><use href="#i-ticket" /></svg>
-          <span>Ticket</span>
+          <span>Jarvis Ticket</span>
         </span>
         <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
       </summary>
@@ -338,7 +341,10 @@
           <textarea id="summary" rows="2"></textarea>
         </label>
 
-        <h2>Step to Reproduce (<span id="step-count">0</span>)</h2>
+        <h2 class="steps-head">
+          <span>Step to Reproduce (<span id="step-count">0</span>)</span>
+          <button id="steps-clear" class="link-btn" type="button">Remove all</button>
+        </h2>
 
         <div class="actions">
           <button id="start" class="primary" type="button">
@@ -372,6 +378,10 @@
             <option>Mobile</option>
             <option>Both</option>
           </select>
+        </label>
+        <label>
+          Additional Notes
+          <textarea id="notes" rows="2"></textarea>
         </label>
       </form>
 

@@ -109,12 +109,14 @@ const ui = {
   device: el<HTMLSelectElement>('device'),
   expected: el<HTMLTextAreaElement>('expected'),
   actual: el<HTMLTextAreaElement>('actual'),
+  notes: el<HTMLTextAreaElement>('notes'),
   copy: el<HTMLButtonElement>('copy'),
   clearForm: el<HTMLButtonElement>('clear-form'),
   start: el<HTMLButtonElement>('start'),
   stop: el<HTMLButtonElement>('stop'),
   preview: el<HTMLPreElement>('preview'),
   stepCount: el<HTMLSpanElement>('step-count'),
+  stepsClear: el<HTMLButtonElement>('steps-clear'),
   steps: el<HTMLOListElement>('steps'),
 }
 
@@ -151,6 +153,7 @@ function readForm(): ReportForm {
     device: ui.device.value as ReportForm['device'],
     expected: ui.expected.value,
     actual: ui.actual.value,
+    notes: ui.notes.value,
   }
 }
 
@@ -306,6 +309,7 @@ function render(): void {
   renderMeta(current?.page ?? null)
 
   ui.stepCount.textContent = String(current?.steps.length ?? 0)
+  ui.stepsClear.hidden = !current?.steps.length
   ui.steps.replaceChildren(
     ...(current?.steps ?? []).map((step, index) => {
       const item = document.createElement('li')
@@ -823,6 +827,17 @@ async function removeStep(index: number): Promise<void> {
   }
 }
 
+async function clearSteps(): Promise<void> {
+  if (!current) return
+  current = { ...current, steps: [] }
+  render()
+  try {
+    await browser.runtime.sendMessage({ type: 'qa:steps-clear' })
+  } catch {
+    // steps are already hidden locally
+  }
+}
+
 async function clearForm(): Promise<void> {
   ui.title.form?.reset()
   if (current) current = { ...current, steps: [], console: [], network: [] }
@@ -909,6 +924,7 @@ ui.copy.addEventListener('click', () => void copyReport())
 ui.clearForm.addEventListener('click', () => void clearForm())
 ui.start.addEventListener('click', () => void setRecording(true))
 ui.stop.addEventListener('click', () => void setRecording(false))
+ui.stepsClear.addEventListener('click', () => void clearSteps())
 ui.copyShot.addEventListener('click', () => void copyShot())
 ui.removeShot.addEventListener('click', removeShot)
 ui.shotPreview.addEventListener('load', () => {
@@ -917,7 +933,7 @@ ui.shotPreview.addEventListener('load', () => {
   ui.shotMeta.textContent = `${size} • ${type}`
 })
 
-for (const input of [ui.title, ui.summary, ui.expected, ui.actual]) {
+for (const input of [ui.title, ui.summary, ui.expected, ui.actual, ui.notes]) {
   input.addEventListener('input', updatePreview)
 }
 ui.device.addEventListener('change', updatePreview)

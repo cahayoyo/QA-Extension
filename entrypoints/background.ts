@@ -303,6 +303,15 @@ async function handle(
       }
       return { ok: true }
     }
+    case 'qa:steps-clear': {
+      const tabId = await activeTabId()
+      if (tabId != null) {
+        await mutate(tabId, (state) => {
+          state.steps = []
+        })
+      }
+      return { ok: true }
+    }
     case 'qa:network-clear': {
       await mutate(message.payload.tabId, (state) => {
         state.network = []

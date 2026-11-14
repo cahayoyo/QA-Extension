@@ -76,6 +76,7 @@ const form = {
   device: 'Desktop' as const,
   expected: 'Payment opens',
   actual: 'Nothing happens',
+  notes: 'Only on Brave',
 }
 
 const empty = buildMarkdown(base, form)
@@ -90,6 +91,7 @@ assert.match(empty, /^- Production$/m)
 assert.match(empty, /^- Desktop$/m)
 assert.match(empty, /^- User ID->1$/m)
 assert.match(empty, /^\*\*Additional Notes\*\*$/m)
+assert.match(empty, /^Only on Brave$/m)
 
 assert.match(buildMarkdown(base, { ...form, title: ' ' }), /^\*\*Bug Not Set Yet\*\*$/m)
 assert.match(buildMarkdown(base, { ...form, device: 'Both' }), /^- Desktop, Mobile$/m)

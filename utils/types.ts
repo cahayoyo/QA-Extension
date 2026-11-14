@@ -118,6 +118,7 @@ export type RuntimeMessage =
   | { type: 'qa:console'; payload: ConsoleEntry }
   | { type: 'qa:http'; payload: NetworkEntry }
   | { type: 'qa:step-remove'; payload: { index: number } }
+  | { type: 'qa:steps-clear' }
   | { type: 'qa:network-clear'; payload: { tabId: number } }
   | { type: 'qa:console-clear'; payload: { tabId: number } }
   | { type: 'qa:record'; payload: { active: boolean; tabId?: number } }

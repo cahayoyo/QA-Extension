@@ -233,17 +233,11 @@ button:focus-visible {
 }
 
 .avatar {
-  display: grid;
-  place-items: center;
   width: 46px;
   height: 46px;
   flex: none;
-  border-radius: 50%;
-  background: linear-gradient(140deg, #906bff, #6d3ff0);
-  color: #ffffff;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  padding: 2px;
+  object-fit: contain;
 }
 
 .identity {
@@ -350,7 +344,7 @@ button:focus-visible {
   gap: 10px;
   padding: 6.5px 11px;
   border-top: 1px solid var(--line-soft);
-  color: var(--ink);
+  color: #ffffff;
   font-size: 12px;
   line-height: 1.45;
 }
@@ -365,7 +359,7 @@ button:focus-visible {
   gap: 6px;
   max-width: 66%;
   flex-shrink: 0;
-  color: #c2cadb;
+  color: #ffffff;
 }
 
 .row > span:last-child {
@@ -376,7 +370,7 @@ button:focus-visible {
 
 .url {
   font-size: 12px;
-  color: #8f9ab2;
+  color: #ffffff;
   word-break: break-all;
 }
 
@@ -422,10 +416,6 @@ button:focus-visible {
   color: #ffffff;
   font-size: 12px;
   font-weight: 700;
-}
-
-.tx .row .label {
-  color: #e4e1f2;
 }
 
 .tx .row > span:last-child {
@@ -756,7 +746,7 @@ label {
   display: grid;
   gap: 3px;
   font-size: 12px;
-  color: var(--muted);
+  color: #ffffff;
 }
 
 input,
@@ -765,7 +755,7 @@ textarea {
   width: 100%;
   padding: 8px 10px;
   font: inherit;
-  color: var(--ink);
+  color: #ffffff;
   background: #0d1220;
   border: 1px solid #2c3550;
   border-radius: 7px;
@@ -789,7 +779,7 @@ h2 {
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: #ffffff;
 }
 
 form > h2 {
@@ -800,13 +790,36 @@ form > h2 {
   text-transform: none;
 }
 
+.steps-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.link-btn {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.link-btn:hover {
+  background: none;
+  border-color: transparent;
+  color: var(--danger);
+}
+
 pre {
   max-height: 320px;
   margin: 0 0 10px;
   padding: 9px;
   overflow: auto;
   font: 12px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace;
-  color: #d5d9ea;
+  color: #ffffff;
   background: #0c1120;
   border: 1px solid #252d43;
   border-radius: 7px;
@@ -912,15 +925,15 @@ li {
   margin-bottom: 0;
 }
 
-#copy-shot .ico-check {
+.ico-check {
   display: none;
 }
 
-#copy-shot.done .ico-copy {
+.done .ico-copy {
   display: none;
 }
 
-#copy-shot.done .ico-check {
+.done .ico-check {
   display: inline;
   color: var(--ok);
 }

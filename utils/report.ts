@@ -7,6 +7,7 @@ export type ReportForm = {
   device: 'Desktop' | 'Mobile' | 'Both'
   expected: string
   actual: string
+  notes: string
 }
 
 export function buildMarkdown(data: CaptureData, form: ReportForm): string {
@@ -42,7 +43,7 @@ export function buildMarkdown(data: CaptureData, form: ReportForm): string {
   lines.push(`- User ID->${user?.id || '-'}`)
   lines.push('')
   lines.push('**Additional Notes**')
-  lines.push('-')
+  lines.push(form.notes.trim() || '-')
 
   return lines.join('\n')
 }
