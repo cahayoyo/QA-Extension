@@ -181,9 +181,9 @@ button:focus-visible {
 .ticket > summary {
   margin: 0 -12px;
   padding: 13px 14px;
-  border-bottom: 1px solid #2b3349;
+  border-bottom: 1px solid #3c407c;
   border-radius: 10px 10px 0 0;
-  background: linear-gradient(180deg, #1e2639, #1a2132);
+  background: #2d3064;
 }
 
 .meta:not([open]) > summary,
@@ -425,7 +425,7 @@ button:focus-visible {
 
 .section.panel > summary.section-head {
   padding: 13px;
-  background: linear-gradient(180deg, #1e2639, #1a2132);
+  background: #2d3064;
   border-radius: 10px;
   font-size: 15px;
   font-weight: 700;
@@ -441,7 +441,7 @@ button:focus-visible {
 }
 
 .section.panel[open] > summary.section-head {
-  border-bottom: 1px solid #2b3349;
+  border-bottom: 1px solid #3c407c;
   border-radius: 10px 10px 0 0;
 }
 
@@ -451,6 +451,42 @@ button:focus-visible {
 
 .section.panel .row:last-child {
   border-bottom: 0;
+}
+
+.section.panel.tx {
+  border-color: #342b5e;
+  background: #100e1c;
+}
+
+.section.panel.tx .group-head {
+  margin: 10px 9px 4px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #2d3064;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tx .row .label {
+  color: #e4e1f2;
+}
+
+.tx .row > span:last-child {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.tx .group-head + .row {
+  border-top: 0;
+}
+
+.section-side .count {
+  padding: 3px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(12, 9, 30, 0.35);
+  color: #ded9f5;
 }
 
 .pill,
