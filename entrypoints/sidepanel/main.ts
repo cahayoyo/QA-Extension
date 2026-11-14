@@ -32,6 +32,8 @@ const ui = {
   userId: el<HTMLSpanElement>('user-id'),
   fullName: el<HTMLSpanElement>('full-name'),
   email: el<HTMLSpanElement>('email'),
+  accountName: el<HTMLSpanElement>('account-name'),
+  accountEmail: el<HTMLSpanElement>('account-email'),
   copyEmail: el<HTMLButtonElement>('copy-email'),
   emailStatus: el<HTMLSpanElement>('email-status'),
   phone: el<HTMLSpanElement>('phone'),
@@ -235,6 +237,8 @@ function renderMeta(page: PageInfo | null): void {
   ui.userId.textContent = user?.id || '-'
   ui.fullName.textContent = user?.name || '-'
   ui.email.textContent = user?.email || '-'
+  ui.accountName.textContent = user?.name || '-'
+  ui.accountEmail.textContent = user?.email || '-'
   setStatus(ui.emailStatus, user ? statusLabel(user.emailVerified) : '')
   ui.phone.textContent = user?.phone || '-'
   setStatus(ui.phoneStatus, user ? statusLabel(user.phoneVerified) : '')
