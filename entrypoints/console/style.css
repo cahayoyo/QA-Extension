@@ -500,7 +500,7 @@ mark.hit {
 .network-tools {
   display: flex;
   justify-content: flex-end;
-  padding: 8px 14px 4px;
+  padding: 4px 14px 12px;
 }
 
 .pane-clear {
@@ -1138,10 +1138,6 @@ details.request .chev {
   font-size: 12px;
 }
 
-.info-row .method {
-  justify-self: start;
-}
-
 .url-box {
   display: flex;
   align-items: center;
@@ -1165,8 +1161,8 @@ details.request .chev {
 
 .info-meta {
   display: grid;
-  grid-template-columns: 1.8fr 0.9fr 1fr;
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
   padding: 8px 12px 12px;
 }
 
@@ -1177,11 +1173,7 @@ details.request .chev {
   min-width: 0;
 }
 
-.info-meta .info-pair:first-child {
-  gap: 10px;
-}
-
-.info-meta .info-pair:first-child .info-label {
+.info-meta .info-pair .info-label {
   flex: none;
   width: 64px;
 }
@@ -1279,10 +1271,6 @@ details.request .chev {
 
 @media (max-width: 760px) {
   .detail-cols {
-    grid-template-columns: 1fr;
-  }
-
-  .info-meta {
     grid-template-columns: 1fr;
   }
 }

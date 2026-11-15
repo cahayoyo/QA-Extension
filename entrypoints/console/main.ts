@@ -418,15 +418,9 @@ function networkItem(entry: NetworkEntry, open: boolean): HTMLLIElement {
   urlBox.append(urlText, copyButton(entry.url))
   urlRow.append(urlLabel, urlBox)
 
-  const methodRow = document.createElement('div')
-  methodRow.className = 'info-row'
-  const methodLabel = document.createElement('span')
-  methodLabel.className = 'info-label'
-  methodLabel.textContent = 'Method'
   const methodBadge = document.createElement('span')
   methodBadge.className = `method ${entry.method.toLowerCase()}`
   methodBadge.textContent = entry.method
-  methodRow.append(methodLabel, methodBadge)
 
   const meta = document.createElement('div')
   meta.className = 'info-meta'
@@ -449,9 +443,14 @@ function networkItem(entry: NetworkEntry, open: boolean): HTMLLIElement {
   const durationValue = document.createElement('span')
   durationValue.className = 'info-value'
   durationValue.textContent = `${entry.durationMs} ms`
-  meta.append(pair('Time', timeValue), pair('Status', statusValue), pair('Duration', durationValue))
+  meta.append(
+    pair('Method', methodBadge),
+    pair('Time', timeValue),
+    pair('Status', statusValue),
+    pair('Duration', durationValue),
+  )
 
-  info.append(infoHead, urlRow, methodRow, meta)
+  info.append(infoHead, urlRow, meta)
   overview.append(info)
 
   if (entry.error) {
