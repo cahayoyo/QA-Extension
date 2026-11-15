@@ -156,6 +156,11 @@ button:focus-visible {
   padding: 0 12px 12px;
 }
 
+.meta.is-empty .user-card,
+.meta.is-empty .section {
+  display: none;
+}
+
 .meta:not([open]),
 .ticket:not([open]) {
   padding-bottom: 0;
@@ -503,6 +508,14 @@ button:focus-visible {
 
 .actions.center {
   justify-content: center;
+}
+
+.actions.stacked {
+  flex-direction: column;
+}
+
+.actions.stacked > button {
+  flex: 0 0 auto;
 }
 
 .actions > button {
@@ -1629,10 +1642,10 @@ li {
   flex: none;
   height: 30px;
   padding: 0 11px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 999px;
-  background: rgba(12, 9, 30, 0.35);
-  color: #ded9f5;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -1677,6 +1690,23 @@ li {
   background: #111726;
 }
 
+#jarvis-refresh,
+#jarvis-open,
+#start,
+#copy {
+  background: linear-gradient(180deg, #ee6a28, #e2560f);
+  border-color: #e2560f;
+  color: #ffffff;
+}
+
+#jarvis-refresh:hover:not(:disabled),
+#jarvis-open:hover,
+#start:hover:not(:disabled),
+#copy:hover {
+  background: linear-gradient(180deg, #f27a3c, #e8621f);
+  border-color: #ee6a28;
+}
+
 .jarvis-role {
   display: grid;
   place-items: center;
@@ -1684,10 +1714,10 @@ li {
   height: 22px;
   flex: none;
   padding: 0 6px;
-  border: 1px solid #3a3358;
+  border: 1px solid color-mix(in srgb, #e2560f 45%, transparent);
   border-radius: 7px;
-  background: #1a1730;
-  color: #c4b5fd;
+  background: color-mix(in srgb, #e2560f 14%, #111726);
+  color: #ffffff;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -1727,18 +1757,33 @@ li {
   flex: none;
   height: 30px;
   padding: 0 11px;
-  border: 1px solid #a78bfa;
+  border: 1px solid #e2560f;
   border-radius: 999px;
-  background: linear-gradient(180deg, #8b5cf6, #6d28d9);
-  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+  background: linear-gradient(180deg, #ee6a28, #e2560f);
   color: #ffffff;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
 
+.jarvis-user-tag span,
+.jarvis-user-tag .jarvis-tag-ico {
+  color: #ffffff;
+}
+
 .jarvis-ticket > summary {
   gap: 6px;
+}
+
+#jarvis-ticket > summary,
+#jarvis-form > summary {
+  border-bottom-color: color-mix(in srgb, #e2560f 45%, transparent);
+  background: #9c3a0a;
+}
+
+#jarvis-ticket .hdr-ico,
+#jarvis-form .hdr-ico {
+  color: #ffffff;
 }
 
 .jarvis-ticket .summary-side {
@@ -1815,7 +1860,7 @@ li {
 .jarvis-progress-bar {
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #8b5cf6, #7c3aed);
+  background: linear-gradient(90deg, #e2560f, #b6440c);
   transition: width 0.25s ease;
 }
 
@@ -1860,7 +1905,6 @@ li {
   stroke-linecap: round;
   stroke-linejoin: round;
   background: linear-gradient(180deg, var(--sc), color-mix(in srgb, var(--sc) 55%, #0b1120));
-  box-shadow: 0 0 12px color-mix(in srgb, var(--sc) 32%, transparent);
 }
 
 .jarvis-stat:hover {
@@ -1871,7 +1915,6 @@ li {
 .jarvis-stat.active {
   background: var(--stat-bg);
   border-color: var(--sc);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sc) 30%, transparent);
 }
 
 .jarvis-stat[data-tone="total"] {
@@ -1910,6 +1953,13 @@ li {
   white-space: nowrap;
 }
 
+.jarvis-ticket.is-empty .jarvis-user,
+.jarvis-ticket.is-empty .jarvis-progress,
+.jarvis-ticket.is-empty .jarvis-stats,
+.jarvis-ticket.is-empty .jarvis-list {
+  display: none;
+}
+
 .jarvis-status {
   margin: 8px 0 0;
   color: var(--muted);
@@ -1917,16 +1967,19 @@ li {
   line-height: 1.45;
 }
 
-.jarvis-status.error {
+.notice {
+  margin: 8px 0 0;
   padding: 7px 9px;
   border: 1px solid color-mix(in srgb, #f59e0b 45%, transparent);
   border-radius: 9px;
   background: color-mix(in srgb, #f59e0b 14%, transparent);
   color: #fbbf24;
+  font-size: 11px;
   font-weight: 600;
+  line-height: 1.45;
 }
 
-.jarvis-status + .actions {
+.notice + .actions {
   margin-top: 8px;
 }
 

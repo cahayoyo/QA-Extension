@@ -59,6 +59,7 @@ function el<T extends HTMLElement>(id: string): T {
 }
 
 const ui = {
+  meta: el<HTMLDetailsElement>('user-meta'),
   url: el<HTMLDivElement>('page-url'),
   envRow: el<HTMLSpanElement>('env-row'),
   viewport: el<HTMLSpanElement>('viewport'),
@@ -114,6 +115,10 @@ const ui = {
   autoWithdrawalHours: el<HTMLSpanElement>('auto-withdrawal-hours'),
   autoWithdrawalMinAmount: el<HTMLSpanElement>('auto-withdrawal-min-amount'),
   capture: el<HTMLButtonElement>('capture'),
+  userNotice: el<HTMLParagraphElement>('user-notice'),
+  userLogin: el<HTMLDivElement>('user-login'),
+  openStaging: el<HTMLButtonElement>('open-staging'),
+  openProduction: el<HTMLButtonElement>('open-production'),
   shot: el<HTMLButtonElement>('shot'),
   shotCard: el<HTMLElement>('shot-card'),
   shotMeta: el<HTMLSpanElement>('shot-meta'),
@@ -261,7 +266,6 @@ const ui = {
   jarvisCountLabel: el<HTMLSpanElement>('jarvis-count-label'),
   jarvisTicket: el<HTMLDetailsElement>('jarvis-ticket'),
   jarvisRefresh: el<HTMLButtonElement>('jarvis-refresh'),
-  jarvisRefreshLabel: el<HTMLSpanElement>('jarvis-refresh-label'),
   jarvisUser: el<HTMLDivElement>('jarvis-user'),
   jarvisUserName: el<HTMLSpanElement>('jarvis-user-name'),
   jarvisRole: el<HTMLSpanElement>('jarvis-role'),
@@ -572,7 +576,7 @@ function jarvisRow(task: JarvisTaskItem): HTMLAnchorElement {
 
 function renderJarvis(): void {
   ui.jarvisRefresh.disabled = jarvisLoading
-  ui.jarvisRefreshLabel.textContent = jarvisLoading ? 'Memuat...' : 'Get Data'
+  ui.jarvisRefresh.classList.toggle('loading', jarvisLoading)
   ui.jarvisOpen.hidden = jarvisError?.reason !== 'no-tab'
 
   const all = jarvis?.tasks ?? []
@@ -594,10 +598,10 @@ function renderJarvis(): void {
 
   const failed = !jarvisLoading && jarvisError != null
   // No Jarvis tab is just the user's next step, not a failure.
-  const waiting = !jarvis && jarvisError?.reason === 'no-tab'
+  const waiting = jarvisError?.reason === 'no-tab'
   let count = ''
-  if (jarvis) count = `${visible.length} Task${visible.length === 1 ? '' : 's'}`
-  else if (waiting) count = 'Waiting'
+  if (waiting) count = 'Waiting'
+  else if (jarvis) count = `${visible.length} Task${visible.length === 1 ? '' : 's'}`
   else if (failed) count = 'Error'
   ui.jarvisCountLabel.textContent = count
   ui.jarvisCount.classList.toggle('error', failed && !jarvis && !waiting)
@@ -608,7 +612,9 @@ function renderJarvis(): void {
       ? (jarvisError?.message ?? '')
       : ''
   // A failed first load must not look like an empty panel.
-  if (failed && !jarvis) ui.jarvisTicket.open = true
+  if (waiting || (failed && !jarvis)) ui.jarvisTicket.open = true
+  // No Jarvis tab: hide stale content so only the warning and button remain.
+  ui.jarvisTicket.classList.toggle('is-empty', waiting)
 
   ui.jarvisUser.hidden = !jarvis
   ui.jarvisStats.hidden = !jarvis
@@ -633,7 +639,7 @@ function renderJarvis(): void {
   else if (jarvis && visible.length === 0) message = 'Tidak ada task dengan status ini.'
   ui.jarvisStatus.textContent = message
   ui.jarvisStatus.hidden = !message
-  ui.jarvisStatus.classList.toggle('error', jarvisError != null)
+  ui.jarvisStatus.classList.toggle('notice', jarvisError != null)
 
   ui.jarvisList.replaceChildren()
   for (const task of visible) ui.jarvisList.append(jarvisRow(task))
@@ -687,6 +693,12 @@ function autoNominalLabel(stats: PageStats | null): string {
 function renderMeta(page: PageInfo | null): void {
   const user = page?.user ?? null
   const stats = page?.stats ?? null
+
+  // No user means the tab is not a logged-in Linkreator page, so point them at one.
+  ui.userNotice.hidden = user != null
+  ui.userLogin.hidden = user != null
+  // First run: nothing has been captured yet, so don't show rows full of dashes.
+  ui.meta.classList.toggle('is-empty', user == null)
 
   ui.url.textContent = page?.url ?? '-'
   ui.envRow.textContent = page ? envLabel(page.env) : '-'
@@ -1384,6 +1396,9 @@ async function refreshMeta(): Promise<void> {
         ? { ...current, page }
         : { page, steps: [], console: [], recording: false, logs: false }
       renderMeta(page)
+      // Fetch failed or the tab is not a logged-in Linkreator page: make sure
+      // the notice and the login buttons are actually visible.
+      if (!page?.user) ui.meta.open = true
       updatePreview()
     }
   } catch {
@@ -1912,6 +1927,12 @@ ui.jarvisStats.addEventListener('click', (event) => {
 })
 ui.jarvisOpen.addEventListener('click', () => {
   void browser.tabs.create({ url: JARVIS_BASE })
+})
+ui.openStaging.addEventListener('click', () => {
+  void browser.tabs.create({ url: 'https://staging.linkreator.id' })
+})
+ui.openProduction.addEventListener('click', () => {
+  void browser.tabs.create({ url: 'https://linkreator.id' })
 })
 ui.shot.addEventListener('click', () => void takeShot())
 ui.record.addEventListener('click', () => void toggleVideo())

@@ -147,8 +147,7 @@
       <img class="partner" src="../../assets/LogoLinkreator.png" alt="Linkreator" />
     </header>
 
-    <!-- TODO: restore `open` before release; closed by default only for testing. -->
-    <details class="meta">
+    <details id="user-meta" class="meta" open>
       <summary>
         <span class="summary-title">
           <svg class="hdr-ico" aria-hidden="true"><use href="#i-user" /></svg>
@@ -168,6 +167,14 @@
           <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
         </span>
       </summary>
+
+      <p id="user-notice" class="notice" hidden>
+        Buka tab Linkreator yang sudah login, lalu klik Get Data.
+      </p>
+      <div id="user-login" class="actions stacked" hidden>
+        <button id="open-staging" class="primary" type="button">Buka Staging Linkreator</button>
+        <button id="open-production" class="primary" type="button">Buka Production Linkreator</button>
+      </div>
 
       <div class="user-card">
         <img class="avatar" src="/icon/128.png" alt="Linkreator" />
@@ -901,6 +908,17 @@
 
     <div class="divider" role="separator"></div>
 
+    <details class="ticket notes">
+      <summary>
+        <span class="summary-title">
+          <svg class="hdr-ico" aria-hidden="true"><use href="#i-note" /></svg>
+          <span>Notes</span>
+        </span>
+        <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
+      </summary>
+      <textarea id="quick-notes" rows="14" placeholder="Type notes here..."></textarea>
+    </details>
+
     <div class="actions center">
       <button id="gen-open" class="primary" type="button">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1063,18 +1081,85 @@
 
     <div class="divider" role="separator"></div>
 
-    <details class="ticket notes">
+    <details id="jarvis-ticket" class="ticket jarvis-ticket">
       <summary>
         <span class="summary-title">
-          <svg class="hdr-ico" aria-hidden="true"><use href="#i-note" /></svg>
-          <span>Notes</span>
+          <svg class="hdr-ico" aria-hidden="true"><use href="#i-layers" /></svg>
+          <span>Jarvis Task</span>
         </span>
-        <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
+        <span class="summary-side">
+          <span id="jarvis-count" class="jarvis-count">
+            <svg class="jarvis-count-ico" aria-hidden="true"><use href="#i-tasks" /></svg>
+            <span id="jarvis-count-label"></span>
+          </span>
+          <button id="jarvis-refresh" class="header-btn primary" type="button">
+            <svg class="jarvis-refresh-ico" aria-hidden="true"><use href="#i-refresh" /></svg>
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Get Data</span>
+          </button>
+          <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
+        </span>
       </summary>
-      <textarea id="quick-notes" rows="14" placeholder="Type notes here..."></textarea>
+
+      <p id="jarvis-status" class="jarvis-status"></p>
+      <div class="actions">
+        <button id="jarvis-open" class="primary" type="button" hidden>Buka Jarvis</button>
+      </div>
+
+      <div id="jarvis-user" class="jarvis-user" hidden>
+        <span id="jarvis-role" class="jarvis-role"></span>
+        <span id="jarvis-user-name" class="jarvis-user-name"></span>
+        <span id="jarvis-user-tag" class="jarvis-user-tag" hidden>
+          <svg class="jarvis-tag-ico" aria-hidden="true"><use href="#i-rocket" /></svg>
+          <span id="jarvis-user-tag-label"></span>
+        </span>
+      </div>
+
+      <div id="jarvis-progress" class="jarvis-progress" hidden>
+        <div class="jarvis-progress-head">
+          <span>Progress</span>
+          <span id="jarvis-progress-label">0%</span>
+        </div>
+        <div
+          id="jarvis-progress-track"
+          class="jarvis-progress-track"
+          role="progressbar"
+          aria-label="Progress task"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <div id="jarvis-progress-bar" class="jarvis-progress-bar"></div>
+        </div>
+      </div>
+
+      <div id="jarvis-stats" class="jarvis-stats" hidden>
+        <button class="jarvis-stat" type="button" data-tone="total" data-filter="total">
+          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-layers" /></svg>
+          <strong data-stat="total">0</strong>
+          <span>Total</span>
+        </button>
+        <button class="jarvis-stat" type="button" data-tone="ongoing" data-filter="ongoing">
+          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-play" /></svg>
+          <strong data-stat="ongoing">0</strong>
+          <span>Ongoing</span>
+        </button>
+        <button class="jarvis-stat" type="button" data-tone="waiting" data-filter="waiting">
+          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-clock" /></svg>
+          <strong data-stat="waiting">0</strong>
+          <span>Waiting</span>
+        </button>
+        <button class="jarvis-stat" type="button" data-tone="done" data-filter="done">
+          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-check" /></svg>
+          <strong data-stat="done">0</strong>
+          <span>Done</span>
+        </button>
+      </div>
+
+      <div id="jarvis-list" class="jarvis-list"></div>
     </details>
 
-    <details class="ticket">
+    <details id="jarvis-form" class="ticket">
       <summary>
         <span class="summary-title">
           <svg class="hdr-ico" aria-hidden="true"><use href="#i-ticket" /></svg>
@@ -1160,83 +1245,6 @@
           Clear
         </button>
       </div>
-    </details>
-
-    <details id="jarvis-ticket" class="ticket jarvis-ticket">
-      <summary>
-        <span class="summary-title">
-          <svg class="hdr-ico" aria-hidden="true"><use href="#i-layers" /></svg>
-          <span>Jarvis Task</span>
-        </span>
-        <span class="summary-side">
-          <span id="jarvis-count" class="jarvis-count">
-            <svg class="jarvis-count-ico" aria-hidden="true"><use href="#i-tasks" /></svg>
-            <span id="jarvis-count-label"></span>
-          </span>
-          <button id="jarvis-refresh" class="header-btn primary" type="button">
-            <svg class="jarvis-refresh-ico" aria-hidden="true"><use href="#i-refresh" /></svg>
-            <span id="jarvis-refresh-label">Get Data</span>
-          </button>
-          <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
-        </span>
-      </summary>
-
-      <p id="jarvis-status" class="jarvis-status"></p>
-      <div class="actions">
-        <button id="jarvis-open" class="primary" type="button" hidden>Buka Jarvis</button>
-      </div>
-
-      <div id="jarvis-user" class="jarvis-user" hidden>
-        <span id="jarvis-role" class="jarvis-role"></span>
-        <span id="jarvis-user-name" class="jarvis-user-name"></span>
-        <span id="jarvis-user-tag" class="jarvis-user-tag" hidden>
-          <svg class="jarvis-tag-ico" aria-hidden="true"><use href="#i-rocket" /></svg>
-          <span id="jarvis-user-tag-label"></span>
-        </span>
-      </div>
-
-      <div id="jarvis-progress" class="jarvis-progress" hidden>
-        <div class="jarvis-progress-head">
-          <span>Progress</span>
-          <span id="jarvis-progress-label">0%</span>
-        </div>
-        <div
-          id="jarvis-progress-track"
-          class="jarvis-progress-track"
-          role="progressbar"
-          aria-label="Progress task"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          aria-valuenow="0"
-        >
-          <div id="jarvis-progress-bar" class="jarvis-progress-bar"></div>
-        </div>
-      </div>
-
-      <div id="jarvis-stats" class="jarvis-stats" hidden>
-        <button class="jarvis-stat" type="button" data-tone="total" data-filter="total">
-          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-layers" /></svg>
-          <strong data-stat="total">0</strong>
-          <span>Total</span>
-        </button>
-        <button class="jarvis-stat" type="button" data-tone="ongoing" data-filter="ongoing">
-          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-play" /></svg>
-          <strong data-stat="ongoing">0</strong>
-          <span>Ongoing</span>
-        </button>
-        <button class="jarvis-stat" type="button" data-tone="waiting" data-filter="waiting">
-          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-clock" /></svg>
-          <strong data-stat="waiting">0</strong>
-          <span>Waiting</span>
-        </button>
-        <button class="jarvis-stat" type="button" data-tone="done" data-filter="done">
-          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-check" /></svg>
-          <strong data-stat="done">0</strong>
-          <span>Done</span>
-        </button>
-      </div>
-
-      <div id="jarvis-list" class="jarvis-list"></div>
     </details>
 
     <section id="console-page" class="console-page" hidden>

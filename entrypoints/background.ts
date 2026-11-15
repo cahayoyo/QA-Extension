@@ -467,7 +467,8 @@ async function handle(
       return { ok: true, tabId }
     }
     case 'qa:meta': {
-      const tabId = await activeTabId()
+      // Any open Linkreator tab will do, not only the focused one.
+      const tabId = (await linkreatorTabId()) ?? (await activeTabId())
       if (tabId == null) return { ok: true, data: null }
       return { ok: true, data: await refreshTabPage(tabId) }
     }
