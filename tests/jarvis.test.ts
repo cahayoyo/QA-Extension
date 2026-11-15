@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict'
+import { JARVIS_BASE, pickJarvisTasks } from '../utils/jarvis.ts'
+
+const me = { id: 6, name: 'Anugerah Cahaya Utama' }
+
+function task(over: Record<string, unknown>): Record<string, unknown> {
+  return {
+    project_id: 1,
+    task_key: 'MEA-0',
+    title: 'Task',
+    status: { code: 'to_do', name: 'To Do', sort_order: 1 },
+    priority: 'P3',
+    epic: null,
+    platform: { name: 'Linkreator' },
+    work_category: { name: 'TE' },
+    assignee: { id: 20, name: 'Someone else' },
+    subtasks: [],
+    ...over,
+  }
+}
+
+const sprint = {
+  name: 'MEA - Sprint 23 2026',
+  end_date: '2026-11-23',
+  task_count: 3,
+  tasks: [
+    task({
+      task_key: 'MEA-100',
+      title: 'Mine parent',
+      assignee: { id: 6, name: 'Me' },
+      status: { code: 'in_progress', name: 'In Progress', sort_order: 2 },
+      priority: 'P1',
+      epic: { title: 'Payment' },
+      subtasks: [
+        task({ task_key: 'MEA-101', title: 'Mine sub', assignee: { id: 6, name: 'Me' } }),
+        task({ task_key: 'MEA-102', title: 'Other sub', assignee: { id: 8, name: 'Other' } }),
+      ],
+    }),
+    task({
+      task_key: 'MEA-200',
+      title: 'Other parent',
+      subtasks: [
+        task({
+          task_key: 'MEA-201',
+          title: 'My sub under other parent',
+          assignee: { id: 6, name: 'Me' },
+          status: { code: 'qa_testing', name: 'QA Testing', sort_order: 5 },
+        }),
+      ],
+    }),
+    task({ task_key: 'MEA-300', title: 'Not mine' }),
+  ],
+}
+
+const result = pickJarvisTasks(me, sprint, 123)
+
+assert.deepEqual(
+  result.tasks.map((item) => item.key),
+  ['MEA-101', 'MEA-100', 'MEA-201'],
+)
+assert.equal(result.user.id, 6)
+assert.equal(result.user.name, 'Anugerah Cahaya Utama')
+assert.equal(result.sprint.name, 'MEA - Sprint 23 2026')
+assert.equal(result.sprint.endDate, '2026-11-23')
+assert.equal(result.sprint.taskCount, 3)
+assert.equal(result.fetchedAt, 123)
+assert.equal(result.tasks[1]?.url, `${JARVIS_BASE}/projects/1/tasks/MEA-100`)
+assert.equal(result.tasks[1]?.epic, 'Payment')
+assert.equal(result.tasks[2]?.parentKey, 'MEA-200')
+assert.equal(result.tasks[2]?.parentTitle, 'Other parent')
+assert.equal(result.tasks[0]?.parentKey, 'MEA-100')
+
+assert.throws(() => pickJarvisTasks({}, sprint), /id user/)
+assert.deepEqual(pickJarvisTasks(me, null, 5).tasks, [])
+assert.equal(pickJarvisTasks(me, null, 5).fetchedAt, 5)
+
+console.log('jarvis.test: ok')

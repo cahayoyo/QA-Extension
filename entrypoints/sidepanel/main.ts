@@ -2,6 +2,7 @@ import { browser } from 'wxt/browser'
 import { envLabel } from '../../utils/env'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
 import { formatIdr, parseIdr } from '../../utils/idr'
+import { JARVIS_BASE } from '../../utils/jarvis'
 import {
   appointmentError,
   courseError,
@@ -33,6 +34,9 @@ import type {
   DonationKind,
   EventPlatform,
   GroupMembership,
+  JarvisMyTasks,
+  JarvisTaskItem,
+  JarvisTasksResponse,
   MetaResponse,
   PageInfo,
   PageStats,
@@ -253,6 +257,14 @@ const ui = {
   stepCount: el<HTMLSpanElement>('step-count'),
   stepsClear: el<HTMLButtonElement>('steps-clear'),
   steps: el<HTMLOListElement>('steps'),
+  jarvisCount: el<HTMLSpanElement>('jarvis-count'),
+  jarvisRefresh: el<HTMLButtonElement>('jarvis-refresh'),
+  jarvisSprint: el<HTMLParagraphElement>('jarvis-sprint'),
+  jarvisStatus: el<HTMLParagraphElement>('jarvis-status'),
+  jarvisList: el<HTMLDivElement>('jarvis-list'),
+  jarvisDoneWrap: el<HTMLLabelElement>('jarvis-done-wrap'),
+  jarvisShowDone: el<HTMLInputElement>('jarvis-show-done'),
+  jarvisOpen: el<HTMLButtonElement>('jarvis-open'),
 }
 
 let current: CaptureData | null = null
@@ -280,6 +292,10 @@ let pickedDigitalFile = ''
 let pickedDigitalName = ''
 let recordTab: number | null = null
 let videoTimer: number | null = null
+let jarvis: JarvisMyTasks | null = null
+let jarvisLoading = false
+let jarvisError: { message: string; reason?: 'no-tab' | 'unauthorized' | 'network' } | null = null
+let jarvisShowDone = false
 
 const MAX_MS = 5 * 60 * 1000
 
@@ -393,6 +409,129 @@ function formatExpiry(iso: string): string {
   const name = MONTHS[Number(month) - 1]
   if (!year || !day || !hour || !minute || !name) return '-'
   return `${Number(day)} ${name} ${year}, ${hour}:${minute}`
+}
+
+function formatJarvisDate(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value)
+  if (!match) return value || '-'
+  const [, year, month, day] = match
+  const name = MONTHS[Number(month) - 1]
+  return name ? `${Number(day)} ${name} ${year}` : value
+}
+
+function jarvisRow(task: JarvisTaskItem): HTMLAnchorElement {
+  const link = document.createElement('a')
+  link.className = 'jarvis-task'
+  link.href = task.url
+  link.target = '_blank'
+  link.rel = 'noreferrer'
+
+  const top = document.createElement('div')
+  top.className = 'jarvis-task-top'
+
+  const key = document.createElement('span')
+  key.className = 'jarvis-key'
+  key.textContent = task.key
+  top.append(key)
+
+  if (task.statusName) {
+    const status = document.createElement('span')
+    status.className = 'pill jarvis-pill'
+    status.dataset.status = task.statusCode
+    status.textContent = task.statusName
+    top.append(status)
+  }
+
+  if (task.priority) {
+    const priority = document.createElement('span')
+    priority.className = 'jarvis-prio'
+    priority.dataset.priority = task.priority
+    priority.textContent = task.priority
+    top.append(priority)
+  }
+
+  const title = document.createElement('div')
+  title.className = 'jarvis-title'
+  title.textContent = task.title
+
+  link.append(top, title)
+
+  const bits: string[] = []
+  if (task.epic) bits.push(task.epic)
+  if (task.platform) bits.push(task.platform)
+  if (task.workCategory) bits.push(task.workCategory)
+  if (task.parentKey) bits.push(`↳ ${task.parentKey}`)
+
+  if (bits.length) {
+    const meta = document.createElement('div')
+    meta.className = 'jarvis-meta'
+    meta.textContent = bits.join(' · ')
+    if (task.parentKey && task.parentTitle) {
+      meta.title = `Parent: ${task.parentKey} ${task.parentTitle}`
+    }
+    link.append(meta)
+  }
+
+  return link
+}
+
+function renderJarvis(): void {
+  ui.jarvisRefresh.disabled = jarvisLoading
+  ui.jarvisRefresh.textContent = jarvisLoading ? 'Memuat...' : 'Refresh'
+  ui.jarvisOpen.hidden = jarvisError?.reason !== 'no-tab'
+
+  const all = jarvis?.tasks ?? []
+  const hasDone = all.some((task) => task.statusCode === 'done' || task.statusCode === 'closed')
+  const visible = jarvisShowDone
+    ? all
+    : all.filter((task) => task.statusCode !== 'done' && task.statusCode !== 'closed')
+
+  ui.jarvisShowDone.checked = jarvisShowDone
+  ui.jarvisDoneWrap.hidden = !jarvis || !hasDone
+  ui.jarvisCount.textContent = jarvis ? `${visible.length} task` : ''
+  ui.jarvisSprint.hidden = !jarvis
+  if (jarvis) {
+    const end = jarvis.sprint.endDate ? ` · s/d ${formatJarvisDate(jarvis.sprint.endDate)}` : ''
+    ui.jarvisSprint.textContent = `${jarvis.user.name} · ${jarvis.sprint.name}${end}`
+    ui.jarvisSprint.title = `${jarvis.sprint.taskCount} task di sprint ini`
+  }
+
+  let message = ''
+  if (jarvisLoading && !jarvis) message = 'Memuat task dari Jarvis...'
+  else if (jarvisError) message = jarvisError.message
+  else if (jarvis && all.length === 0) message = 'Tidak ada task yang di-assign ke kamu di sprint ini.'
+  else if (jarvis && visible.length === 0) message = 'Semua task kamu sudah selesai.'
+  ui.jarvisStatus.textContent = message
+  ui.jarvisStatus.hidden = !message
+
+  ui.jarvisList.replaceChildren()
+  for (const task of visible) ui.jarvisList.append(jarvisRow(task))
+}
+
+async function loadJarvisTasks(force = false): Promise<void> {
+  if (jarvisLoading) return
+  jarvisLoading = true
+  jarvisError = null
+  renderJarvis()
+  try {
+    const response = (await browser.runtime.sendMessage({
+      type: 'qa:jarvis-tasks',
+      payload: { force },
+    })) as JarvisTasksResponse | undefined
+    if (!response?.ok) {
+      jarvisError = {
+        message: response?.error ?? 'Gagal mengambil task Jarvis.',
+        reason: response?.reason,
+      }
+    } else {
+      jarvis = response.data
+    }
+  } catch (error) {
+    jarvisError = { message: `Gagal mengambil task Jarvis: ${String(error)}` }
+  } finally {
+    jarvisLoading = false
+    renderJarvis()
+  }
 }
 
 function autoModeLabel(stats: PageStats | null): string {
@@ -1626,6 +1765,19 @@ ui.capture.addEventListener('click', (event) => {
   void refreshMeta()
 })
 ui.copyEmail.addEventListener('click', () => void copyEmail())
+ui.jarvisRefresh.addEventListener('click', (event) => {
+  // Refresh sits inside the summary, so it must not toggle the section.
+  event.preventDefault()
+  event.stopPropagation()
+  void loadJarvisTasks(true)
+})
+ui.jarvisShowDone.addEventListener('change', () => {
+  jarvisShowDone = ui.jarvisShowDone.checked
+  renderJarvis()
+})
+ui.jarvisOpen.addEventListener('click', () => {
+  void browser.tabs.create({ url: JARVIS_BASE })
+})
 ui.shot.addEventListener('click', () => void takeShot())
 ui.record.addEventListener('click', () => void toggleVideo())
 ui.viewMobile.addEventListener('click', () => void setViewport('mobile'))
@@ -1898,3 +2050,4 @@ renderGroupMembership()
 addDonationRow('5.000')
 addTipRow()
 renderDonationKind()
+void loadJarvisTasks()

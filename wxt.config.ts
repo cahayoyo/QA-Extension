@@ -23,6 +23,7 @@ export default defineConfig({
       'https://staging.linkreator.id/*',
       'https://api-sebari.linkreator.id/*',
       'https://api-sebari.staging.linkreator.id/*',
+      'https://jarvis.smarketing.id/*',
     ],
     action: {
       default_title: 'Linkreator Extension',

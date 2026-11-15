@@ -6,6 +6,10 @@ import type {
   CaptureData,
   CaptureResponse,
   ConsoleEntry,
+  JarvisFetchMessage,
+  JarvisFetchResponse,
+  JarvisMyTasks,
+  JarvisTasksResponse,
   MetaResponse,
   NetworkEntry,
   NetworkListResponse,
@@ -36,6 +40,7 @@ import {
   clearNetwork,
   listNetwork,
 } from '../utils/network-log'
+import { pickJarvisTasks } from '../utils/jarvis'
 
 // Steps are small, so keep enough of them that API groups from the start of a
 // long session still show the action they belong to.
@@ -46,6 +51,8 @@ const AUTO_PREFIX = 'qa:auto:'
 const VIDEO_KEY = 'qa:video'
 const CLIP_KEY = 'qa:video-clip'
 const VIEWPORT_KEY = 'qa:viewport'
+const JARVIS_TASKS_KEY = 'qa:jarvis-tasks'
+const JARVIS_TTL_MS = 5 * 60 * 1000
 const MOBILE_VIEWPORT = { width: 425, height: 765 }
 const API_FILTER = {
   urls: [
@@ -287,10 +294,79 @@ async function refreshTabPage(tabId: number): Promise<PageInfo | null> {
   return (await loadState(tabId)).page
 }
 
+async function requestJarvis(tabId: number): Promise<JarvisFetchResponse> {
+  const message: JarvisFetchMessage = { type: 'jarvis:fetch' }
+  try {
+    return (await browser.tabs.sendMessage(tabId, message)) as JarvisFetchResponse
+  } catch {
+    // the tab may have been open before the extension was installed
+    await browser.scripting.executeScript({
+      target: { tabId },
+      // WXT types force a leading slash, Chrome expects it relative to the extension root.
+      files: ['content-scripts/jarvis.js'] as never,
+    })
+    return (await browser.tabs.sendMessage(tabId, message)) as JarvisFetchResponse
+  }
+}
+
+async function loadJarvisTasks(force: boolean): Promise<JarvisTasksResponse> {
+  const stored = await browser.storage.session.get(JARVIS_TASKS_KEY)
+  const cached = stored[JARVIS_TASKS_KEY] as JarvisMyTasks | undefined
+  if (!force && cached && Date.now() - cached.fetchedAt < JARVIS_TTL_MS) {
+    return { ok: true, data: cached }
+  }
+
+  const tabs = await browser.tabs.query({ url: 'https://jarvis.smarketing.id/*' })
+  const tab =
+    tabs.find((item) => item.id != null && item.status === 'complete' && !item.discarded) ??
+    tabs.find((item) => item.id != null && !item.discarded)
+  if (tab?.id == null) {
+    return {
+      ok: false,
+      reason: 'no-tab',
+      error: 'Buka tab Jarvis yang sudah login, lalu klik Refresh.',
+    }
+  }
+
+  let fetched: JarvisFetchResponse
+  try {
+    fetched = await requestJarvis(tab.id)
+  } catch (error) {
+    return {
+      ok: false,
+      reason: 'network',
+      error: `Gagal menghubungi tab Jarvis: ${String(error)}`,
+    }
+  }
+
+  if (!fetched?.ok) {
+    if (fetched?.status === 401) {
+      return {
+        ok: false,
+        reason: 'unauthorized',
+        error: 'Sesi Jarvis habis. Login ulang di tab Jarvis, lalu klik Refresh.',
+      }
+    }
+    return {
+      ok: false,
+      reason: 'network',
+      error: `Jarvis gagal mengembalikan data (${fetched?.error ?? 'unknown'}).`,
+    }
+  }
+
+  try {
+    const data = pickJarvisTasks(fetched.me, fetched.sprint)
+    await browser.storage.session.set({ [JARVIS_TASKS_KEY]: data })
+    return { ok: true, data }
+  } catch (error) {
+    return { ok: false, reason: 'network', error: String(error) }
+  }
+}
+
 async function handle(
   message: RuntimeMessage,
   sender: { tab?: { id?: number } },
-): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | VideoResponse | ActionResponse | AutoResponse | RecordResponse | NetworkListResponse | { ok: true }> {
+): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | VideoResponse | ActionResponse | AutoResponse | RecordResponse | NetworkListResponse | JarvisTasksResponse | { ok: true }> {
   const senderTabId = sender.tab?.id
 
   switch (message.type) {
@@ -884,6 +960,8 @@ async function handle(
       }
       return { ok: true }
     }
+    case 'qa:jarvis-tasks':
+      return await loadJarvisTasks(message.payload?.force === true)
     default:
       return { ok: false, error: 'Unknown message' }
   }
@@ -911,6 +989,7 @@ export default defineBackground(() => {
   })
   browser.runtime.onInstalled.addListener(() => {
     void clearAllNetwork().catch(() => undefined)
+    void browser.storage.session.remove(JARVIS_TASKS_KEY).catch(() => undefined)
   })
 
   browser.webRequest.onBeforeRequest.addListener((details) => {

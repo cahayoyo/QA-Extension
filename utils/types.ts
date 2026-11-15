@@ -61,6 +61,28 @@ export type PageInfo = {
   stats: PageStats | null
 }
 
+export type JarvisTaskItem = {
+  key: string
+  title: string
+  statusCode: string
+  statusName: string
+  statusOrder: number
+  priority: string
+  epic: string | null
+  platform: string | null
+  workCategory: string | null
+  parentKey: string | null
+  parentTitle: string | null
+  url: string
+}
+
+export type JarvisMyTasks = {
+  user: { id: number; name: string }
+  sprint: { name: string; endDate: string; taskCount: number }
+  tasks: JarvisTaskItem[]
+  fetchedAt: number
+}
+
 export type StepEvent = {
   at: number
   kind: 'click' | 'input' | 'route'
@@ -228,6 +250,13 @@ export type RuntimeMessage =
   | { type: 'qa:auto-ready' }
   | { type: 'qa:auto-progress'; payload: AutoItem }
   | { type: 'qa:auto-finished'; payload: { error?: string } }
+  | { type: 'qa:jarvis-tasks'; payload?: { force?: boolean } }
+
+export type JarvisFetchMessage = { type: 'jarvis:fetch' }
+
+export type JarvisFetchResponse =
+  | { ok: true; me: unknown; sprint: unknown }
+  | { ok: false; status: number; step: 'me' | 'sprint'; error: string }
 
 export type OffscreenMessage =
   | { target: 'offscreen'; type: 'start'; streamId: string; base: string }
@@ -272,6 +301,10 @@ export type ScreenshotResponse =
 export type ActionResponse = { ok: true } | { ok: false; error: string }
 
 export type AutoResponse = { ok: true; job?: AutoJob | null } | { ok: false; error: string }
+
+export type JarvisTasksResponse =
+  | { ok: true; data: JarvisMyTasks }
+  | { ok: false; error: string; reason?: 'no-tab' | 'unauthorized' | 'network' }
 
 export type VideoResponse = {
   ok: boolean

@@ -1,0 +1,85 @@
+import type { JarvisMyTasks, JarvisTaskItem } from './types'
+
+export const JARVIS_BASE = 'https://jarvis.smarketing.id'
+export const JARVIS_PROJECT_ID = 1
+
+type Item = JarvisTaskItem & { order: number; rank: number }
+
+function record(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
+}
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}
+
+function number(value: unknown, fallback: number): number {
+  if (value == null || value === '') return fallback
+  const result = Number(value)
+  return Number.isFinite(result) ? result : fallback
+}
+
+function priorityRank(priority: string): number {
+  const match = /^P([1-5])$/i.exec(priority)
+  return match ? Number(match[1]) : 99
+}
+
+export function pickJarvisTasks(me: unknown, sprint: unknown, now = Date.now()): JarvisMyTasks {
+  const user = record(me)
+  const userId = Number(user.id)
+  if (!Number.isFinite(userId)) throw new Error('Jarvis /auth/me tidak mengembalikan id user.')
+
+  const rawSprint = record(sprint)
+  const picked: Item[] = []
+
+  const walk = (value: unknown, parent: { key: string; title: string } | null): void => {
+    const task = record(value)
+    const status = record(task.status)
+    const epic = record(task.epic)
+    const platform = record(task.platform)
+    const category = record(task.work_category)
+    const assignee = record(task.assignee)
+
+    if (Number(assignee.id) === userId) {
+      const key = text(task.task_key)
+      const priority = text(task.priority)
+      picked.push({
+        key,
+        title: text(task.title),
+        statusCode: text(status.code),
+        statusName: text(status.name),
+        statusOrder: number(status.sort_order, 99),
+        priority,
+        epic: text(epic.title) || null,
+        platform: text(platform.name) || null,
+        workCategory: text(category.name) || null,
+        parentKey: parent?.key ?? null,
+        parentTitle: parent?.title ?? null,
+        url: `${JARVIS_BASE}/projects/${number(task.project_id, JARVIS_PROJECT_ID)}/tasks/${key}`,
+        order: picked.length,
+        rank: priorityRank(priority),
+      })
+    }
+
+    const subtasks = Array.isArray(task.subtasks) ? task.subtasks : []
+    for (const subtask of subtasks) {
+      walk(subtask, { key: text(task.task_key), title: text(task.title) })
+    }
+  }
+
+  const tasks = Array.isArray(rawSprint.tasks) ? rawSprint.tasks : []
+  for (const task of tasks) walk(task, null)
+
+  picked.sort((a, b) => a.statusOrder - b.statusOrder || a.rank - b.rank || a.order - b.order)
+
+  return {
+    user: { id: userId, name: text(user.name) },
+    sprint: {
+      name: text(rawSprint.name),
+      endDate: text(rawSprint.end_date),
+      taskCount: number(rawSprint.task_count, 0),
+    },
+    tasks: picked.map(({ order: _order, rank: _rank, ...item }) => item),
+    fetchedAt: now,
+  }
+}

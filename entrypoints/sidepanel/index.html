@@ -1119,6 +1119,31 @@
       </div>
     </details>
 
+    <details class="ticket">
+      <summary>
+        <span class="summary-title">
+          <svg class="hdr-ico" aria-hidden="true"><use href="#i-layers" /></svg>
+          <span>Jarvis Task</span>
+        </span>
+        <span class="summary-side">
+          <span id="jarvis-count" class="jarvis-count"></span>
+          <button id="jarvis-refresh" class="header-btn" type="button">Refresh</button>
+          <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
+        </span>
+      </summary>
+
+      <p id="jarvis-sprint" class="jarvis-sprint" hidden></p>
+      <p id="jarvis-status" class="jarvis-status"></p>
+      <div id="jarvis-list" class="jarvis-list"></div>
+      <label id="jarvis-done-wrap" class="jarvis-done" hidden>
+        <input id="jarvis-show-done" type="checkbox" />
+        Tampilkan task selesai
+      </label>
+      <div class="actions">
+        <button id="jarvis-open" class="primary" type="button" hidden>Buka Jarvis</button>
+      </div>
+    </details>
+
     <section id="console-page" class="console-page" hidden>
       <iframe id="console-frame" title="Console and API requests" src="about:blank"></iframe>
     </section>
