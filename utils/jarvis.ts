@@ -61,6 +61,7 @@ export function pickJarvisTasks(me: unknown, sprint: unknown, now = Date.now()):
         statusName: text(status.name),
         statusOrder: number(status.sort_order, 99),
         priority,
+        taskType: text(task.type) || text(task.task_type) || text(task.issue_type) || text(task.work_type),
         epic: text(epic.title) || null,
         platform: text(platform.name) || null,
         workCategory: text(category.name) || null,
@@ -84,7 +85,7 @@ export function pickJarvisTasks(me: unknown, sprint: unknown, now = Date.now()):
   picked.sort((a, b) => a.statusOrder - b.statusOrder || a.rank - b.rank || a.order - b.order)
 
   return {
-    user: { id: userId, name: text(user.name) },
+    user: { id: userId, name: text(user.name), jobRole: text(user.job_role).toLowerCase() },
     sprint: {
       name:
         text(rawSprint.name) ||

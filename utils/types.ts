@@ -68,6 +68,7 @@ export type JarvisTaskItem = {
   statusName: string
   statusOrder: number
   priority: string
+  taskType: string
   epic: string | null
   platform: string | null
   workCategory: string | null
@@ -77,7 +78,7 @@ export type JarvisTaskItem = {
 }
 
 export type JarvisMyTasks = {
-  user: { id: number; name: string }
+  user: { id: number; name: string; jobRole: string }
   sprint: { name: string; endDate: string; taskCount: number }
   tasks: JarvisTaskItem[]
   fetchedAt: number

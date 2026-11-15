@@ -324,7 +324,7 @@ async function loadJarvisTasks(force: boolean): Promise<JarvisTasksResponse> {
     return {
       ok: false,
       reason: 'no-tab',
-      error: 'Buka tab Jarvis yang sudah login, lalu klik Refresh.',
+      error: 'Buka tab Jarvis yang sudah login, lalu klik Get Data.',
     }
   }
 
@@ -344,7 +344,7 @@ async function loadJarvisTasks(force: boolean): Promise<JarvisTasksResponse> {
       return {
         ok: false,
         reason: 'unauthorized',
-        error: 'Sesi Jarvis habis. Login ulang di tab Jarvis, lalu klik Refresh.',
+        error: 'Sesi Jarvis habis. Login ulang di tab Jarvis, lalu klik Get Data.',
       }
     }
     return {

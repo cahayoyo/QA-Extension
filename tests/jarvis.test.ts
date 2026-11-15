@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import { JARVIS_BASE, pickJarvisTasks } from '../utils/jarvis.ts'
 
-const me = { id: 6, name: 'Anugerah Cahaya Utama' }
+const me = { id: 6, name: 'Anugerah Cahaya Utama', job_role: 'te' }
 
 function task(over: Record<string, unknown>): Record<string, unknown> {
   return {
     project_id: 1,
     task_key: 'MEA-0',
     title: 'Task',
+    type: 'task',
     status: { code: 'to_do', name: 'To Do', sort_order: 1 },
     priority: 'P3',
     epic: null,
@@ -60,12 +61,20 @@ assert.deepEqual(
 )
 assert.equal(result.user.id, 6)
 assert.equal(result.user.name, 'Anugerah Cahaya Utama')
+assert.equal(result.user.jobRole, 'te')
+assert.equal(pickJarvisTasks({ id: 6, job_role: 'INFRA' }, null).user.jobRole, 'infra')
 assert.equal(result.sprint.name, 'MEA - Sprint 23 2026')
 assert.equal(result.sprint.endDate, '2026-11-23')
 assert.equal(result.sprint.taskCount, 3)
 assert.equal(result.fetchedAt, 123)
 assert.equal(result.tasks[1]?.url, `${JARVIS_BASE}/projects/1/tasks/MEA-100`)
 assert.equal(result.tasks[1]?.epic, 'Payment')
+assert.equal(result.tasks[1]?.taskType, 'task')
+assert.equal(
+  pickJarvisTasks(me, { tasks: [task({ assignee: { id: 6 }, type: undefined, work_type: 'bug' })] })
+    .tasks[0]?.taskType,
+  'bug',
+)
 assert.equal(result.tasks[2]?.parentKey, 'MEA-200')
 assert.equal(result.tasks[2]?.parentTitle, 'Other parent')
 assert.equal(result.tasks[0]?.parentKey, 'MEA-100')
