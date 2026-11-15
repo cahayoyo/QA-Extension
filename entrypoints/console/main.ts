@@ -509,6 +509,14 @@ function groupHead(group: ReturnType<typeof groupNetwork>[number]): HTMLElement 
   return head
 }
 
+function networkTools(): HTMLLIElement {
+  const li = document.createElement('li')
+  li.className = 'network-tools'
+  // keep the same button node so its listener survives every rebuild
+  li.append(ui.clearNetwork)
+  return li
+}
+
 function groupItem(
   group: ReturnType<typeof groupNetwork>[number],
   openGroups: Set<string>,
@@ -657,9 +665,12 @@ function render(data: CaptureData, network: NetworkLogEntry[]): void {
   const openRequests = openKeys('details.request')
   swapContent(
     ui.networkList,
-    groupNetwork(data.steps, networkItems).map((group) =>
-      groupItem(group, openGroups, openRequests),
-    ),
+    [
+      networkTools(),
+      ...groupNetwork(data.steps, networkItems).map((group) =>
+        groupItem(group, openGroups, openRequests),
+      ),
+    ],
   )
   if (searching) highlight(ui.networkList, needle)
   emptyMessage('network', networkData.length, networkItems.length, searching)
