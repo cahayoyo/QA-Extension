@@ -198,6 +198,7 @@ const ui = {
   actual: el<HTMLTextAreaElement>('actual'),
   notes: el<HTMLTextAreaElement>('notes'),
   copy: el<HTMLButtonElement>('copy'),
+  copyLabel: el<HTMLSpanElement>('copy-label'),
   clearForm: el<HTMLButtonElement>('clear-form'),
   start: el<HTMLButtonElement>('start'),
   stop: el<HTMLButtonElement>('stop'),
@@ -1325,8 +1326,14 @@ async function copyReport(): Promise<void> {
   try {
     await navigator.clipboard.writeText(ui.preview.textContent ?? '')
   } catch {
-    // clipboard may be unavailable
+    return // clipboard may be unavailable
   }
+  ui.copy.classList.add('done')
+  ui.copyLabel.textContent = 'Copied'
+  window.setTimeout(() => {
+    ui.copy.classList.remove('done')
+    ui.copyLabel.textContent = 'Copy'
+  }, 1500)
 }
 
 async function copyEmail(): Promise<void> {

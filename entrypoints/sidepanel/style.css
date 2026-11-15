@@ -646,14 +646,15 @@ button.danger:hover {
 }
 
 #open-console {
-  background: linear-gradient(180deg, #262c3e, #202536);
-  border-color: #3d455b;
-  color: #e7ebf5;
+  background: linear-gradient(180deg, #3b4460, #272f47);
+  border-color: #64719a;
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(3, 5, 12, 0.45);
 }
 
 #open-console:hover {
-  background: linear-gradient(180deg, #2f3649, #262c3e);
-  border-color: #525c78;
+  background: linear-gradient(180deg, #485273, #303a56);
+  border-color: #7d8cb5;
 }
 
 #record.recording {
