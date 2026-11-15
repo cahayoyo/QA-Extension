@@ -221,6 +221,7 @@ let fixedPrice = ui.autoPrice.value
 let pickedImage = ''
 let digitalSource: DigitalSource = 'gdrive'
 let pickedDigitalFile = ''
+let pickedDigitalName = ''
 let recordTab: number | null = null
 let videoTimer: number | null = null
 
@@ -741,6 +742,7 @@ async function startAuto(): Promise<void> {
     imageUrl,
     digitalSource,
     digitalLink: digitalLink(),
+    digitalFileName: pickedDigitalName,
     platform: eventPlatform,
     ticketOrientation,
     location: productType === 'event' ? ui.autoLocation.value : '',
@@ -1537,6 +1539,7 @@ ui.autoDigitalSource.addEventListener('click', (event) => {
 ui.autoDigitalFilePick.addEventListener('click', () => ui.autoDigitalFile.click())
 ui.autoDigitalFileRemove.addEventListener('click', () => {
   pickedDigitalFile = ''
+  pickedDigitalName = ''
   ui.autoDigitalFileName.textContent = 'No file picked'
   ui.autoDigitalFileRemove.hidden = true
   ui.autoDigitalFile.value = ''
@@ -1544,8 +1547,9 @@ ui.autoDigitalFileRemove.addEventListener('click', () => {
 ui.autoDigitalFile.addEventListener('change', () => {
   const file = ui.autoDigitalFile.files?.[0]
   if (!file) return
-  // The panel cannot reach the site's upload bucket, so the file travels as a
-  // data URL link; shortcut: files above 5 MB, upload through the site instead.
+  // The panel cannot reach the site's upload bucket, so the file travels to the
+  // content script as a data URL and is uploaded to /api/file there; shortcut:
+  // files above 5 MB, upload through the site instead.
   if (file.size > 5 * 1024 * 1024) {
     alert('File must be 5 MB or smaller.')
     ui.autoDigitalFile.value = ''
@@ -1555,6 +1559,7 @@ ui.autoDigitalFile.addEventListener('change', () => {
   reader.onload = () => {
     if (typeof reader.result !== 'string') return
     pickedDigitalFile = reader.result
+    pickedDigitalName = file.name
     ui.autoDigitalFileName.textContent = file.name
     ui.autoDigitalFileRemove.hidden = false
     ui.autoDigitalFile.value = ''

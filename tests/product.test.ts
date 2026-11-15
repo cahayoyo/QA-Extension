@@ -29,6 +29,7 @@ const config: AutoConfig = {
   imageUrl: '',
   digitalSource: 'gdrive',
   digitalLink: 'https://drive.google.com',
+  digitalFileName: '',
   platform: 'onsite',
   ticketOrientation: 'landscape',
   location: '',

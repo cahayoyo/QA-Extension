@@ -130,6 +130,7 @@ export type AutoConfig = {
   imageUrl: string
   digitalSource: DigitalSource
   digitalLink: string
+  digitalFileName: string
   platform: EventPlatform
   ticketOrientation: TicketOrientation
   location: string

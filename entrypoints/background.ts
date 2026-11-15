@@ -633,6 +633,7 @@ async function handle(
           ? message.payload.digitalSource
           : 'gdrive'
       const digitalLink = String(message.payload.digitalLink ?? '')
+      const digitalFileName = String(message.payload.digitalFileName ?? '').trim()
       if (productType === 'digital') {
         const error = digitalError({ digitalSource, digitalLink })
         if (error) return { ok: false, error }
@@ -723,6 +724,7 @@ async function handle(
             imageUrl,
             digitalSource,
             digitalLink,
+            digitalFileName,
             platform,
             ticketOrientation,
             location,

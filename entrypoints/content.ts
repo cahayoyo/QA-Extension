@@ -403,8 +403,45 @@ function sendConsole(entry: ConsoleEntry): void {
 
 const AUTO_DELAY_MS = 300
 
+// /api/file stores uploads per storage type; 4 is the site's ProductDigital.
+const DIGITAL_FILE_STORAGE = 4
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+// The panel hands the picked file over as a data URL; the product API only
+// accepts files already in the site's storage, so upload it here first.
+async function uploadDigitalFile(config: AutoConfig): Promise<string> {
+  if (config.digitalSource !== 'upload' || !config.digitalLink.startsWith('data:')) {
+    return config.digitalLink
+  }
+  const blob = await (await fetch(config.digitalLink)).blob()
+  const form = new FormData()
+  form.append('is_chunk', '0')
+  form.append('storage_type', String(DIGITAL_FILE_STORAGE))
+  // The site prefixes a random id so uploads with the same name do not collide.
+  form.append(
+    'file',
+    blob,
+    `${Math.random().toString(36).slice(2, 12)}_${config.digitalFileName || 'file'}`,
+  )
+  const response = await fetch('/api/file', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Request-From': 'user' },
+    body: form,
+  })
+  const json = (await response.json().catch(() => null)) as {
+    status?: number
+    message?: string
+    data?: unknown
+  } | null
+  const url = typeof json?.data === 'string' ? json.data : ''
+  if (!response.ok || (typeof json?.status === 'number' && json.status >= 300) || !url) {
+    throw new Error(json?.message || `Upload failed (status ${json?.status ?? response.status})`)
+  }
+  return url
 }
 
 async function createProduct(
@@ -453,17 +490,26 @@ async function createProduct(
 async function runAutoCreate(config: AutoConfig): Promise<void> {
   autoStop = false
   const user = await fetchUser()
+  const userId = user?.id ?? ''
   let error: string | undefined
 
-  if (!user?.id) {
+  if (!userId) {
     error = 'Not signed in to Linkreator.'
   } else {
+    try {
+      config = { ...config, digitalLink: await uploadDigitalFile(config) }
+    } catch (uploadError) {
+      error = uploadError instanceof Error ? uploadError.message : String(uploadError)
+    }
+  }
+
+  if (!error) {
     const status = recordOf(await getJson('/api/user/dashboard/status'))
     const startIndex = numberOf(status, 'total_product') + 1
     for (let index = 1; index <= config.count; index++) {
       if (autoStop) break
       const name = autoName(config.prefix, startIndex + index - 1)
-      const item = await createProduct(user.id, name, config, index)
+      const item = await createProduct(userId, name, config, index)
       await browser.runtime.sendMessage({ type: 'qa:auto-progress', payload: item })
       if (!item.ok) {
         error = `#${index}: ${item.error}`
