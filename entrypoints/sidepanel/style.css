@@ -1821,47 +1821,63 @@ li {
 
 .jarvis-stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
   margin-top: 8px;
 }
 
 .jarvis-stat {
   --sc: #a78bfa;
+  --stat-bg:
+    radial-gradient(120% 150% at 0% 0%, color-mix(in srgb, var(--sc) 14%, transparent), transparent 60%),
+    linear-gradient(180deg, #121a2b, #0b1120);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   height: auto;
   column-gap: 8px;
-  padding: 7px 8px;
+  padding: 9px 10px;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--sc) 45%, transparent);
-  border-radius: 10px;
-  background:
-    radial-gradient(130% 150% at 0% 100%, color-mix(in srgb, var(--sc) 18%, transparent), transparent 62%),
-    linear-gradient(180deg, #141b2c, #0d1320);
+  border-radius: 11px;
+  background: var(--stat-bg);
   color: var(--sc);
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .jarvis-stat .jarvis-ico {
   grid-row: span 2;
-  width: 20px;
-  height: 20px;
-  padding: 7px;
-  border-radius: 11px;
-  background: color-mix(in srgb, var(--sc) 45%, #0d1320);
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  border-radius: 50%;
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  background: linear-gradient(180deg, var(--sc), color-mix(in srgb, var(--sc) 55%, #0b1120));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--sc) 32%, transparent);
 }
 
 .jarvis-stat:hover {
+  background: var(--stat-bg);
   border-color: color-mix(in srgb, var(--sc) 70%, transparent);
 }
 
 .jarvis-stat.active {
+  background: var(--stat-bg);
   border-color: var(--sc);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--sc) 30%, transparent);
+}
+
+.jarvis-stat[data-tone="total"] {
+  grid-column: 1 / -1;
+  grid-template-columns: auto auto;
+  justify-content: center;
 }
 
 .jarvis-stat[data-tone="ongoing"] {
@@ -1877,18 +1893,21 @@ li {
 }
 
 .jarvis-stat strong {
-  color: #f2f5fc;
-  font-size: 16px;
-  line-height: 1.15;
-  text-align: center;
+  color: #f5f8ff;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
 }
 
 .jarvis-stat span {
-  color: #ffffff;
+  overflow: hidden;
+  color: #b3bdd2;
   font-size: 10px;
-  font-weight: 700;
-  line-height: 1.2;
-  text-align: center;
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .jarvis-status {
