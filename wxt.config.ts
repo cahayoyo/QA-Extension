@@ -7,6 +7,7 @@ export default defineConfig({
     version: '1.0.0',
     permissions: [
       'storage',
+      'unlimitedStorage',
       'activeTab',
       'sidePanel',
       'webRequest',

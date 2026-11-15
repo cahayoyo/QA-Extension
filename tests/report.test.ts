@@ -61,7 +61,6 @@ const base: CaptureData = {
   },
   steps: [],
   console: [],
-  network: [],
   recording: false,
   logs: false,
 }
@@ -101,10 +100,6 @@ const failed = buildMarkdown(
       { at: 2, kind: 'route', label: 'Open /checkout' },
     ],
     console: [{ at: 3, level: 'error', message: 'TypeError: x is undefined' }],
-    network: [
-      { at: 4, method: 'POST', url: 'https://api-sebari.linkreator.id/order', status: 500, durationMs: 120 },
-      { at: 5, method: 'GET', url: 'https://api-sebari.linkreator.id/user', status: 200, durationMs: 80 },
-    ],
   },
   form,
 )

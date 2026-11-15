@@ -91,10 +91,13 @@ export type CaptureData = {
   page: PageInfo | null
   steps: StepEvent[]
   console: ConsoleEntry[]
-  network: NetworkEntry[]
   recording: boolean
   logs: boolean
 }
+
+// id/rev come from the IndexedDB log so a live update can replace the stored
+// row instead of duplicating it in an open console.
+export type NetworkLogEntry = NetworkEntry & { id: number; rev: number }
 
 export type VideoState = {
   tabId: number
@@ -176,6 +179,11 @@ export type RuntimeMessage =
   | { type: 'qa:logs'; payload: { active: boolean; tabId?: number } }
   | { type: 'qa:meta' }
   | { type: 'qa:capture'; payload?: { tabId: number } }
+  | { type: 'qa:network-list'; payload: { tabId: number } }
+  | { type: 'qa:network-update'; payload: { tabId: number; entry: NetworkLogEntry } }
+  | { type: 'qa:network-cleared'; payload: { tabId: number } }
+  | { type: 'qa:network-clear-all' }
+  | { type: 'qa:network-reset' }
   | { type: 'qa:clear' }
   | { type: 'qa:screenshot' }
   | { type: 'qa:viewport'; payload: { mode: 'mobile' | 'desktop'; screenHeight?: number } }
@@ -217,6 +225,10 @@ export type AutoUpdatedMessage = {
 
 export type CaptureResponse =
   | { ok: true; data: CaptureData; tabId: number | null }
+  | { ok: false; error: string }
+
+export type NetworkListResponse =
+  | { ok: true; data: NetworkLogEntry[] }
   | { ok: false; error: string }
 
 export type RecordResponse =

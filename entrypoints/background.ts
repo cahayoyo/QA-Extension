@@ -8,6 +8,7 @@ import type {
   ConsoleEntry,
   MetaResponse,
   NetworkEntry,
+  NetworkListResponse,
   OffscreenMessage,
   OffscreenResponse,
   PageInfo,
@@ -20,10 +21,17 @@ import type {
   VideoState,
 } from '../utils/types'
 import { AUTO_PROTOCOL, appointmentError, digitalError, eventError, physicalError } from '../utils/product'
+import {
+  appendNetwork,
+  clearAllNetwork,
+  clearNetwork,
+  listNetwork,
+} from '../utils/network-log'
 
-const MAX_STEPS = 50
+// Steps are small, so keep enough of them that API groups from the start of a
+// long session still show the action they belong to.
+const MAX_STEPS = 1000
 const MAX_CONSOLE = 200
-const MAX_NETWORK = 40
 const STATE_PREFIX = 'qa:state:'
 const AUTO_PREFIX = 'qa:auto:'
 const VIDEO_KEY = 'qa:video'
@@ -43,7 +51,6 @@ type TabState = {
   page: PageInfo | null
   steps: StepEvent[]
   console: ConsoleEntry[]
-  network: NetworkEntry[]
   recording: boolean
   logs: boolean
 }
@@ -63,7 +70,6 @@ async function loadState(tabId: number): Promise<TabState> {
     page: raw?.page ?? null,
     steps: raw?.steps ?? [],
     console: raw?.console ?? [],
-    network: raw?.network ?? [],
     recording: raw?.recording ?? false,
     logs: raw?.logs ?? false,
   }
@@ -117,33 +123,11 @@ async function runningJob(): Promise<AutoJob | null> {
   return null
 }
 
-// webRequest sees the call, the page hook sees its bodies; match the two so one
-// API hit stays one entry.
-const MERGE_WINDOW_MS = 3000
-
-function mergeNetwork(state: TabState, entry: NetworkEntry): void {
-  let existing: NetworkEntry | undefined
-  for (let i = state.network.length - 1; i >= 0; i--) {
-    const item = state.network[i]
-    if (!item || Math.abs(item.at - entry.at) > MERGE_WINDOW_MS) break
-    if (item.method === entry.method && item.url === entry.url) {
-      existing = item
-      break
-    }
-  }
-  if (!existing) {
-    push(state.network, entry, MAX_NETWORK)
-    return
-  }
-  existing.at = Math.min(existing.at, entry.at)
-  existing.status = entry.status || existing.status
-  existing.durationMs = entry.durationMs || existing.durationMs
-  existing.type = entry.type ?? existing.type
-  existing.error = entry.error ?? existing.error
-  existing.requestBody = entry.requestBody ?? existing.requestBody
-  existing.responseBody = entry.responseBody ?? existing.responseBody
-  existing.requestHeaders = entry.requestHeaders ?? existing.requestHeaders
-  existing.responseHeaders = entry.responseHeaders ?? existing.responseHeaders
+async function recordNetwork(tabId: number, entry: NetworkEntry): Promise<void> {
+  const saved = await appendNetwork(tabId, entry)
+  void browser.runtime
+    .sendMessage({ type: 'qa:network-update', payload: { tabId, entry: saved } })
+    .catch(() => undefined)
 }
 
 function pendingOf(tabId: number): Map<string, number> {
@@ -297,7 +281,7 @@ async function refreshTabPage(tabId: number): Promise<PageInfo | null> {
 async function handle(
   message: RuntimeMessage,
   sender: { tab?: { id?: number } },
-): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | VideoResponse | ActionResponse | AutoResponse | RecordResponse | { ok: true }> {
+): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | VideoResponse | ActionResponse | AutoResponse | RecordResponse | NetworkListResponse | { ok: true }> {
   const senderTabId = sender.tab?.id
 
   switch (message.type) {
@@ -351,10 +335,22 @@ async function handle(
       return { ok: true }
     }
     case 'qa:network-clear': {
-      await mutate(message.payload.tabId, (state) => {
-        state.network = []
-      })
+      await clearNetwork(message.payload.tabId)
+      void browser.runtime
+        .sendMessage({ type: 'qa:network-cleared', payload: { tabId: message.payload.tabId } })
+        .catch(() => undefined)
       return { ok: true }
+    }
+    case 'qa:network-clear-all': {
+      await clearAllNetwork()
+      void browser.runtime
+        .sendMessage({ type: 'qa:network-reset' })
+        .catch(() => undefined)
+      return { ok: true }
+    }
+    case 'qa:network-list': {
+      const data = await listNetwork(message.payload.tabId)
+      return { ok: true, data }
     }
     case 'qa:console-clear': {
       await mutate(message.payload.tabId, (state) => {
@@ -364,10 +360,8 @@ async function handle(
     }
     case 'qa:http': {
       if (senderTabId != null) {
-        await mutate(senderTabId, (state) => {
-          if (!state.logs) return
-          mergeNetwork(state, message.payload)
-        })
+        const state = await loadState(senderTabId)
+        if (state.logs) await recordNetwork(senderTabId, message.payload)
       }
       return { ok: true }
     }
@@ -396,7 +390,7 @@ async function handle(
       const tabId = message.payload?.tabId ?? (await activeTabId())
       const data: CaptureData = tabId != null
         ? await loadState(tabId)
-        : { page: null, steps: [], console: [], network: [], recording: false, logs: false }
+        : { page: null, steps: [], console: [], recording: false, logs: false }
       return { ok: true, data, tabId }
     }
     case 'qa:video-start': {
@@ -489,8 +483,11 @@ async function handle(
         await mutate(tabId, (state) => {
           state.steps = []
           state.console = []
-          state.network = []
         })
+        await clearNetwork(tabId)
+        void browser.runtime
+          .sendMessage({ type: 'qa:network-cleared', payload: { tabId } })
+          .catch(() => undefined)
       }
       return { ok: true }
     }
@@ -825,6 +822,17 @@ export default defineBackground(() => {
     void browser.storage.session.remove(stateKey(tabId))
     void browser.storage.session.remove(`${AUTO_PREFIX}${tabId}`)
     void finishVideoForClosedTab(tabId)
+    // the network log is per tab and would otherwise keep the tab's id forever
+    void clearNetwork(tabId).catch(() => undefined)
+  })
+
+  // IndexedDB outlives a browser restart, so drop logs from the previous run
+  // before a reused tab id can mix two sessions together.
+  browser.runtime.onStartup.addListener(() => {
+    void clearAllNetwork().catch(() => undefined)
+  })
+  browser.runtime.onInstalled.addListener(() => {
+    void clearAllNetwork().catch(() => undefined)
   })
 
   browser.webRequest.onBeforeRequest.addListener((details) => {
@@ -836,32 +844,36 @@ export default defineBackground(() => {
     if (details.tabId < 0) return
     const startedAt = pendingOf(details.tabId).get(details.requestId) ?? Date.now()
     pendingOf(details.tabId).delete(details.requestId)
-    void mutate(details.tabId, (state) => {
-      if (!state.logs) return
-      mergeNetwork(state, {
-        at: Date.now(),
-        method: details.method,
-        url: details.url,
-        status: details.statusCode ?? 0,
-        durationMs: Date.now() - startedAt,
+    void loadState(details.tabId)
+      .then((state) => {
+        if (!state.logs) return
+        return recordNetwork(details.tabId, {
+          at: Date.now(),
+          method: details.method,
+          url: details.url,
+          status: details.statusCode ?? 0,
+          durationMs: Date.now() - startedAt,
+        })
       })
-    })
+      .catch(() => undefined)
   }, API_FILTER)
 
   browser.webRequest.onErrorOccurred.addListener((details) => {
     if (details.tabId < 0) return
     pendingOf(details.tabId).delete(details.requestId)
-    void mutate(details.tabId, (state) => {
-      if (!state.logs) return
-      mergeNetwork(state, {
-        at: Date.now(),
-        method: details.method,
-        url: details.url,
-        status: 0,
-        durationMs: 0,
-        error: details.error,
+    void loadState(details.tabId)
+      .then((state) => {
+        if (!state.logs) return
+        return recordNetwork(details.tabId, {
+          at: Date.now(),
+          method: details.method,
+          url: details.url,
+          status: 0,
+          durationMs: 0,
+          error: details.error,
+        })
       })
-    })
+      .catch(() => undefined)
   }, API_FILTER)
 
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {

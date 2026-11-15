@@ -497,6 +497,28 @@ mark.hit {
   font-size: 11.5px;
 }
 
+.pane-clear {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: var(--warn);
+  color: #1c1917;
+  font: 600 11.5px/1 "Inter", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.pane-clear:hover {
+  background: #fcd34d;
+}
+
 .pane-toggle {
   display: grid;
   flex: none;
@@ -646,7 +668,7 @@ li {
 }
 
 #network {
-  padding-top: 10px;
+  padding-top: 46px;
   font-family: var(--mono);
 }
 
@@ -813,6 +835,9 @@ li.group {
 .group-list li {
   padding: 0;
   border-bottom: 1px solid var(--line);
+  /* a long session can hold thousands of rows; skip layout for the offscreen ones */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 34px;
 }
 
 .group-list li:last-child {

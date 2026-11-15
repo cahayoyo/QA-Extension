@@ -909,7 +909,7 @@ async function refreshMeta(): Promise<void> {
       const page = response.data
       current = current
         ? { ...current, page }
-        : { page, steps: [], console: [], network: [], recording: false, logs: false }
+        : { page, steps: [], console: [], recording: false, logs: false }
       renderMeta(page)
       updatePreview()
     }
@@ -1384,7 +1384,7 @@ async function clearSteps(): Promise<void> {
 
 async function clearForm(): Promise<void> {
   ui.title.form?.reset()
-  if (current) current = { ...current, steps: [], console: [], network: [] }
+  if (current) current = { ...current, steps: [], console: [] }
   render()
   try {
     await browser.runtime.sendMessage({ type: 'qa:clear' })
@@ -1628,7 +1628,7 @@ browser.runtime.onMessage.addListener((message) => {
   if (msg?.type === 'qa:page-updated') {
     current = current
       ? { ...current, page: msg.payload }
-      : { page: msg.payload, steps: [], console: [], network: [], recording: false, logs: false }
+      : { page: msg.payload, steps: [], console: [], recording: false, logs: false }
     renderMeta(msg.payload)
     updatePreview()
     return

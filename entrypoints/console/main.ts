@@ -6,7 +6,15 @@ import {
   consoleMatches,
   networkMatches,
 } from '../../utils/search'
-import type { CaptureData, CaptureResponse, ConsoleEntry, NetworkEntry } from '../../utils/types'
+import type {
+  CaptureData,
+  CaptureResponse,
+  ConsoleEntry,
+  NetworkEntry,
+  NetworkListResponse,
+  NetworkLogEntry,
+  RuntimeMessage,
+} from '../../utils/types'
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id)
@@ -49,12 +57,18 @@ const ui = {
   networkPane: el<HTMLElement>('network-pane'),
   networkBody: el<HTMLElement>('network-body'),
   toggleNetwork: el<HTMLButtonElement>('toggle-network'),
+  clearNetwork: el<HTMLButtonElement>('clear-network'),
 }
 
 let rendered = ''
-let latest: CaptureData | null = null
+let latest: { data: CaptureData; network: NetworkLogEntry[] } | null = null
 let query = ''
 let levelFilter: ConsoleEntry['level'] | 'all' = 'all'
+
+// Network rows live in IndexedDB (unlimited), not in the 1 s capture payload.
+// Load once per tab and patch from the background's live broadcasts.
+const networkLog = new Map<number, NetworkLogEntry>()
+let networkTab = -1
 
 const LEVELS: { key: ConsoleEntry['level'] | 'all'; label: string; glyph: string }[] = [
   { key: 'all', label: 'All', glyph: '' },
@@ -90,7 +104,7 @@ for (const { key, label, glyph } of LEVELS) {
   chip.addEventListener('click', () => {
     levelFilter = key
     rendered = ''
-    if (latest) render(latest)
+    if (latest) render(latest.data, latest.network)
   })
   ui.consoleFilters.append(chip)
 }
@@ -574,13 +588,11 @@ function emptyMessage(
     note || `Nothing in ${kind === 'console' ? 'console logs' : 'API requests'} matches "${query}".`
 }
 
-function render(data: CaptureData): void {
-  latest = data
+function render(data: CaptureData, network: NetworkLogEntry[]): void {
+  latest = { data, network }
   const key = `${data.page?.url ?? ''}|${data.logs}|${data.console.length}|${data.steps.length}:${
     data.steps[data.steps.length - 1]?.at ?? 0
-  }|${data.network
-    .map((entry) => `${entry.at}:${entry.responseBody?.length ?? 0}:${entry.requestBody?.length ?? 0}`)
-    .join(',')}|${query}|${levelFilter}`
+  }|${network.map((entry) => `${entry.id}:${entry.rev}`).join(',')}|${query}|${levelFilter}`
   if (key === rendered) return
   rendered = key
 
@@ -601,7 +613,7 @@ function render(data: CaptureData): void {
   const needle = query.toLowerCase()
   const searching = needle.length > 0
   const consoleData = data.console
-  const networkData = data.network
+  const networkData = network
 
   let consoleItems = consoleData
   let networkItems = networkData
@@ -639,6 +651,7 @@ function render(data: CaptureData): void {
   )
 
   ui.networkCount.textContent = String(networkItems.length)
+  ui.clearNetwork.hidden = networkData.length === 0
   ui.networkList.hidden = networkItems.length === 0
   const openGroups = openKeys('details.group-details')
   const openRequests = openKeys('details.request')
@@ -652,6 +665,30 @@ function render(data: CaptureData): void {
   emptyMessage('network', networkData.length, networkItems.length, searching)
 }
 
+async function loadNetwork(tab: number): Promise<void> {
+  networkLog.clear()
+  networkTab = tab
+  rendered = ''
+  try {
+    const response = (await browser.runtime.sendMessage({
+      type: 'qa:network-list',
+      payload: { tabId: tab },
+    })) as NetworkListResponse
+    if (response?.ok) {
+      for (const entry of response.data) {
+        const known = networkLog.get(entry.id)
+        if (!known || known.rev <= entry.rev) networkLog.set(entry.id, entry)
+      }
+    } else {
+      // force the next refresh to retry
+      networkTab = -1
+    }
+  } catch {
+    // the next refresh retries once the background is reachable again
+    networkTab = -1
+  }
+}
+
 async function refresh(): Promise<void> {
   try {
     const response = (await browser.runtime.sendMessage({
@@ -661,7 +698,17 @@ async function refresh(): Promise<void> {
     })) as CaptureResponse
     if (response?.ok) {
       if (response.tabId != null && response.tabId >= 0) tabId = response.tabId
-      render(response.data)
+      const nextTab = response.tabId ?? -1
+      if (nextTab !== networkTab) {
+        if (nextTab >= 0) {
+          await loadNetwork(nextTab)
+        } else {
+          networkLog.clear()
+          networkTab = -1
+          rendered = ''
+        }
+      }
+      render(response.data, [...networkLog.values()])
       return
     }
   } catch (error) {
@@ -691,6 +738,8 @@ ui.statusPill.addEventListener('click', () => {
 function clearAll(): void {
   if (!Number.isFinite(tabId)) return
   const payload = { tabId }
+  networkLog.clear()
+  rendered = ''
   void Promise.all([
     browser.runtime.sendMessage({ type: 'qa:console-clear', payload }),
     browser.runtime.sendMessage({ type: 'qa:network-clear', payload }),
@@ -703,7 +752,7 @@ function runSearch(): void {
   query = ui.search.value.trim()
   ui.searchClear.hidden = !ui.search.value
   ui.searchBar.hidden = !query
-  if (latest) render(latest)
+  if (latest) render(latest.data, latest.network)
 }
 
 function clearSearch(): void {
@@ -758,6 +807,17 @@ ui.consolePane
 ui.networkPane
   .querySelector<HTMLElement>('.pane-head')
   ?.addEventListener('click', () => togglePane(ui.networkPane, ui.networkBody, ui.toggleNetwork))
+ui.clearNetwork.addEventListener('click', () => {
+  networkLog.clear()
+  // force the next refresh to re-read the store, so a broadcast that was
+  // already in flight cannot put a cleared row back on screen
+  networkTab = -1
+  rendered = ''
+  void browser.runtime
+    .sendMessage({ type: 'qa:network-clear-all' })
+    .then(() => refresh())
+    .catch(() => undefined)
+})
 document.addEventListener('keydown', (event) => {
   if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return
   event.preventDefault()
@@ -775,4 +835,28 @@ ui.menuCollapse.addEventListener('click', () => {
 
 document.addEventListener('click', (event) => {
   if (!ui.menu.contains(event.target as Node)) ui.menu.open = false
+})
+
+browser.runtime.onMessage.addListener((message) => {
+  const msg = message as RuntimeMessage | null
+  if (msg?.type === 'qa:network-update') {
+    const { tabId: tab, entry } = msg.payload
+    if (tab !== networkTab) return
+    const known = networkLog.get(entry.id)
+    if (known && known.rev > entry.rev) return
+    networkLog.set(entry.id, entry)
+    rendered = ''
+    return
+  }
+  if (msg?.type === 'qa:network-cleared' && msg.payload.tabId === networkTab) {
+    networkLog.clear()
+    rendered = ''
+    return
+  }
+  if (msg?.type === 'qa:network-reset') {
+    networkLog.clear()
+    // reload the empty store on the next refresh instead of trusting memory
+    networkTab = -1
+    rendered = ''
+  }
 })
