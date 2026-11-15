@@ -566,17 +566,6 @@ async function handle(
       }
       return { ok: true }
     }
-    case 'qa:console-open': {
-      const tabId = await activeTabId()
-      if (tabId == null) return { ok: false, error: 'No active tab to inspect' }
-      try {
-        await browser.tabs.create({ url: browser.runtime.getURL(`/console.html?tab=${tabId}`) })
-      } catch (error) {
-        const text = error instanceof Error ? error.message : String(error)
-        return { ok: false, error: `The console could not be opened: ${text}` }
-      }
-      return { ok: true }
-    }
     case 'qa:tab-capture': {
       let { tabId } = message.payload
       const alive = await browser.tabs.get(tabId).then(

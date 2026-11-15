@@ -85,6 +85,11 @@
     </svg>
 
     <header>
+      <button id="console-back" class="icon-btn hdr-back" type="button" aria-label="Back to QA panel" title="Back to QA panel" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+      </button>
       <img class="brand" src="../../assets/logo-mea-dark.png" alt="MEA Digital Marketing" />
       <span class="hdr-sep" aria-hidden="true"></span>
       <img class="partner" src="../../assets/LogoLinkreator.png" alt="Linkreator" />
@@ -961,6 +966,10 @@
           Remove
         </button>
       </div>
+    </section>
+
+    <section id="console-page" class="console-page" hidden>
+      <iframe id="console-frame" title="Console and API requests" src="about:blank"></iframe>
     </section>
 
     <script type="module" src="./main.ts"></script>

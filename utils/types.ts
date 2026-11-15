@@ -186,7 +186,6 @@ export type RuntimeMessage =
   | { type: 'qa:video-download' }
   | { type: 'qa:video-discard' }
   | { type: 'qa:video-finished'; payload: VideoClip }
-  | { type: 'qa:console-open' }
   | { type: 'qa:tab-capture'; payload: { tabId: number } }
   | { type: 'qa:auto-start'; payload: AutoConfig }
   | { type: 'qa:auto-stop' }

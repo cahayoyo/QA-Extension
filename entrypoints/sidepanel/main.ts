@@ -108,6 +108,9 @@ const ui = {
   viewMobile: el<HTMLButtonElement>('view-mobile'),
   viewDesktop: el<HTMLButtonElement>('view-desktop'),
   openConsole: el<HTMLButtonElement>('open-console'),
+  consolePage: el<HTMLElement>('console-page'),
+  consoleFrame: el<HTMLIFrameElement>('console-frame'),
+  consoleBack: el<HTMLButtonElement>('console-back'),
   autoType: el<HTMLDivElement>('auto-type'),
   autoCount: el<HTMLDivElement>('auto-count'),
   autoMode: el<HTMLDivElement>('auto-mode'),
@@ -205,6 +208,7 @@ const ui = {
 }
 
 let current: CaptureData | null = null
+let captureTabId: number | null = null
 let shotDataUrl: string | null = null
 let video: VideoState | null = null
 let clip: VideoClip | null = null
@@ -922,6 +926,7 @@ async function refresh(tabId?: number | null): Promise<void> {
       tabId != null ? { type: 'qa:capture', payload: { tabId } } : { type: 'qa:capture' },
     )) as CaptureResponse
     if (response?.ok) {
+      captureTabId = response.tabId
       current = response.data
       render()
     }
@@ -960,13 +965,25 @@ async function setViewport(mode: 'mobile' | 'desktop'): Promise<void> {
   }
 }
 
-async function openConsole(): Promise<void> {
-  try {
-    const response = (await browser.runtime.sendMessage({ type: 'qa:console-open' })) as ActionResponse
-    if (!response?.ok) alert(response?.error ?? 'The console could not be opened')
-  } catch (error) {
-    alert(String(error))
+let consoleScrollY = 0
+
+function showConsole(open: boolean): void {
+  if (open) {
+    consoleScrollY = window.scrollY
+    window.scrollTo(0, 0)
+    const header = document.querySelector('header')
+    if (header) ui.consolePage.style.top = `${header.getBoundingClientRect().bottom}px`
+    const tab = captureTabId == null ? '' : `&tab=${captureTabId}`
+    ui.consoleFrame.src = browser.runtime.getURL(`/console.html?embed=1${tab}`)
+  } else {
+    // Unload the frame so its polling and the capture view stop while hidden.
+    ui.consoleFrame.src = 'about:blank'
   }
+  ui.consolePage.hidden = !open
+  ui.consoleBack.hidden = !open
+  document.body.classList.toggle('console-open', open)
+  if (open) ui.consoleFrame.focus()
+  else window.scrollTo(0, consoleScrollY)
 }
 
 function removeShot(): void {
@@ -1426,7 +1443,8 @@ ui.shot.addEventListener('click', () => void takeShot())
 ui.record.addEventListener('click', () => void toggleVideo())
 ui.viewMobile.addEventListener('click', () => void setViewport('mobile'))
 ui.viewDesktop.addEventListener('click', () => void setViewport('desktop'))
-ui.openConsole.addEventListener('click', () => void openConsole())
+ui.openConsole.addEventListener('click', () => showConsole(true))
+ui.consoleBack.addEventListener('click', () => showConsole(false))
 ui.genOpen.addEventListener('click', () => showGenerator(true))
 ui.genBack.addEventListener('click', () => showGenerator(false))
 ui.autoStart.addEventListener('click', () => void startAuto())

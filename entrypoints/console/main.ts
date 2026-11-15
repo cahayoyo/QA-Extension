@@ -4,11 +4,7 @@ import { toCurl, toCurlBundle } from '../../utils/curl'
 import { groupNetwork } from '../../utils/network-groups'
 import {
   consoleMatches,
-  hasFilters,
   networkMatches,
-  networkPasses,
-  NO_FILTERS,
-  type NetworkFilters,
   type SearchScope,
 } from '../../utils/search'
 import type { CaptureData, CaptureResponse, NetworkEntry } from '../../utils/types'
@@ -19,7 +15,9 @@ function el<T extends HTMLElement>(id: string): T {
   return node as T
 }
 
-let tabId = Number(new URLSearchParams(location.search).get('tab'))
+const params = new URLSearchParams(location.search)
+let tabId = Number(params.get('tab'))
+if (params.get('embed') === '1') document.body.classList.add('embed')
 
 const ui = {
   statusPill: el<HTMLSpanElement>('status-pill'),
@@ -30,12 +28,6 @@ const ui = {
   searchBar: el<HTMLDivElement>('search-bar'),
   searchReset: el<HTMLButtonElement>('search-reset'),
   resultCount: el<HTMLSpanElement>('result-count'),
-  advanced: el<HTMLDetailsElement>('advanced'),
-  filterUrl: el<HTMLInputElement>('filter-url'),
-  filterFailed: el<HTMLInputElement>('filter-failed'),
-  filterReset: el<HTMLButtonElement>('filter-reset'),
-  filterCancel: el<HTMLButtonElement>('filter-cancel'),
-  filterApply: el<HTMLButtonElement>('filter-apply'),
   scopes: [...document.querySelectorAll<HTMLButtonElement>('.scope')],
   menu: el<HTMLDetailsElement>('menu'),
   menuCollapse: el<HTMLButtonElement>('menu-collapse'),
@@ -47,22 +39,23 @@ const ui = {
   consoleEmpty: el<HTMLDivElement>('console-empty'),
   consoleEmptyTitle: el<HTMLHeadingElement>('console-empty-title'),
   consoleEmptyText: el<HTMLParagraphElement>('console-empty-text'),
-  clearConsole: el<HTMLButtonElement>('clear-console'),
+  consolePane: el<HTMLElement>('console-pane'),
+  consoleBody: el<HTMLElement>('console-body'),
+  toggleConsole: el<HTMLButtonElement>('toggle-console'),
   networkCount: el<HTMLSpanElement>('network-count'),
   networkList: el<HTMLUListElement>('network'),
   networkEmpty: el<HTMLDivElement>('network-empty'),
   networkEmptyTitle: el<HTMLHeadingElement>('network-empty-title'),
   networkEmptyText: el<HTMLParagraphElement>('network-empty-text'),
-  collapseAll: el<HTMLButtonElement>('collapse-all'),
-  clearNetwork: el<HTMLButtonElement>('clear-network'),
+  networkPane: el<HTMLElement>('network-pane'),
+  networkBody: el<HTMLElement>('network-body'),
+  toggleNetwork: el<HTMLButtonElement>('toggle-network'),
 }
 
 let rendered = ''
 let latest: CaptureData | null = null
 let query = ''
 let scope: SearchScope = 'all'
-let filters: NetworkFilters = { ...NO_FILTERS }
-let draft: NetworkFilters = { ...NO_FILTERS }
 
 const EMPTY_COPY = {
   console: { title: ui.consoleEmptyTitle.textContent ?? '', text: ui.consoleEmptyText.innerHTML },
@@ -224,81 +217,6 @@ const COPY_PATHS = [
 const CHECK_PATHS = ['M20 6 9 17l-5-5']
 const CODE_PATHS = ['m16 18 6-6-6-6', 'm8 6-6 6 6 6']
 
-type FilterOptionKey = 'method' | 'status' | 'type' | 'duration'
-type FilterOption = { value: string; label: string; tone?: string }
-
-const FILTER_OPTIONS: Record<FilterOptionKey, FilterOption[]> = {
-  method: [
-    { value: '', label: 'All' },
-    { value: 'GET', label: 'GET' },
-    { value: 'POST', label: 'POST' },
-    { value: 'PUT', label: 'PUT' },
-    { value: 'PATCH', label: 'PATCH' },
-    { value: 'DELETE', label: 'DELETE' },
-  ],
-  status: [
-    { value: '', label: 'All' },
-    { value: '2xx', label: '2xx', tone: 'green' },
-    { value: '3xx', label: '3xx', tone: 'blue' },
-    { value: '4xx', label: '4xx', tone: 'maroon' },
-    { value: '5xx', label: '5xx', tone: 'red' },
-  ],
-  type: [
-    { value: '', label: 'All' },
-    { value: 'xhr', label: 'XHR' },
-    { value: 'fetch', label: 'Fetch' },
-  ],
-  duration: [
-    { value: '', label: 'Any' },
-    { value: 'fast', label: '< 200 ms' },
-    { value: 'mid', label: '200 - 1.000 ms' },
-    { value: 'slow', label: '> 1.000 ms' },
-  ],
-}
-
-const filterOptionButtons: {
-  key: FilterOptionKey
-  value: string
-  node: HTMLButtonElement
-}[] = []
-
-function renderFilterOptions(key: FilterOptionKey, host: HTMLElement): void {
-  host.replaceChildren(
-    ...FILTER_OPTIONS[key].map((option) => {
-      const button = document.createElement('button')
-      button.type = 'button'
-      button.className = option.tone ? `adv-option tone-${option.tone}` : 'adv-option'
-      button.dataset.value = option.value
-      const check = svgIcon(CHECK_PATHS, 13)
-      check.setAttribute('class', 'adv-check')
-      const label = document.createElement('span')
-      label.textContent = option.label
-      button.append(check, label)
-      button.addEventListener('click', () => {
-        draft[key] = option.value
-        syncFilterOptions()
-      })
-      filterOptionButtons.push({ key, value: option.value, node: button })
-      return button
-    }),
-  )
-}
-
-function syncFilterOptions(): void {
-  for (const item of filterOptionButtons) {
-    const active = draft[item.key] === item.value
-    item.node.classList.toggle('selected', active)
-    item.node.setAttribute('aria-pressed', String(active))
-  }
-  ui.filterFailed.checked = draft.failed
-  if (ui.filterUrl.value !== draft.url) ui.filterUrl.value = draft.url
-}
-
-renderFilterOptions('method', el<HTMLDivElement>('filter-methods'))
-renderFilterOptions('status', el<HTMLDivElement>('filter-statuses'))
-renderFilterOptions('type', el<HTMLDivElement>('filter-types'))
-renderFilterOptions('duration', el<HTMLDivElement>('filter-durations'))
-syncFilterOptions()
 
 function copyButton(text: string): HTMLButtonElement {
   const button = document.createElement('button')
@@ -613,11 +531,6 @@ function emptyMessage(
     return
   }
   if (available === 0) {
-    if (kind === 'network' && raw > 0 && hasFilters(filters)) {
-      title.textContent = 'No requests match the filters'
-      text.textContent = 'Adjust Advanced Filter or reset it.'
-      return
-    }
     title.textContent = EMPTY_COPY[kind].title
     text.innerHTML = EMPTY_COPY[kind].text
     return
@@ -637,7 +550,7 @@ function render(data: CaptureData): void {
     data.steps[data.steps.length - 1]?.at ?? 0
   }|${data.network
     .map((entry) => `${entry.at}:${entry.responseBody?.length ?? 0}:${entry.requestBody?.length ?? 0}`)
-    .join(',')}|${query}|${scope}|${JSON.stringify(filters)}`
+    .join(',')}|${query}|${scope}`
   if (key === rendered) return
   rendered = key
 
@@ -656,7 +569,7 @@ function render(data: CaptureData): void {
   const needle = query.toLowerCase()
   const searching = needle.length > 0
   const consoleData = data.console
-  const networkData = data.network.filter((entry) => networkPasses(entry, filters))
+  const networkData = data.network
 
   let consoleItems = scope === 'all' || scope === 'console' ? consoleData : []
   let networkItems = scope === 'console' ? [] : networkData
@@ -714,14 +627,6 @@ async function refresh(): Promise<void> {
 
 void refresh()
 setInterval(() => void refresh(), 1000)
-
-function clear(type: 'qa:console-clear' | 'qa:network-clear'): void {
-  if (!Number.isFinite(tabId)) return
-  void browser.runtime
-    .sendMessage({ type, payload: { tabId } })
-    .then(() => refresh())
-    .catch(() => undefined)
-}
 
 function clearAll(): void {
   if (!Number.isFinite(tabId)) return
@@ -782,6 +687,12 @@ function collapseAll(): void {
   for (const node of targets) node.open = false
 }
 
+function togglePane(pane: HTMLElement, body: HTMLElement, button: HTMLButtonElement): void {
+  const collapsed = pane.classList.toggle('collapsed')
+  body.hidden = collapsed
+  button.setAttribute('aria-expanded', String(!collapsed))
+}
+
 ui.start.addEventListener('click', () => setLogs(true))
 ui.stop.addEventListener('click', () => setLogs(false))
 ui.search.addEventListener('input', runSearch)
@@ -795,30 +706,12 @@ ui.searchReset.addEventListener('click', clearSearch)
 for (const button of ui.scopes) {
   button.addEventListener('click', () => setScope((button.dataset.scope as SearchScope) ?? 'all'))
 }
-ui.filterUrl.addEventListener('input', () => {
-  draft.url = ui.filterUrl.value
-})
-ui.filterFailed.addEventListener('change', () => {
-  draft.failed = ui.filterFailed.checked
-})
-ui.filterReset.addEventListener('click', () => {
-  draft = { ...NO_FILTERS }
-  syncFilterOptions()
-})
-ui.filterCancel.addEventListener('click', () => {
-  ui.advanced.open = false
-})
-ui.filterApply.addEventListener('click', () => {
-  filters = { ...draft, url: draft.url.trim() }
-  ui.advanced.classList.toggle('active', hasFilters(filters))
-  ui.advanced.open = false
-  if (latest) render(latest)
-})
-ui.advanced.addEventListener('toggle', () => {
-  if (!ui.advanced.open) return
-  draft = { ...filters }
-  syncFilterOptions()
-})
+ui.consolePane
+  .querySelector<HTMLElement>('.pane-head')
+  ?.addEventListener('click', () => togglePane(ui.consolePane, ui.consoleBody, ui.toggleConsole))
+ui.networkPane
+  .querySelector<HTMLElement>('.pane-head')
+  ?.addEventListener('click', () => togglePane(ui.networkPane, ui.networkBody, ui.toggleNetwork))
 document.addEventListener('keydown', (event) => {
   if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return
   event.preventDefault()
@@ -833,11 +726,7 @@ ui.menuCollapse.addEventListener('click', () => {
   collapseAll()
   ui.menu.open = false
 })
-ui.collapseAll.addEventListener('click', collapseAll)
-ui.clearConsole.addEventListener('click', () => clear('qa:console-clear'))
-ui.clearNetwork.addEventListener('click', () => clear('qa:network-clear'))
 
 document.addEventListener('click', (event) => {
   if (!ui.menu.contains(event.target as Node)) ui.menu.open = false
-  if (!ui.advanced.contains(event.target as Node)) ui.advanced.open = false
 })

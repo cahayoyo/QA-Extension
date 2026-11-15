@@ -76,11 +76,11 @@
             </svg>
             All
           </button>
-          <button class="scope" data-scope="requests" type="button" aria-pressed="false">
+          <button class="scope" data-scope="requests" type="button" aria-pressed="false" aria-label="Requests" title="Requests">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
             </svg>
-            Requests
+            Req
           </button>
           <button class="scope" data-scope="console" type="button" aria-pressed="false">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -90,123 +90,22 @@
             </svg>
             Console
           </button>
-          <button class="scope" data-scope="response" type="button" aria-pressed="false">
+          <button class="scope" data-scope="response" type="button" aria-pressed="false" aria-label="Response" title="Response">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1" />
               <path d="M16 3h1a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v5a2 2 0 0 1-2 2h-1" />
             </svg>
-            Response
-          </button>
-          <button class="scope" data-scope="headers" type="button" aria-pressed="false">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
-              <path d="M14 2v4a2 2 0 0 0 2 2h4" />
-              <path d="M8 13h8M8 17h5" />
-            </svg>
-            Headers
+            Resp
           </button>
         </div>
-        <span class="strip-sep" aria-hidden="true"></span>
-        <details id="advanced" class="advanced">
-          <summary class="advanced-btn">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 5h18l-7 8v6l-4-2v-4z" />
-            </svg>
-            Advanced Filter
-          </summary>
-          <div class="advanced-panel">
-            <section class="adv-section">
-              <h4 class="adv-head">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="3" y="3" width="7" height="7" rx="1" />
-                  <rect x="14" y="3" width="7" height="7" rx="1" />
-                  <rect x="14" y="14" width="7" height="7" rx="1" />
-                  <rect x="3" y="14" width="7" height="7" rx="1" />
-                </svg>
-                Request Method
-              </h4>
-              <div id="filter-methods" class="adv-grid"></div>
-            </section>
-
-            <section class="adv-section">
-              <h4 class="adv-head">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18" />
-                </svg>
-                HTTP Status
-              </h4>
-              <div id="filter-statuses" class="adv-grid"></div>
-            </section>
-
-            <section class="adv-section">
-              <h4 class="adv-head">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="m12 2 9 5-9 5-9-5 9-5z" />
-                  <path d="m3 12 9 5 9-5M3 17l9 5 9-5" />
-                </svg>
-                Request Type
-              </h4>
-              <div id="filter-types" class="adv-grid"></div>
-            </section>
-
-            <section class="adv-section">
-              <h4 class="adv-head">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-                </svg>
-                Endpoint / URL
-              </h4>
-              <input id="filter-url" class="adv-input" type="text" placeholder="Contains text, e.g. /api/withdrawal" autocomplete="off" spellcheck="false" />
-            </section>
-
-            <section class="adv-section">
-              <h4 class="adv-head">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 7v5l3 2" />
-                </svg>
-                Response Duration
-              </h4>
-              <div id="filter-durations" class="adv-grid"></div>
-            </section>
-
-            <section class="adv-section adv-failed">
-              <div class="adv-failed-row">
-                <h4 class="adv-head">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
-                    <path d="M12 9v4" />
-                    <path d="M12 17h.01" />
-                  </svg>
-                  Failed Requests Only
-                </h4>
-                <label class="adv-switch">
-                  <input id="filter-failed" type="checkbox" />
-                  <span class="adv-track" aria-hidden="true"></span>
-                </label>
-              </div>
-              <p class="adv-note">Show only requests with failed status (4xx / 5xx)</p>
-            </section>
-
-            <div class="adv-footer">
-              <button id="filter-reset" class="adv-reset" type="button">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                  <path d="M3 3v5h5" />
-                </svg>
-                Reset All
-              </button>
-              <button id="filter-cancel" class="adv-cancel" type="button">Cancel</button>
-              <button id="filter-apply" class="adv-apply" type="button">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M20 6 9 17l-5-5" />
-                </svg>
-                Apply Filter
-              </button>
-            </div>
-          </div>
-        </details>
+        <button class="scope" data-scope="headers" type="button" aria-pressed="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+            <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+            <path d="M8 13h8M8 17h5" />
+          </svg>
+          Headers
+        </button>
       </div>
       <div id="search-bar" class="search-bar" hidden>
         <button id="search-reset" class="clear-search" type="button">
@@ -220,7 +119,7 @@
       </div>
     </header>
     <main>
-      <section class="pane">
+      <section class="pane" id="console-pane">
         <div class="pane-head">
           <div class="pane-title">
             <span class="pane-icon" aria-hidden="true">
@@ -234,18 +133,13 @@
               <p class="pane-sub">Browser console logs (log, info, warn, error)</p>
             </div>
           </div>
-          <div class="pane-actions">
-            <button id="clear-console" class="tool-btn" type="button">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 6h18" />
-                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-                <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-              </svg>
-              Clear
-            </button>
-          </div>
+          <button id="toggle-console" class="pane-toggle" type="button" aria-expanded="true" aria-controls="console-body" aria-label="Toggle console logs">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m18 15-6-6-6 6" />
+            </svg>
+          </button>
         </div>
-        <div class="pane-body">
+        <div class="pane-body" id="console-body">
           <ul id="console" hidden></ul>
           <div id="console-empty" class="empty">
             <svg class="empty-svg" viewBox="0 0 210 150" fill="none" aria-hidden="true">
@@ -276,7 +170,7 @@
           </div>
         </div>
       </section>
-      <section class="pane">
+      <section class="pane" id="network-pane">
         <div class="pane-head">
           <div class="pane-title">
             <span class="pane-icon" aria-hidden="true">
@@ -291,24 +185,13 @@
               <p class="pane-sub">Captured network requests (XHR / Fetch)</p>
             </div>
           </div>
-          <div class="pane-actions">
-            <button id="collapse-all" class="tool-btn" type="button">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-              Collapse All
-            </button>
-            <button id="clear-network" class="tool-btn" type="button">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 6h18" />
-                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-                <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-              </svg>
-              Clear
-            </button>
-          </div>
+          <button id="toggle-network" class="pane-toggle" type="button" aria-expanded="true" aria-controls="network-body" aria-label="Toggle API requests">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m18 15-6-6-6 6" />
+            </svg>
+          </button>
         </div>
-        <div class="pane-body">
+        <div class="pane-body" id="network-body">
           <ul id="network" hidden></ul>
           <div id="network-empty" class="empty">
             <svg class="empty-svg" viewBox="0 0 210 150" fill="none" aria-hidden="true">
@@ -337,33 +220,7 @@
               </g>
             </svg>
             <h3 id="network-empty-title">No API requests yet</h3>
-            <p id="network-empty-text">No network requests captured.<br />Press Start to begin capturing API requests (XHR / Fetch).</p>
-            <div class="empty-chips">
-              <div class="chip">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="m16 18 6-6-6-6" />
-                  <path d="m8 6-6 6 6 6" />
-                </svg>
-                XHR / Fetch
-              </div>
-              <div class="chip">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" />
-                  <path d="m22 12.18-9.17 4.16a2 2 0 0 1-1.66 0L2 12.18" />
-                  <path d="m22 17.18-9.17 4.16a2 2 0 0 1-1.66 0L2 17.18" />
-                </svg>
-                Request &amp; Response
-              </div>
-              <div class="chip">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
-                  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
-                  <path d="M8 13h8" />
-                  <path d="M8 17h8" />
-                </svg>
-                Headers &amp; Body
-              </div>
-            </div>
+            <p id="network-empty-text">Press Start to begin capturing API requests (XHR / Fetch).</p>
           </div>
         </div>
       </section>
