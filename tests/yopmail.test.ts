@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict'
+import { cleanBody, cleanLogin, findCodes, inboxUrl, loginValid } from '../utils/yopmail.ts'
+
+assert.equal(cleanLogin('  Testing@Yopmail.com '), 'testing')
+assert.equal(cleanLogin('qa+alias@yopmail.fr'), 'qa+alias')
+assert.equal(cleanLogin('qa_team'), 'qa_team')
+
+assert.equal(loginValid('testing'), true)
+assert.equal(loginValid('qa+alias.1'), true)
+assert.equal(loginValid('-bad'), false)
+assert.equal(loginValid('bad name'), false)
+assert.equal(loginValid(''), false)
+
+assert.equal(inboxUrl('qa team'), 'https://yopmail.com/en/?login=qa%20team')
+
+assert.deepEqual(findCodes('Kode OTP kamu: 482913. Berlaku 10 menit.'), ['482913'])
+assert.deepEqual(findCodes('Total Rp 100.000. Kode verifikasi 731204.'), ['731204'])
+assert.deepEqual(findCodes('Order 20261008 shipped in 2026.'), ['20261008'])
+assert.deepEqual(findCodes('PIN 1234, lalu 5678.'), ['1234', '5678'])
+assert.deepEqual(findCodes('Harga Rp 2.500.000 dan 99.99'), [])
+assert.deepEqual(findCodes('Tahun 2026 tanpa kode.'), [])
+
+assert.equal(cleanBody('Halo\n\n1794561748461956954'), 'Halo')
+assert.equal(cleanBody('Halo\n1794561748461956954\n'), 'Halo')
+assert.equal(cleanBody('Order 1794561748461956954 dikirim'), 'Order 1794561748461956954 dikirim')
+assert.equal(cleanBody('Kode OTP 123456'), 'Kode OTP 123456')
+
+console.log('yopmail.test: ok')

@@ -254,6 +254,28 @@ export type RuntimeMessage =
   | { type: 'qa:auto-progress'; payload: AutoItem }
   | { type: 'qa:auto-finished'; payload: { error?: string } }
   | { type: 'qa:jarvis-tasks'; payload?: { force?: boolean } }
+  | { type: 'qa:yopmail'; payload: { login: string; mailId?: string } }
+
+export type YopmailMail = {
+  id: string
+  from: string
+  subject: string
+  time: string
+}
+
+export type YopmailMailBody = {
+  id: string
+  text: string
+}
+
+export type YopmailReadMessage = {
+  type: 'yopmail:read'
+  payload: { login: string; mailId?: string }
+}
+
+export type YopmailReadResponse =
+  | { ok: true; mails: YopmailMail[]; mail: YopmailMailBody | null }
+  | { ok: false; error: string; reason?: 'captcha' | 'timeout' }
 
 export type JarvisFetchMessage = { type: 'jarvis:fetch' }
 

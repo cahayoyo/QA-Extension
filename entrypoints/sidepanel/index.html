@@ -36,6 +36,10 @@
         <path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9z" />
         <path d="M15 3v6h6M8 13h8M8 17h5" />
       </symbol>
+      <symbol id="i-mail" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="m3 7 9 6 9-6" />
+      </symbol>
       <symbol id="i-chevron" viewBox="0 0 24 24">
         <path d="m6 9 6 6 6-6" />
       </symbol>
@@ -920,6 +924,34 @@
     </section>
 
     <div class="divider section" role="separator"></div>
+
+    <details id="mail-panel" class="section panel" open>
+      <summary class="section-head">
+        <span class="label"><svg class="hdr-ico" aria-hidden="true"><use href="#i-mail" /></svg>Test Email</span>
+        <span class="section-side"><button id="mail-clear" class="icon-btn mail-clear danger" type="button" title="Hapus semua email" aria-label="Hapus semua email" hidden><svg aria-hidden="true"><use href="#i-trash" /></svg></button><span class="count">YOPmail</span><svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg></span>
+      </summary>
+      <div class="mail-form">
+        <input id="mail-login" type="email" placeholder="testing@yopmail.com" autocomplete="off" spellcheck="false" />
+        <button id="mail-fetch" class="primary" type="button">
+          <svg class="hdr-ico mail-fetch-ico" aria-hidden="true"><use href="#i-refresh" /></svg>
+          <span class="spinner" aria-hidden="true"></span>
+          Fetch
+        </button>
+      </div>
+      <p id="mail-status" class="notice" hidden></p>
+      <div id="mail-open-row" class="actions" hidden>
+        <button id="mail-open" class="primary" type="button">Buka Yopmail</button>
+      </div>
+      <div id="mail-list" class="mail-list" hidden></div>
+      <div id="mail-detail" class="mail-detail" hidden>
+        <div class="mail-detail-head">
+          <span id="mail-subject" class="mail-detail-subject"></span>
+          <span id="mail-from" class="mail-detail-meta"></span>
+        </div>
+        <div id="mail-codes" class="mail-codes" hidden></div>
+        <pre id="mail-body" class="mail-body"></pre>
+      </div>
+    </details>
 
     <details class="ticket notes">
       <summary>

@@ -3,6 +3,7 @@ import { envLabel } from '../../utils/env'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
 import { formatIdr, parseIdr } from '../../utils/idr'
 import { JARVIS_BASE } from '../../utils/jarvis'
+import { cleanLogin, findCodes, inboxUrl, loginValid } from '../../utils/yopmail'
 import {
   appointmentError,
   courseError,
@@ -50,6 +51,9 @@ import type {
   VideoEndedMessage,
   VideoResponse,
   VideoState,
+  YopmailMail,
+  YopmailMailBody,
+  YopmailReadResponse,
 } from '../../utils/types'
 
 function el<T extends HTMLElement>(id: string): T {
@@ -280,6 +284,18 @@ const ui = {
   jarvisStatus: el<HTMLParagraphElement>('jarvis-status'),
   jarvisList: el<HTMLDivElement>('jarvis-list'),
   jarvisOpen: el<HTMLButtonElement>('jarvis-open'),
+  mailLogin: el<HTMLInputElement>('mail-login'),
+  mailFetch: el<HTMLButtonElement>('mail-fetch'),
+  mailStatus: el<HTMLParagraphElement>('mail-status'),
+  mailOpenRow: el<HTMLDivElement>('mail-open-row'),
+  mailOpen: el<HTMLButtonElement>('mail-open'),
+  mailList: el<HTMLDivElement>('mail-list'),
+  mailDetail: el<HTMLElement>('mail-detail'),
+  mailSubject: el<HTMLSpanElement>('mail-subject'),
+  mailFrom: el<HTMLSpanElement>('mail-from'),
+  mailCodes: el<HTMLDivElement>('mail-codes'),
+  mailBody: el<HTMLPreElement>('mail-body'),
+  mailClear: el<HTMLButtonElement>('mail-clear'),
 }
 
 let current: CaptureData | null = null
@@ -319,6 +335,9 @@ const JARVIS_FILTERS: Record<string, string[]> = {
 }
 let jarvisFilter = 'total'
 let jarvisQuery = ''
+let mailMails: YopmailMail[] = []
+let mailSelected = ''
+let mailBusy = false
 
 const MAX_MS = 5 * 60 * 1000
 
@@ -454,7 +473,7 @@ const JARVIS_STATUS_ICON: Record<string, string> = {
   closed: 'i-check',
 }
 
-function jarvisIcon(id: string, className: string): SVGSVGElement {
+function icon(id: string, className: string): SVGSVGElement {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   if (className) svg.setAttribute('class', className)
   svg.setAttribute('aria-hidden', 'true')
@@ -517,7 +536,7 @@ function jarvisTypeChip(task: JarvisTaskItem): HTMLSpanElement | null {
   const chip = document.createElement('span')
   chip.className = 'jarvis-type'
   chip.dataset.type = code
-  chip.append(jarvisIcon(JARVIS_TYPE_ICON[code] ?? 'i-tag', 'jarvis-type-ico'), task.parentKey ? `Sub ${label}` : label)
+  chip.append(icon(JARVIS_TYPE_ICON[code] ?? 'i-tag', 'jarvis-type-ico'), task.parentKey ? `Sub ${label}` : label)
   return chip
 }
 
@@ -575,7 +594,7 @@ function jarvisRow(task: JarvisTaskItem): HTMLAnchorElement {
     meta.className = 'jarvis-meta'
     const label = document.createElement('span')
     label.textContent = metaText
-    meta.append(jarvisIcon('i-layers', 'jarvis-meta-ico'), label)
+    meta.append(icon('i-layers', 'jarvis-meta-ico'), label)
     if (task.parentKey && task.parentTitle) meta.title = `Parent: ${task.parentKey} ${task.parentTitle}`
     body.append(meta)
   }
@@ -586,7 +605,7 @@ function jarvisRow(task: JarvisTaskItem): HTMLAnchorElement {
     const status = document.createElement('span')
     status.className = 'pill jarvis-pill'
     status.dataset.status = task.statusCode
-    status.append(jarvisIcon(JARVIS_STATUS_ICON[task.statusCode] ?? 'i-circle', 'jarvis-pico'), task.statusName)
+    status.append(icon(JARVIS_STATUS_ICON[task.statusCode] ?? 'i-circle', 'jarvis-pico'), task.statusName)
     rail.append(status)
   }
   const arrow = document.createElement('span')
@@ -696,6 +715,114 @@ async function loadJarvisTasks(force = false): Promise<void> {
   } finally {
     jarvisLoading = false
     renderJarvis()
+  }
+}
+
+function setMailStatus(message: string, show = true): void {
+  ui.mailStatus.textContent = message
+  ui.mailStatus.hidden = !show
+}
+
+function renderMailList(): void {
+  ui.mailClear.hidden = mailMails.length === 0
+  ui.mailList.hidden = mailMails.length === 0
+  ui.mailList.replaceChildren(
+    ...mailMails.map((mail) => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'mail-item'
+      button.dataset.id = mail.id
+      button.classList.toggle('active', mail.id === mailSelected)
+      const subject = document.createElement('span')
+      subject.className = 'mail-item-subject'
+      subject.textContent = mail.subject || '(tanpa subjek)'
+      const meta = document.createElement('span')
+      meta.className = 'mail-item-meta'
+      meta.textContent = `${mail.from || '(tanpa pengirim)'} · ${mail.time}`
+      button.append(subject, meta)
+      return button
+    }),
+  )
+}
+
+function renderMailDetail(mail: YopmailMailBody | null): void {
+  ui.mailDetail.hidden = !mail
+  if (!mail) return
+  const item = mailMails.find((entry) => entry.id === mail.id)
+  ui.mailSubject.textContent = item?.subject || '(tanpa subjek)'
+  ui.mailFrom.textContent = [item?.from, item?.time].filter(Boolean).join(' · ')
+  const codes = findCodes(mail.text)
+  ui.mailCodes.hidden = codes.length === 0
+  ui.mailCodes.replaceChildren(
+    ...codes.map((code) => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'mail-code'
+      button.title = 'Copy'
+      button.setAttribute('aria-label', `Copy ${code}`)
+      const label = document.createElement('span')
+      label.textContent = code
+      button.append(label, icon('i-copy', 'mail-code-ico'))
+      return button
+    }),
+  )
+  ui.mailBody.textContent = mail.text.slice(0, 8000)
+}
+
+async function copyCode(button: HTMLButtonElement): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(button.textContent ?? '')
+    button.classList.add('copied')
+    window.setTimeout(() => button.classList.remove('copied'), 1200)
+  } catch {
+    // clipboard may be unavailable
+  }
+}
+
+async function loadMail(mailId?: string): Promise<void> {
+  if (mailBusy) return
+  const login = cleanLogin(ui.mailLogin.value)
+  if (!login) {
+    setMailStatus('Isi alamat Yopmail dulu. Contoh: testing@yopmail.com')
+    ui.mailLogin.focus()
+    return
+  }
+  if (!loginValid(login)) {
+    setMailStatus('Alamat tidak valid. Contoh: testing@yopmail.com')
+    return
+  }
+
+  mailBusy = true
+  ui.mailFetch.disabled = true
+  ui.mailFetch.classList.add('loading')
+  ui.mailOpenRow.hidden = true
+  setMailStatus(mailId ? 'Membuka email…' : 'Mengambil inbox…')
+  try {
+    const response = (await browser.runtime.sendMessage({
+      type: 'qa:yopmail',
+      payload: { login, mailId },
+    })) as YopmailReadResponse | undefined
+    if (!response?.ok) {
+      setMailStatus(response?.error ?? 'Gagal mengambil email.')
+      ui.mailOpenRow.hidden = false
+      return
+    }
+    mailMails = response.mails
+    mailSelected = response.mail?.id ?? mailId ?? mailMails[0]?.id ?? ''
+    renderMailList()
+    renderMailDetail(response.mail)
+    if (mailMails.length === 0) setMailStatus('Inbox kosong.')
+    else if (!response.mail) {
+      setMailStatus('Email tidak bisa dibuka. Klik salah satu email untuk coba lagi.')
+    } else setMailStatus('', false)
+    void browser.storage.local.set({ 'qa:mail-login': ui.mailLogin.value.trim() })
+  } catch (error) {
+    setMailStatus(`Gagal mengambil email: ${String(error)}`)
+    ui.mailOpenRow.hidden = false
+  } finally {
+    mailBusy = false
+    ui.mailFetch.disabled = false
+    ui.mailFetch.classList.remove('loading')
   }
 }
 
@@ -1960,6 +2087,42 @@ ui.jarvisSearch.addEventListener('input', () => {
 ui.jarvisOpen.addEventListener('click', () => {
   void browser.tabs.create({ url: JARVIS_BASE })
 })
+ui.mailFetch.addEventListener('click', () => void loadMail())
+ui.mailClear.addEventListener('click', (event) => {
+  event.preventDefault()
+  event.stopPropagation()
+  mailMails = []
+  mailSelected = ''
+  ui.mailList.replaceChildren()
+  renderMailList()
+  renderMailDetail(null)
+  setMailStatus('', false)
+})
+ui.mailLogin.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter') return
+  event.preventDefault()
+  void loadMail()
+})
+ui.mailList.addEventListener('click', (event) => {
+  const target = event.target
+  if (!(target instanceof Element)) return
+  const button = target.closest<HTMLButtonElement>('.mail-item')
+  const id = button?.dataset.id
+  if (!id) return
+  mailSelected = id
+  renderMailList()
+  void loadMail(id)
+})
+ui.mailCodes.addEventListener('click', (event) => {
+  const target = event.target
+  if (!(target instanceof Element)) return
+  const button = target.closest<HTMLButtonElement>('.mail-code')
+  if (button) void copyCode(button)
+})
+ui.mailOpen.addEventListener('click', () => {
+  const login = cleanLogin(ui.mailLogin.value)
+  void browser.tabs.create({ url: login ? inboxUrl(login) : 'https://yopmail.com/en/' })
+})
 ui.openStaging.addEventListener('click', () => {
   void browser.tabs.create({ url: 'https://staging.linkreator.id' })
 })
@@ -2239,3 +2402,7 @@ addDonationRow('5.000')
 addTipRow()
 renderDonationKind()
 void loadJarvisTasks()
+void browser.storage.local.get('qa:mail-login').then((stored) => {
+  const saved = stored['qa:mail-login']
+  if (typeof saved === 'string' && saved) ui.mailLogin.value = saved
+})

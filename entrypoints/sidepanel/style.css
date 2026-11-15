@@ -2289,3 +2289,150 @@ li {
   background: rgba(107, 114, 128, 0.14);
   border-color: rgba(107, 114, 128, 0.35);
 }
+
+.mail-form {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 12px 12px 0;
+}
+
+.mail-form input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+}
+
+.mail-form button {
+  flex: 0 0 auto;
+  padding: 0 14px;
+}
+
+.mail-fetch-ico {
+  width: 15px;
+  height: 15px;
+  color: #ffffff;
+}
+
+.mail-clear {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+}
+
+.mail-clear svg {
+  width: 14px;
+  height: 14px;
+}
+
+.mail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 330px;
+  margin: 0 12px 8px;
+  overflow: auto;
+}
+
+.mail-detail {
+  padding: 0 12px 12px;
+}
+
+#mail-status {
+  margin: 8px 12px 12px;
+}
+
+#mail-open-row {
+  margin: 8px 12px 0;
+}
+
+.mail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: auto;
+  padding: 7px 9px;
+  text-align: left;
+  background: #0d1220;
+  border-color: #2c3550;
+}
+
+.mail-item.active {
+  border-color: var(--accent);
+}
+
+.mail-item-subject {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mail-item-meta {
+  color: var(--muted);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mail-detail-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: 6px;
+}
+
+.mail-detail-subject {
+  font-weight: 600;
+}
+
+.mail-detail-meta {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.mail-codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.mail-code {
+  height: 30px;
+  padding: 0 11px;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  letter-spacing: 0.06em;
+  background: #1d2a4d;
+  border-color: #3f5a9c;
+}
+
+.mail-code.copied {
+  background: #14532d;
+  border-color: #22c55e;
+}
+
+.mail-code-ico {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  opacity: 0.7;
+}
+
+.mail-body {
+  max-height: 240px;
+  margin: 0;
+  padding: 9px 10px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 11px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color: #cbd3e4;
+  background: #0d1220;
+  border: 1px solid #2c3550;
+  border-radius: 7px;
+}
+

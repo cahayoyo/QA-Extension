@@ -23,7 +23,10 @@ import type {
   VideoClip,
   VideoResponse,
   VideoState,
+  YopmailReadMessage,
+  YopmailReadResponse,
 } from '../utils/types'
+import { cleanLogin, inboxUrl, loginValid } from '../utils/yopmail'
 import {
   AUTO_PROTOCOL,
   appointmentError,
@@ -309,6 +312,39 @@ async function requestJarvis(tabId: number): Promise<JarvisFetchResponse> {
   }
 }
 
+async function readYopmail(payload: { login: string; mailId?: string }): Promise<YopmailReadResponse> {
+  const login = cleanLogin(payload.login)
+  if (!loginValid(login)) return { ok: false, error: 'Format email tidak valid.' }
+
+  let tabId: number | null = null
+  try {
+    const tab = await browser.tabs.create({ url: inboxUrl(login), active: false })
+    tabId = tab.id ?? null
+    if (tabId == null) return { ok: false, error: 'Gagal membuka tab Yopmail.' }
+
+    const message: YopmailReadMessage = {
+      type: 'yopmail:read',
+      payload: { login, mailId: payload.mailId },
+    }
+    for (let attempt = 0; attempt < 30; attempt++) {
+      try {
+        const response = (await browser.tabs.sendMessage(tabId, message)) as
+          | YopmailReadResponse
+          | undefined
+        if (response) return response
+      } catch {
+        // the tab is still loading, or the auto-submit navigation replaced the document
+      }
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    }
+    return { ok: false, error: 'Yopmail tidak merespons.' }
+  } catch (error) {
+    return { ok: false, error: String(error) }
+  } finally {
+    if (tabId != null) await browser.tabs.remove(tabId).catch(() => undefined)
+  }
+}
+
 async function loadJarvisTasks(force: boolean): Promise<JarvisTasksResponse> {
   const stored = await browser.storage.session.get(JARVIS_TASKS_KEY)
   const cached = stored[JARVIS_TASKS_KEY] as JarvisMyTasks | undefined
@@ -366,7 +402,7 @@ async function loadJarvisTasks(force: boolean): Promise<JarvisTasksResponse> {
 async function handle(
   message: RuntimeMessage,
   sender: { tab?: { id?: number } },
-): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | VideoResponse | ActionResponse | AutoResponse | RecordResponse | NetworkListResponse | JarvisTasksResponse | { ok: true }> {
+): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | VideoResponse | ActionResponse | AutoResponse | RecordResponse | NetworkListResponse | JarvisTasksResponse | YopmailReadResponse | { ok: true }> {
   const senderTabId = sender.tab?.id
 
   switch (message.type) {
@@ -963,6 +999,8 @@ async function handle(
     }
     case 'qa:jarvis-tasks':
       return await loadJarvisTasks(message.payload?.force === true)
+    case 'qa:yopmail':
+      return await readYopmail(message.payload)
     default:
       return { ok: false, error: 'Unknown message' }
   }
