@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser'
-import { cleanBody } from '../utils/yopmail'
+import { cleanBody, dayDates } from '../utils/yopmail'
 import type {
   YopmailMail,
   YopmailMailBody,
@@ -30,12 +30,29 @@ function text(node: Element | null): string {
 function listMails(): YopmailMail[] {
   const doc = frameDoc('ifinbox')
   if (!doc) return []
-  return [...doc.querySelectorAll<HTMLElement>('.m')].map((item) => ({
-    id: item.id,
-    from: text(item.querySelector('.lmf')),
-    subject: text(item.querySelector('.lms')),
-    time: text(item.querySelector('.lmh')),
-  }))
+  const groups: HTMLElement[][] = []
+  const labels: string[] = ['']
+  let group: HTMLElement[] = []
+  groups.push(group)
+  for (const node of doc.querySelectorAll<HTMLElement>('.mday, .m')) {
+    if (node.classList.contains('mday')) {
+      group = []
+      labels.push(node.textContent ?? '')
+      groups.push(group)
+      continue
+    }
+    group.push(node)
+  }
+  const dates = dayDates(labels)
+  return groups.flatMap((items, index) =>
+    items.map((item) => ({
+      id: item.id,
+      from: text(item.querySelector('.lmf')),
+      subject: text(item.querySelector('.lms')),
+      time: text(item.querySelector('.lmh')),
+      date: dates[index] ?? '',
+    })),
+  )
 }
 
 // null means the inbox frame is still loading, not that it is empty.

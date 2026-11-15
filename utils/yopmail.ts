@@ -23,6 +23,54 @@ export function cleanBody(text: string): string {
   return text.replace(/\n\s*\d{15,}\s*$/, '').trim()
 }
 
+const WEEKDAYS = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+]
+
+function longDate(date: Date): string {
+  return date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+}
+
+// Yopmail labels a group of mails with "Today", "Yesterday", a weekday, or a
+// date. Groups run newest first, so each label resolves to a day before the
+// previous one, which keeps repeated weekdays (8 day retention) unambiguous.
+export function dayDates(labels: string[], now = new Date()): string[] {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  let cursor = today
+  return labels.map((label) => {
+    const text = label.trim()
+    if (!text) return ''
+    let date: Date | null = null
+    const weekday = WEEKDAYS.findIndex(
+      (day) => text.length >= 3 && day.toLowerCase().startsWith(text.toLowerCase()),
+    )
+    if (weekday >= 0) {
+      date = new Date(cursor)
+      while (date.getDay() !== weekday) date.setDate(date.getDate() - 1)
+    } else if (/^today$/i.test(text)) {
+      date = today
+    } else if (/^yesterday$/i.test(text)) {
+      date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
+    } else {
+      const parsed = new Date(text)
+      if (Number.isNaN(parsed.getTime())) return text
+      date = parsed
+    }
+    cursor = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1)
+    return longDate(date)
+  })
+}
+
 const CODE_RE = /\b\d{4,8}\b/g
 const MONEY_RE = /(rp|idr|usd|sgd|myr|\$)\s*$/i
 const HINT_RE = /(otp|kode|code|verif|pin|token|sandi|password)/i

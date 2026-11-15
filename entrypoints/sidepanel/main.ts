@@ -723,6 +723,12 @@ function setMailStatus(message: string, show = true): void {
   ui.mailStatus.hidden = !show
 }
 
+function mailMeta(mail: YopmailMail): string {
+  return [mail.from || '(tanpa pengirim)', mail.time, mail.date]
+    .filter(Boolean)
+    .join(' · ')
+}
+
 function renderMailList(): void {
   ui.mailClear.hidden = mailMails.length === 0
   ui.mailList.hidden = mailMails.length === 0
@@ -738,7 +744,7 @@ function renderMailList(): void {
       subject.textContent = mail.subject || '(tanpa subjek)'
       const meta = document.createElement('span')
       meta.className = 'mail-item-meta'
-      meta.textContent = `${mail.from || '(tanpa pengirim)'} · ${mail.time}`
+      meta.textContent = mailMeta(mail)
       button.append(subject, meta)
       return button
     }),
@@ -750,7 +756,7 @@ function renderMailDetail(mail: YopmailMailBody | null): void {
   if (!mail) return
   const item = mailMails.find((entry) => entry.id === mail.id)
   ui.mailSubject.textContent = item?.subject || '(tanpa subjek)'
-  ui.mailFrom.textContent = [item?.from, item?.time].filter(Boolean).join(' · ')
+  ui.mailFrom.textContent = item ? mailMeta(item) : ''
   const codes = findCodes(mail.text)
   ui.mailCodes.hidden = codes.length === 0
   ui.mailCodes.replaceChildren(

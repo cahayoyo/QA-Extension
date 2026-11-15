@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { cleanBody, cleanLogin, findCodes, inboxUrl, loginValid } from '../utils/yopmail.ts'
+import { cleanBody, cleanLogin, dayDates, findCodes, inboxUrl, loginValid } from '../utils/yopmail.ts'
 
 assert.equal(cleanLogin('  Testing@Yopmail.com '), 'testing')
 assert.equal(cleanLogin('qa+alias@yopmail.fr'), 'qa+alias')
@@ -24,5 +24,26 @@ assert.equal(cleanBody('Halo\n\n1794561748461956954'), 'Halo')
 assert.equal(cleanBody('Halo\n1794561748461956954\n'), 'Halo')
 assert.equal(cleanBody('Order 1794561748461956954 dikirim'), 'Order 1794561748461956954 dikirim')
 assert.equal(cleanBody('Kode OTP 123456'), 'Kode OTP 123456')
+
+const fixed = new Date('2026-09-21T16:25:00')
+assert.deepEqual(dayDates(['Today', 'Yesterday', 'Saturday'], fixed), [
+  '21 September 2026',
+  '20 September 2026',
+  '19 September 2026',
+])
+assert.deepEqual(dayDates(['Friday', 'Thursday', 'Wednesday'], new Date('2026-11-15T10:00:00')), [
+  '13 November 2026',
+  '12 November 2026',
+  '11 November 2026',
+])
+assert.deepEqual(dayDates(['Thursday', 'Thursday'], new Date('2026-11-12T10:00:00')), [
+  '12 November 2026',
+  '5 November 2026',
+])
+assert.deepEqual(dayDates(['21 September 2026', 'Sunday'], fixed), [
+  '21 September 2026',
+  '20 September 2026',
+])
+assert.deepEqual(dayDates(['', 'nonsense'], fixed), ['', 'nonsense'])
 
 console.log('yopmail.test: ok')

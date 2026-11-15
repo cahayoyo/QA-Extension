@@ -261,6 +261,7 @@ export type YopmailMail = {
   from: string
   subject: string
   time: string
+  date: string
 }
 
 export type YopmailMailBody = {
