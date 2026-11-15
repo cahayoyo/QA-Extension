@@ -5,7 +5,6 @@ import { groupNetwork } from '../../utils/network-groups'
 import {
   consoleMatches,
   networkMatches,
-  type SearchScope,
 } from '../../utils/search'
 import type { CaptureData, CaptureResponse, NetworkEntry } from '../../utils/types'
 
@@ -28,7 +27,6 @@ const ui = {
   searchBar: el<HTMLDivElement>('search-bar'),
   searchReset: el<HTMLButtonElement>('search-reset'),
   resultCount: el<HTMLSpanElement>('result-count'),
-  scopes: [...document.querySelectorAll<HTMLButtonElement>('.scope')],
   menu: el<HTMLDetailsElement>('menu'),
   menuCollapse: el<HTMLButtonElement>('menu-collapse'),
   clearAll: el<HTMLButtonElement>('clear-all'),
@@ -55,7 +53,6 @@ const ui = {
 let rendered = ''
 let latest: CaptureData | null = null
 let query = ''
-let scope: SearchScope = 'all'
 
 const EMPTY_COPY = {
   console: { title: ui.consoleEmptyTitle.textContent ?? '', text: ui.consoleEmptyText.innerHTML },
@@ -513,7 +510,6 @@ function highlight(root: HTMLElement, needle: string): void {
 
 function emptyMessage(
   kind: 'console' | 'network',
-  raw: number,
   available: number,
   shown: number,
   searching: boolean,
@@ -524,18 +520,7 @@ function emptyMessage(
 
   const title = kind === 'console' ? ui.consoleEmptyTitle : ui.networkEmptyTitle
   const text = kind === 'console' ? ui.consoleEmptyText : ui.networkEmptyText
-  const excluded = kind === 'console' ? scope !== 'all' && scope !== 'console' : scope === 'console'
-  if (raw > 0 && excluded) {
-    title.textContent = kind === 'console' ? 'No console in this scope' : 'No requests in this scope'
-    text.textContent = 'Switch to All to search every section.'
-    return
-  }
-  if (available === 0) {
-    title.textContent = EMPTY_COPY[kind].title
-    text.innerHTML = EMPTY_COPY[kind].text
-    return
-  }
-  if (!searching) {
+  if (available === 0 || !searching) {
     title.textContent = EMPTY_COPY[kind].title
     text.innerHTML = EMPTY_COPY[kind].text
     return
@@ -550,7 +535,7 @@ function render(data: CaptureData): void {
     data.steps[data.steps.length - 1]?.at ?? 0
   }|${data.network
     .map((entry) => `${entry.at}:${entry.responseBody?.length ?? 0}:${entry.requestBody?.length ?? 0}`)
-    .join(',')}|${query}|${scope}`
+    .join(',')}|${query}`
   if (key === rendered) return
   rendered = key
 
@@ -571,12 +556,12 @@ function render(data: CaptureData): void {
   const consoleData = data.console
   const networkData = data.network
 
-  let consoleItems = scope === 'all' || scope === 'console' ? consoleData : []
-  let networkItems = scope === 'console' ? [] : networkData
+  let consoleItems = consoleData
+  let networkItems = networkData
 
   if (searching) {
-    consoleItems = consoleItems.filter((entry) => consoleMatches(entry, scope, needle))
-    networkItems = networkItems.filter((entry) => networkMatches(entry, scope, needle))
+    consoleItems = consoleItems.filter((entry) => consoleMatches(entry, 'all', needle))
+    networkItems = networkItems.filter((entry) => networkMatches(entry, 'all', needle))
     const total = consoleItems.length + networkItems.length
     ui.resultCount.textContent = `${total} result${total === 1 ? '' : 's'} found`
   }
@@ -588,7 +573,7 @@ function render(data: CaptureData): void {
     consoleItems.map((entry) => item(entry.at, entry.message, entry.level)),
   )
   if (searching) highlight(ui.consoleList, needle)
-  emptyMessage('console', data.console.length, consoleData.length, consoleItems.length, searching)
+  emptyMessage('console', consoleData.length, consoleItems.length, searching)
 
   ui.networkCount.textContent = String(networkItems.length)
   ui.networkList.hidden = networkItems.length === 0
@@ -601,7 +586,7 @@ function render(data: CaptureData): void {
     ),
   )
   if (searching) highlight(ui.networkList, needle)
-  emptyMessage('network', data.network.length, networkData.length, networkItems.length, searching)
+  emptyMessage('network', networkData.length, networkItems.length, searching)
 }
 
 async function refresh(): Promise<void> {
@@ -646,22 +631,11 @@ function runSearch(): void {
   if (latest) render(latest)
 }
 
-function setScope(next: SearchScope): void {
-  scope = next
-  for (const button of ui.scopes) {
-    const active = button.dataset.scope === scope
-    button.classList.toggle('active', active)
-    button.setAttribute('aria-pressed', String(active))
-  }
-  if (latest) render(latest)
-}
-
 function clearSearch(): void {
   ui.search.value = ''
   query = ''
   ui.searchClear.hidden = true
   ui.searchBar.hidden = true
-  setScope('all')
   ui.search.focus()
 }
 
@@ -703,9 +677,6 @@ ui.search.addEventListener('keydown', (event) => {
 })
 ui.searchClear.addEventListener('click', clearSearch)
 ui.searchReset.addEventListener('click', clearSearch)
-for (const button of ui.scopes) {
-  button.addEventListener('click', () => setScope((button.dataset.scope as SearchScope) ?? 'all'))
-}
 ui.consolePane
   .querySelector<HTMLElement>('.pane-head')
   ?.addEventListener('click', () => togglePane(ui.consolePane, ui.consoleBody, ui.toggleConsole))
