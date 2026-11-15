@@ -380,7 +380,9 @@ function describeElement(element: Element | null): string {
 async function sendPage(): Promise<void> {
   const [user, browserVersion] = await Promise.all([fetchUser(), readBrowserVersion()])
   const stats = user?.id ? await fetchStats(user.id) : null
-  void browser.runtime.sendMessage({ type: 'qa:page', payload: readPage(user, stats, browserVersion) })
+  void browser.runtime
+    .sendMessage({ type: 'qa:page', payload: readPage(user, stats, browserVersion) })
+    .catch(() => undefined)
 }
 
 async function refreshPage(): Promise<PageInfo> {
@@ -394,11 +396,11 @@ async function refreshPage(): Promise<PageInfo> {
 }
 
 function sendStep(step: StepEvent): void {
-  void browser.runtime.sendMessage({ type: 'qa:step', payload: step })
+  void browser.runtime.sendMessage({ type: 'qa:step', payload: step }).catch(() => undefined)
 }
 
 function sendConsole(entry: ConsoleEntry): void {
-  void browser.runtime.sendMessage({ type: 'qa:console', payload: entry })
+  void browser.runtime.sendMessage({ type: 'qa:console', payload: entry }).catch(() => undefined)
 }
 
 const AUTO_DELAY_MS = 300
@@ -585,7 +587,7 @@ export default defineContentScript({
 
   main() {
     void sendPage()
-    void browser.runtime.sendMessage({ type: 'qa:auto-ready' })
+    void browser.runtime.sendMessage({ type: 'qa:auto-ready' }).catch(() => undefined)
 
     browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       const type = (message as { type?: string } | null)?.type
@@ -692,7 +694,7 @@ export default defineContentScript({
             requestHeaders: headers(entry.requestHeaders),
             responseHeaders: headers(entry.responseHeaders),
           } satisfies NetworkEntry,
-        })
+        }).catch(() => undefined)
       }
     })
   },
