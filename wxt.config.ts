@@ -3,7 +3,7 @@ import { defineConfig } from 'wxt'
 export default defineConfig({
   manifest: {
     name: 'Linkreator Extension',
-    description: 'Moonraker selalu dihati',
+    description: 'colak colek anak monrek',
     version: '1.0.0',
     permissions: [
       'storage',
