@@ -504,7 +504,8 @@ mark.hit {
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 6px;
   height: 28px;
   padding: 0 10px;
   border: 1px solid transparent;
@@ -513,6 +514,11 @@ mark.hit {
   color: #1c1917;
   font: 600 11.5px/1 "Inter", system-ui, sans-serif;
   cursor: pointer;
+}
+
+.pane-clear svg {
+  display: block;
+  flex: none;
 }
 
 .pane-clear:hover {
@@ -989,7 +995,7 @@ details.request .chev {
 
 .dur {
   flex: none;
-  min-width: 58px;
+  min-width: 40px;
   color: var(--muted);
   font: 11px/1 var(--mono);
   text-align: right;
