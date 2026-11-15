@@ -2,7 +2,7 @@ import type { AutoConfig } from './types'
 
 // Bump when the content script's product generation contract changes, so the
 // panel refuses to run on a stale content script from an older build.
-export const AUTO_PROTOCOL = 13
+export const AUTO_PROTOCOL = 14
 
 const FORM = '[{"label":"Email","required":true}]'
 const FORM_STUDENT =
@@ -129,6 +129,29 @@ export function groupChatError(
   if (config.groupMembership !== 'monthly') return null
   if (!Number.isInteger(config.groupDuration) || config.groupDuration < 1) {
     return 'Membership duration must be 1 month or more.'
+  }
+  return null
+}
+
+export function donationError(
+  config: Pick<
+    AutoConfig,
+    'donationKind' | 'donationOptions' | 'donationCustomAmount' | 'tipItems'
+  >,
+): string | null {
+  if (config.donationKind === 'tip') {
+    if (config.tipItems.length === 0) return 'At least one tip option is required.'
+    if (config.tipItems.some((item) => !item.name.trim())) return 'Tip name is required.'
+    if (config.tipItems.some((item) => !(item.amount > 0))) {
+      return 'Tip amount must be more than 0.'
+    }
+    return null
+  }
+  if (config.donationOptions.length === 0 && !config.donationCustomAmount) {
+    return 'Set a donation amount option or let the donor decide the amount.'
+  }
+  if (config.donationOptions.some((amount) => !(amount > 0))) {
+    return 'Donation amount must be more than 0.'
   }
   return null
 }
@@ -442,6 +465,55 @@ export function physicalPayload(
   }
 }
 
+export function donationPayload(
+  userId: string,
+  name: string,
+  config: AutoConfig,
+): Record<string, unknown> {
+  const tip = config.donationKind === 'tip'
+  return {
+    type: 'donation',
+    user_id: Number(userId),
+    donation_product: {
+      name,
+      product_category: 99,
+      status: 1,
+      tracker: 1,
+      description: '',
+      note: '',
+      seller_contact: '',
+      type: tip ? 'tip' : 'donation',
+      ...(tip
+        ? {
+            allow_custom_amount: 1,
+            tip_items: config.tipItems.map((item) => ({
+              id: 0,
+              name: item.name.trim(),
+              amount: item.amount,
+            })),
+          }
+        : {
+            donation_options: config.donationOptions.map((amount) => ({ id: 0, amount })),
+            allow_custom_amount: config.donationCustomAmount ? 1 : 0,
+          }),
+      checkout_type: 'direct',
+      cta_text_button: 'Donasi Sekarang',
+      form: FORM,
+      file_detail_product: [],
+      deleted_file: [],
+      use_wa_notification: 1,
+      affiliate_status: 0,
+      affiliate_commission_price: 0,
+      customer_affiliate_status: 0,
+      customer_affiliate_commission_price: 0,
+      public_affiliate_status: 0,
+      public_affiliate_commission_price: 0,
+      affiliate_referral_code_status: 0,
+      terms_condition: termsCondition(),
+    },
+  }
+}
+
 const APPOINTMENT_PLATFORMS = {
   automatic: 'google_calendar',
   'static-onsite': 'onsite',
@@ -544,6 +616,7 @@ export function productPayload(
   if (config.type === 'physical') return physicalPayload(userId, name, config)
   if (config.type === 'appointment') return appointmentPayload(userId, name, config)
   if (config.type === 'course') return coursePayload(userId, name, config)
+  if (config.type === 'donation') return donationPayload(userId, name, config)
   return config.type === 'group_chat'
     ? groupChatPayload(userId, name, config)
     : digitalPayload(userId, name, config)

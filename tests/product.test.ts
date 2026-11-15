@@ -7,6 +7,8 @@ import {
   coursePayload,
   digitalError,
   digitalPayload,
+  donationError,
+  donationPayload,
   eventDate,
   eventEnd,
   eventError,
@@ -56,6 +58,10 @@ const config: AutoConfig = {
   organizerName: '',
   chapterTitle: '',
   lessonTitle: '',
+  donationKind: 'donation',
+  donationOptions: [5000],
+  donationCustomAmount: false,
+  tipItems: [],
   instructorId: 0,
 }
 
@@ -522,6 +528,81 @@ assert.equal(
 assert.equal(
   courseError({ ...courseConfig, lessonTitle: '' }),
   'Lesson title is required.',
+)
+
+const donationConfig: AutoConfig = {
+  ...config,
+  type: 'donation',
+  price: 0,
+}
+const donation = donationPayload('141259', 'Donasi 1', donationConfig) as {
+  type: string
+  user_id: number
+  donation_product: Record<string, unknown>
+}
+assert.equal(donation.type, 'donation')
+assert.equal(donation.user_id, 141259)
+assert.equal(donation.donation_product.name, 'Donasi 1')
+assert.equal(donation.donation_product.product_category, 99)
+assert.equal(donation.donation_product.type, 'donation')
+assert.deepEqual(donation.donation_product.donation_options, [{ id: 0, amount: 5000 }])
+assert.equal(donation.donation_product.allow_custom_amount, 0)
+assert.equal('tip_items' in donation.donation_product, false)
+assert.deepEqual(donation.donation_product.file_detail_product, [])
+assert.equal(donation.donation_product.checkout_type, 'direct')
+assert.equal(donation.donation_product.cta_text_button, 'Donasi Sekarang')
+assert.equal((productPayload('1', 'A', donationConfig) as { type: string }).type, 'donation')
+
+const customDonation = donationPayload('1', 'D', {
+  ...donationConfig,
+  donationOptions: [],
+  donationCustomAmount: true,
+}) as { donation_product: Record<string, unknown> }
+assert.deepEqual(customDonation.donation_product.donation_options, [])
+assert.equal(customDonation.donation_product.allow_custom_amount, 1)
+
+const bothDonation = donationPayload('1', 'D', {
+  ...donationConfig,
+  donationCustomAmount: true,
+}) as { donation_product: Record<string, unknown> }
+assert.deepEqual(bothDonation.donation_product.donation_options, [{ id: 0, amount: 5000 }])
+assert.equal(bothDonation.donation_product.allow_custom_amount, 1)
+
+const tipConfig: AutoConfig = {
+  ...donationConfig,
+  donationKind: 'tip',
+  donationOptions: [],
+  tipItems: [{ name: ' Tip ', amount: 5000 }],
+}
+const tip = donationPayload('141259', 'Donasi 1', tipConfig) as {
+  donation_product: Record<string, unknown>
+}
+assert.equal(tip.donation_product.type, 'tip')
+assert.equal(tip.donation_product.allow_custom_amount, 1)
+assert.deepEqual(tip.donation_product.tip_items, [{ id: 0, name: 'Tip', amount: 5000 }])
+assert.equal('donation_options' in tip.donation_product, false)
+
+assert.equal(donationError(donationConfig), null)
+assert.equal(donationError(tipConfig), null)
+assert.equal(
+  donationError({ ...donationConfig, donationOptions: [], donationCustomAmount: false }),
+  'Set a donation amount option or let the donor decide the amount.',
+)
+assert.equal(
+  donationError({ ...donationConfig, donationOptions: [0] }),
+  'Donation amount must be more than 0.',
+)
+assert.equal(
+  donationError({ ...tipConfig, tipItems: [] }),
+  'At least one tip option is required.',
+)
+assert.equal(
+  donationError({ ...tipConfig, tipItems: [{ name: ' ', amount: 5000 }] }),
+  'Tip name is required.',
+)
+assert.equal(
+  donationError({ ...tipConfig, tipItems: [{ name: 'Tip', amount: 0 }] }),
+  'Tip amount must be more than 0.',
 )
 
 console.log('product.test: ok')

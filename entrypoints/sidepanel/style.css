@@ -836,6 +836,60 @@ body.gen-open {
   gap: 8px;
 }
 
+.gen-rows {
+  display: grid;
+  gap: 6px;
+}
+
+.gen-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gen-row > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.gen-row > .money-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.gen-row > .field-btn {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+}
+
+.gen-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #cbd3e4;
+  cursor: pointer;
+}
+
+.gen-check input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
+.gen-add {
+  justify-self: start;
+  height: 32px;
+  padding: 0 10px;
+}
+
+#auto-donation-kind button {
+  white-space: normal;
+}
+
 .name-field {
   display: flex;
   gap: 6px;

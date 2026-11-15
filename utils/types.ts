@@ -119,6 +119,7 @@ export type ProductType =
   | 'physical'
   | 'appointment'
   | 'course'
+  | 'donation'
 export type DigitalSource = 'gdrive' | 'others' | 'upload' | 'notes'
 export type GroupMembership = 'lifetime' | 'monthly'
 export type EventPlatform = 'onsite' | 'online'
@@ -126,6 +127,8 @@ export type TicketOrientation = 'landscape' | 'portrait'
 export type AppointmentMode = 'automatic' | 'static-online' | 'static-onsite'
 export type AppointmentOnsite = 'seller' | 'buyer'
 export type AppointmentOnline = 'google_meet' | 'zoom' | 'other'
+export type DonationKind = 'donation' | 'tip'
+export type TipItem = { name: string; amount: number }
 
 export type AutoConfig = {
   type: ProductType
@@ -164,6 +167,10 @@ export type AutoConfig = {
   organizerName: string
   chapterTitle: string
   lessonTitle: string
+  donationKind: DonationKind
+  donationOptions: number[]
+  donationCustomAmount: boolean
+  tipItems: TipItem[]
   // Filled by the content script after creating the instructor.
   instructorId: number
 }

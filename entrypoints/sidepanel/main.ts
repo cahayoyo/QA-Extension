@@ -6,6 +6,7 @@ import {
   appointmentError,
   courseError,
   digitalError,
+  donationError,
   eventError,
   groupChatError,
   physicalError,
@@ -13,6 +14,7 @@ import {
 import {
   APPOINTMENT_NAMES,
   COURSE_NAMES,
+  DONATION_NAMES,
   EVENT_NAMES,
   GROUP_CHAT_NAMES,
   PHYSICAL_NAMES,
@@ -28,6 +30,7 @@ import type {
   CaptureData,
   CaptureResponse,
   DigitalSource,
+  DonationKind,
   EventPlatform,
   GroupMembership,
   MetaResponse,
@@ -38,6 +41,7 @@ import type {
   RecordResponse,
   ScreenshotResponse,
   TicketOrientation,
+  TipItem,
   VideoClip,
   VideoEndedMessage,
   VideoResponse,
@@ -128,6 +132,7 @@ const ui = {
   autoPrefix: el<HTMLInputElement>('auto-prefix'),
   autoPrice: el<HTMLInputElement>('auto-price'),
   autoPriceMode: el<HTMLDivElement>('auto-price-mode'),
+  autoPriceSection: el<HTMLElement>('gen-price-section'),
   autoImageSection: el<HTMLElement>('gen-image-section'),
   autoImagePick: el<HTMLButtonElement>('auto-image-pick'),
   autoImageRemove: el<HTMLButtonElement>('auto-image-remove'),
@@ -151,6 +156,16 @@ const ui = {
   autoMembership: el<HTMLDivElement>('auto-membership'),
   autoGroupDurationField: el<HTMLElement>('gen-group-duration-field'),
   autoGroupDuration: el<HTMLInputElement>('auto-group-duration'),
+  autoDonationSection: el<HTMLElement>('gen-donation-section'),
+  autoDonationKind: el<HTMLDivElement>('auto-donation-kind'),
+  autoDonationOptionsField: el<HTMLElement>('gen-donation-options-field'),
+  autoDonationFixed: el<HTMLInputElement>('auto-donation-fixed'),
+  autoDonationOptions: el<HTMLDivElement>('auto-donation-options'),
+  autoDonationAdd: el<HTMLButtonElement>('auto-donation-add'),
+  autoDonationCustom: el<HTMLInputElement>('auto-donation-custom'),
+  autoTipItemsField: el<HTMLElement>('gen-tip-items-field'),
+  autoTipItems: el<HTMLDivElement>('auto-tip-items'),
+  autoTipAdd: el<HTMLButtonElement>('auto-tip-add'),
   autoPhysicalSection: el<HTMLElement>('gen-physical-section'),
   autoStock: el<HTMLInputElement>('auto-stock'),
   autoWeight: el<HTMLInputElement>('auto-weight'),
@@ -261,6 +276,7 @@ let pickedCourseLogo = ''
 let pickedInstructorPhoto = ''
 let digitalSource: DigitalSource = 'gdrive'
 let groupMembership: GroupMembership = 'lifetime'
+let donationKind: DonationKind = 'donation'
 let pickedDigitalFile = ''
 let pickedDigitalName = ''
 let recordTab: number | null = null
@@ -284,6 +300,7 @@ const TYPE_DEFAULT_NAME: Record<ProductType, string> = {
   physical: 'Produk Fisik',
   appointment: 'Appointment',
   course: 'Kelas Online',
+  donation: 'Donasi',
 }
 
 const DIGITAL_LINKS: Record<
@@ -510,16 +527,20 @@ function renderProductType(): void {
       : productType === 'physical'
         ? 'Product Image (required)'
         : 'Image (optional)'
-  ui.autoImageSection.hidden = productType === 'course'
+  ui.autoImageSection.hidden = productType === 'course' || productType === 'donation'
   ui.autoEventSection.hidden = productType !== 'event'
   ui.autoPhysicalSection.hidden = productType !== 'physical'
   ui.autoAppointmentSection.hidden = productType !== 'appointment'
   ui.autoDigitalSection.hidden = productType !== 'digital'
   ui.autoGroupSection.hidden = productType !== 'group_chat'
   ui.autoCourseSection.hidden = productType !== 'course'
+  ui.autoDonationSection.hidden = productType !== 'donation'
+  // Donation amounts replace the product price and image.
+  ui.autoPriceSection.hidden = productType === 'donation'
   // Physical products cannot be free.
   if (productType === 'physical' && priceMode === 'free') setPriceMode('fixed')
   renderPriceMode()
+  renderDonationKind()
 }
 
 function renderDigitalSource(): void {
@@ -547,6 +568,87 @@ function renderGroupMembership(): void {
     button.setAttribute('aria-pressed', String(active))
   }
   ui.autoGroupDurationField.hidden = groupMembership !== 'monthly'
+}
+
+function renderDonationKind(): void {
+  for (const button of ui.autoDonationKind.querySelectorAll<HTMLButtonElement>('[data-donation]')) {
+    const active = button.dataset.donation === donationKind
+    button.classList.toggle('active', active)
+    button.setAttribute('aria-pressed', String(active))
+  }
+  ui.autoDonationOptionsField.hidden = donationKind !== 'donation'
+  ui.autoTipItemsField.hidden = donationKind !== 'tip'
+  ui.autoDonationOptions.hidden = !ui.autoDonationFixed.checked
+  ui.autoDonationAdd.hidden = !ui.autoDonationFixed.checked
+}
+
+function moneyInput(value: string, label: string): HTMLDivElement {
+  const field = document.createElement('div')
+  field.className = 'money-field'
+  const prefix = document.createElement('span')
+  prefix.textContent = 'Rp'
+  const input = document.createElement('input')
+  input.type = 'text'
+  input.inputMode = 'numeric'
+  input.autocomplete = 'off'
+  input.value = value
+  input.placeholder = '5.000'
+  input.setAttribute('aria-label', label)
+  input.addEventListener('input', () => {
+    input.value = formatIdr(input.value)
+  })
+  field.append(prefix, input)
+  return field
+}
+
+function removeRowButton(label: string, row: HTMLElement): HTMLButtonElement {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'field-btn icon-btn danger'
+  button.title = label
+  button.setAttribute('aria-label', label)
+  button.innerHTML = '<svg aria-hidden="true"><use href="#i-trash" /></svg>'
+  button.addEventListener('click', () => row.remove())
+  return button
+}
+
+function addDonationRow(amount = ''): void {
+  const row = document.createElement('div')
+  row.className = 'gen-row'
+  row.append(
+    moneyInput(amount, 'Nominal donasi'),
+    removeRowButton('Remove donation amount', row),
+  )
+  ui.autoDonationOptions.append(row)
+}
+
+function addTipRow(name = 'Tip', amount = '5.000'): void {
+  const row = document.createElement('div')
+  row.className = 'gen-row'
+  const nameInput = document.createElement('input')
+  nameInput.className = 'gen-tip-name'
+  nameInput.type = 'text'
+  nameInput.value = name
+  nameInput.placeholder = 'Nama tip'
+  nameInput.setAttribute('aria-label', 'Nama tip')
+  const amountInput = moneyInput(amount, 'Nominal tip')
+  amountInput.classList.add('gen-tip-amount')
+  row.append(nameInput, amountInput, removeRowButton('Remove tip option', row))
+  ui.autoTipItems.append(row)
+}
+
+function donationAmounts(): number[] {
+  if (!ui.autoDonationFixed.checked) return []
+  return [...ui.autoDonationOptions.querySelectorAll<HTMLInputElement>('input')].map((input) =>
+    parseIdr(input.value),
+  )
+}
+
+function tipItemValues(): TipItem[] {
+  return [...ui.autoTipItems.querySelectorAll<HTMLDivElement>('.gen-row')].map((row) => ({
+    name: row.querySelector<HTMLInputElement>('.gen-tip-name')?.value.trim() ?? '',
+    amount: parseIdr(row.querySelector<HTMLInputElement>('.gen-tip-amount input')?.value ?? ''),
+  }))
 }
 
 function setDigitalSource(next: DigitalSource): void {
@@ -655,6 +757,7 @@ const RANDOM_NAMES: Record<ProductType, string[]> = {
   physical: PHYSICAL_NAMES,
   appointment: APPOINTMENT_NAMES,
   course: COURSE_NAMES,
+  donation: DONATION_NAMES,
 }
 
 function pickRandomName(exclude?: string): string {
@@ -810,6 +913,17 @@ async function startAuto(): Promise<void> {
     const error = groupChatError({ groupMembership, groupDuration })
     if (error) return autoError(error)
   }
+  const donationOptions = donationAmounts()
+  const tipItems = tipItemValues()
+  if (productType === 'donation') {
+    const error = donationError({
+      donationKind,
+      donationOptions,
+      donationCustomAmount: ui.autoDonationCustom.checked,
+      tipItems,
+    })
+    if (error) return autoError(error)
+  }
   const payload = {
     type: productType,
     count: autoCount,
@@ -847,6 +961,10 @@ async function startAuto(): Promise<void> {
     organizerName: ui.autoCourseOrganizer.value,
     chapterTitle: ui.autoCourseChapter.value,
     lessonTitle: ui.autoCourseLesson.value,
+    donationKind,
+    donationOptions,
+    donationCustomAmount: ui.autoDonationCustom.checked,
+    tipItems,
     instructorId: 0,
   }
   ui.autoStart.disabled = true
@@ -1554,7 +1672,8 @@ ui.autoType.addEventListener('click', (event) => {
       type === 'event' ||
       type === 'physical' ||
       type === 'appointment' ||
-      type === 'course'
+      type === 'course' ||
+      type === 'donation'
       ? type
       : 'digital',
   )
@@ -1566,6 +1685,16 @@ ui.autoMembership.addEventListener('click', (event) => {
   groupMembership = button.dataset.membership === 'monthly' ? 'monthly' : 'lifetime'
   renderGroupMembership()
 })
+ui.autoDonationKind.addEventListener('click', (event) => {
+  if (!(event.target instanceof Element)) return
+  const button = event.target.closest<HTMLButtonElement>('[data-donation]')
+  if (!button) return
+  donationKind = button.dataset.donation === 'tip' ? 'tip' : 'donation'
+  renderDonationKind()
+})
+ui.autoDonationAdd.addEventListener('click', () => addDonationRow())
+ui.autoTipAdd.addEventListener('click', () => addTipRow())
+ui.autoDonationFixed.addEventListener('change', renderDonationKind)
 ui.autoAppointmentMode.addEventListener('click', (event) => {
   if (!(event.target instanceof Element)) return
   const button = event.target.closest<HTMLButtonElement>('[data-appointment]')
@@ -1794,3 +1923,6 @@ renderAppointmentMode()
 renderDigitalSource()
 renderEventPlatform()
 renderGroupMembership()
+addDonationRow('5.000')
+addTipRow()
+renderDonationKind()

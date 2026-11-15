@@ -414,6 +414,10 @@
               <svg aria-hidden="true"><use href="#i-layers" /></svg>
               Course
             </button>
+            <button type="button" data-type="donation" aria-pressed="false">
+              <svg aria-hidden="true"><use href="#i-wallet" /></svg>
+              Donasi &amp; Tip
+            </button>
           </div>
         </section>
 
@@ -473,7 +477,7 @@
           </label>
         </section>
 
-        <section class="gen-section">
+        <section id="gen-price-section" class="gen-section">
           <label class="gen-field">
             <span class="gen-label">
               <svg class="gen-ico" aria-hidden="true"><use href="#i-tag" /></svg>
@@ -561,6 +565,50 @@
             <span class="gen-label">Durasi (Bulan)</span>
             <input id="auto-group-duration" type="number" min="1" step="1" value="1" />
           </label>
+        </section>
+
+        <section id="gen-donation-section" class="gen-section" hidden>
+          <span class="gen-label">
+            <svg class="gen-ico" aria-hidden="true"><use href="#i-wallet" /></svg>
+            Tipe Donasi
+          </span>
+          <div id="auto-donation-kind" class="segmented gen-price-modes" role="group" aria-label="Tipe donasi">
+            <button type="button" data-donation="donation" class="active" aria-pressed="true">
+              <span class="gen-radio-dot" aria-hidden="true"></span>
+              Donasi
+            </button>
+            <button type="button" data-donation="tip" aria-pressed="false">
+              <span class="gen-radio-dot" aria-hidden="true"></span>
+              Tip, Traktir, Hadiah
+            </button>
+          </div>
+          <div id="gen-donation-options-field" class="gen-field">
+            <label class="gen-check">
+              <input id="auto-donation-fixed" type="checkbox" checked />
+              Tentukan Pilihan Nominal Donasi
+            </label>
+            <div id="auto-donation-options" class="gen-rows"></div>
+            <button id="auto-donation-add" class="gen-add" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              Tambah
+            </button>
+            <label class="gen-check">
+              <input id="auto-donation-custom" type="checkbox" />
+              Nominal Ditentukan Donatur
+            </label>
+          </div>
+          <div id="gen-tip-items-field" class="gen-field" hidden>
+            <span class="gen-label">Pilihan Tip</span>
+            <div id="auto-tip-items" class="gen-rows"></div>
+            <button id="auto-tip-add" class="gen-add" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              Tambah
+            </button>
+          </div>
         </section>
 
         <section id="gen-image-section" class="gen-section">

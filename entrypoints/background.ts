@@ -25,6 +25,7 @@ import {
   appointmentError,
   courseError,
   digitalError,
+  donationError,
   eventError,
   groupChatError,
   physicalError,
@@ -612,11 +613,13 @@ async function handle(
         productType !== 'event' &&
         productType !== 'physical' &&
         productType !== 'appointment' &&
-        productType !== 'course'
+        productType !== 'course' &&
+        productType !== 'donation'
       ) {
         return {
           ok: false,
-          error: 'Product type must be digital, group_chat, event, physical, appointment, or course',
+          error:
+            'Product type must be digital, group_chat, event, physical, appointment, course, or donation',
         }
       }
       const prefix = String(message.payload.prefix ?? '').trim()
@@ -648,6 +651,26 @@ async function handle(
       const groupDuration = Math.floor(Number(message.payload.groupDuration))
       if (productType === 'group_chat') {
         const error = groupChatError({ groupMembership, groupDuration })
+        if (error) return { ok: false, error }
+      }
+      const donationKind = message.payload.donationKind === 'tip' ? 'tip' : 'donation'
+      const donationOptions = Array.isArray(message.payload.donationOptions)
+        ? message.payload.donationOptions.map((amount) => Math.floor(Number(amount)))
+        : []
+      const donationCustomAmount = message.payload.donationCustomAmount === true
+      const tipItems = Array.isArray(message.payload.tipItems)
+        ? message.payload.tipItems.map((item) => ({
+            name: String(item?.name ?? '').trim(),
+            amount: Math.floor(Number(item?.amount)),
+          }))
+        : []
+      if (productType === 'donation') {
+        const error = donationError({
+          donationKind,
+          donationOptions,
+          donationCustomAmount,
+          tipItems,
+        })
         if (error) return { ok: false, error }
       }
       const location = String(message.payload.location ?? '').trim()
@@ -785,6 +808,10 @@ async function handle(
             organizerName,
             chapterTitle,
             lessonTitle,
+            donationKind,
+            donationOptions,
+            donationCustomAmount,
+            tipItems,
             instructorId: 0,
           },
         })
