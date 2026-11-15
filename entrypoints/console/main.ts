@@ -19,7 +19,7 @@ let tabId = Number(params.get('tab'))
 if (params.get('embed') === '1') document.body.classList.add('embed')
 
 const ui = {
-  statusPill: el<HTMLSpanElement>('status-pill'),
+  statusPill: el<HTMLButtonElement>('status-pill'),
   statusLabel: el<HTMLSpanElement>('status-label'),
   statusText: el<HTMLSpanElement>('status-text'),
   search: el<HTMLInputElement>('search'),
@@ -588,6 +588,8 @@ function render(data: CaptureData): void {
   ui.stop.disabled = !data.logs
 
   const ready = Boolean(data.page)
+  ui.statusPill.disabled = ready
+  ui.statusPill.title = ready ? '' : 'Check again for a Linkreator page'
   ui.statusPill.className = `pill ${ready ? (data.logs ? 'live' : 'ready') : 'idle'}`
   ui.statusLabel.textContent = ready ? (data.logs ? 'Logging' : 'Ready') : 'No page'
   ui.statusText.textContent = !ready
@@ -651,28 +653,35 @@ function render(data: CaptureData): void {
 }
 
 async function refresh(): Promise<void> {
-  if (!Number.isFinite(tabId)) {
-    ui.statusPill.className = 'pill idle'
-    ui.statusLabel.textContent = 'No page'
-    ui.statusText.textContent = 'Open this page from the QA panel button.'
-    return
-  }
   try {
     const response = (await browser.runtime.sendMessage({
       type: 'qa:tab-capture',
-      payload: { tabId },
+      // -1 asks the background to look for a Linkreator tab when none is known
+      payload: { tabId: Number.isFinite(tabId) && tabId >= 0 ? tabId : -1 },
     })) as CaptureResponse
     if (response?.ok) {
-      if (response.tabId != null) tabId = response.tabId
+      if (response.tabId != null && response.tabId >= 0) tabId = response.tabId
       render(response.data)
+      return
     }
   } catch {
     // extension reloaded; the page keeps showing the last snapshot
   }
+  ui.statusPill.className = 'pill idle'
+  ui.statusPill.disabled = false
+  ui.statusLabel.textContent = 'No page'
+  ui.statusText.textContent = 'Open this page from the QA panel button.'
 }
 
 void refresh()
 setInterval(() => void refresh(), 1000)
+
+ui.statusPill.addEventListener('click', () => {
+  // forget the remembered tab so the next refresh looks for a Linkreator one
+  tabId = -1
+  rendered = ''
+  void refresh()
+})
 
 function clearAll(): void {
   if (!Number.isFinite(tabId)) return

@@ -574,7 +574,7 @@ async function handle(
       )
       if (!alive) tabId = (await linkreatorTabId()) ?? tabId
       const state = await loadState(tabId)
-      if (!state.page) {
+      if (!state.page && tabId >= 0) {
         // content scripts are missing after an extension reload; ask the page once
         await refreshTabPage(tabId)
         return { ok: true, data: await loadState(tabId), tabId }

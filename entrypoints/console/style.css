@@ -159,6 +159,30 @@ header {
   box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
 }
 
+button.pill {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button.pill:hover {
+  background: rgba(255, 255, 255, 0.11);
+}
+
+/* once a page is found the pill is a plain status again */
+button.pill:disabled {
+  background: rgba(255, 255, 255, 0.055);
+  cursor: default;
+}
+
+button.pill:disabled svg {
+  display: none;
+}
+
+.pill svg {
+  flex: none;
+  opacity: 0.7;
+}
+
 @keyframes blink {
   50% {
     opacity: 0.35;
