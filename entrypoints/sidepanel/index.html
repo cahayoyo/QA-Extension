@@ -86,6 +86,47 @@
         <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
         <path d="M10 11v6M14 11v6" />
       </symbol>
+      <symbol id="i-play" viewBox="0 0 24 24">
+        <path d="m7 4 13 8-13 8z" />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <path d="M20 6 9 17l-5-5" />
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </symbol>
+      <symbol id="i-code" viewBox="0 0 24 24">
+        <path d="m9 18-6-6 6-6M15 6l6 6-6 6" />
+      </symbol>
+      <symbol id="i-flask" viewBox="0 0 24 24">
+        <path d="M9 3h6M10 3v6.5L4.6 19a2 2 0 0 0 1.7 3h11.4a2 2 0 0 0 1.7-3L14 9.5V3" />
+        <path d="M7 15h10" />
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24">
+        <path d="M12 16V4M7 9l5-5 5 5" />
+        <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+      </symbol>
+      <symbol id="i-circle" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+      </symbol>
+      <symbol id="i-rocket" viewBox="0 0 24 24">
+        <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
+        <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6.05 11a22.35 22.35 0 0 1-3.95 2z" />
+        <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
+      </symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+        <path d="M21 3v6h-6" />
+      </symbol>
+      <symbol id="i-tasks" viewBox="0 0 24 24">
+        <path d="m3 7 2 2 4-4M3 17l2 2 4-4" />
+        <path d="M13 7h8M13 17h8" />
+      </symbol>
     </svg>
 
     <header>
@@ -1119,26 +1160,72 @@
       </div>
     </details>
 
-    <details class="ticket">
+    <details id="jarvis-ticket" class="ticket jarvis-ticket">
       <summary>
         <span class="summary-title">
           <svg class="hdr-ico" aria-hidden="true"><use href="#i-layers" /></svg>
           <span>Jarvis Task</span>
         </span>
         <span class="summary-side">
-          <span id="jarvis-count" class="jarvis-count"></span>
-          <button id="jarvis-refresh" class="header-btn" type="button">Refresh</button>
+          <span id="jarvis-user-tag" class="jarvis-user-tag" hidden>
+            <svg class="jarvis-tag-ico" aria-hidden="true"><use href="#i-rocket" /></svg>
+            <span id="jarvis-user-tag-label"></span>
+          </span>
+          <span id="jarvis-count" class="jarvis-count">
+            <svg class="jarvis-count-ico" aria-hidden="true"><use href="#i-tasks" /></svg>
+            <span id="jarvis-count-label"></span>
+          </span>
+          <button id="jarvis-refresh" class="header-btn primary" type="button">
+            <svg class="jarvis-refresh-ico" aria-hidden="true"><use href="#i-refresh" /></svg>
+            <span id="jarvis-refresh-label">Refresh</span>
+          </button>
           <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
         </span>
       </summary>
 
-      <p id="jarvis-sprint" class="jarvis-sprint" hidden></p>
+      <div id="jarvis-user" class="jarvis-user" hidden>
+        <span class="jarvis-avatar" aria-hidden="true">
+          <svg><use href="#i-user" /></svg>
+        </span>
+        <span id="jarvis-user-name" class="jarvis-user-name"></span>
+      </div>
+
+      <div id="jarvis-stats" class="jarvis-stats" hidden>
+        <div class="jarvis-stat" data-tone="total">
+          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-layers" /></svg>
+          <strong data-stat="total">0</strong>
+          <span>Total</span>
+        </div>
+        <div class="jarvis-stat" data-tone="ongoing">
+          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-play" /></svg>
+          <strong data-stat="ongoing">0</strong>
+          <span>Ongoing</span>
+        </div>
+        <div class="jarvis-stat" data-tone="done">
+          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-check" /></svg>
+          <strong data-stat="done">0</strong>
+          <span>Done</span>
+        </div>
+        <div class="jarvis-stat" data-tone="waiting">
+          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-clock" /></svg>
+          <strong data-stat="waiting">0</strong>
+          <span>Waiting</span>
+        </div>
+      </div>
+
+      <div id="jarvis-filters" class="jarvis-filters" hidden>
+        <button class="jarvis-filter" type="button" data-filter="all" data-label="All">All</button>
+        <button class="jarvis-filter" type="button" data-filter="to_do" data-label="To Do">To Do</button>
+        <button class="jarvis-filter" type="button" data-filter="in_progress" data-label="In Progress">In Progress</button>
+        <button class="jarvis-filter" type="button" data-filter="code_review" data-label="Review">Review</button>
+        <label class="jarvis-filter jarvis-filter-select">
+          <select id="jarvis-filter-others" aria-label="Filter status lain"></select>
+          <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
+        </label>
+      </div>
+
       <p id="jarvis-status" class="jarvis-status"></p>
       <div id="jarvis-list" class="jarvis-list"></div>
-      <label id="jarvis-done-wrap" class="jarvis-done" hidden>
-        <input id="jarvis-show-done" type="checkbox" />
-        Tampilkan task selesai
-      </label>
       <div class="actions">
         <button id="jarvis-open" class="primary" type="button" hidden>Buka Jarvis</button>
       </div>

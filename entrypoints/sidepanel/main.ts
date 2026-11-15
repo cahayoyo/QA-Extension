@@ -258,12 +258,19 @@ const ui = {
   stepsClear: el<HTMLButtonElement>('steps-clear'),
   steps: el<HTMLOListElement>('steps'),
   jarvisCount: el<HTMLSpanElement>('jarvis-count'),
+  jarvisCountLabel: el<HTMLSpanElement>('jarvis-count-label'),
+  jarvisTicket: el<HTMLDetailsElement>('jarvis-ticket'),
   jarvisRefresh: el<HTMLButtonElement>('jarvis-refresh'),
-  jarvisSprint: el<HTMLParagraphElement>('jarvis-sprint'),
+  jarvisRefreshLabel: el<HTMLSpanElement>('jarvis-refresh-label'),
+  jarvisUser: el<HTMLDivElement>('jarvis-user'),
+  jarvisUserName: el<HTMLSpanElement>('jarvis-user-name'),
+  jarvisUserTag: el<HTMLSpanElement>('jarvis-user-tag'),
+  jarvisUserTagLabel: el<HTMLSpanElement>('jarvis-user-tag-label'),
+  jarvisStats: el<HTMLDivElement>('jarvis-stats'),
+  jarvisFilters: el<HTMLDivElement>('jarvis-filters'),
+  jarvisFilterOthers: el<HTMLSelectElement>('jarvis-filter-others'),
   jarvisStatus: el<HTMLParagraphElement>('jarvis-status'),
   jarvisList: el<HTMLDivElement>('jarvis-list'),
-  jarvisDoneWrap: el<HTMLLabelElement>('jarvis-done-wrap'),
-  jarvisShowDone: el<HTMLInputElement>('jarvis-show-done'),
   jarvisOpen: el<HTMLButtonElement>('jarvis-open'),
 }
 
@@ -295,7 +302,7 @@ let videoTimer: number | null = null
 let jarvis: JarvisMyTasks | null = null
 let jarvisLoading = false
 let jarvisError: { message: string; reason?: 'no-tab' | 'unauthorized' | 'network' } | null = null
-let jarvisShowDone = false
+let jarvisFilter = 'all'
 
 const MAX_MS = 5 * 60 * 1000
 
@@ -419,12 +426,54 @@ function formatJarvisDate(value: string): string {
   return name ? `${Number(day)} ${name} ${year}` : value
 }
 
+const JARVIS_STATUS_ICON: Record<string, string> = {
+  to_do: 'i-circle',
+  in_progress: 'i-play',
+  code_review: 'i-code',
+  ready_qa: 'i-flask',
+  qa_testing: 'i-search',
+  waiting_for_acceptance: 'i-clock',
+  waiting_for_deployment: 'i-upload',
+  done: 'i-check',
+  closed: 'i-check',
+}
+
+const JARVIS_GROUPED = ['to_do', 'in_progress', 'code_review']
+
+function jarvisIcon(id: string, className: string): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  if (className) svg.setAttribute('class', className)
+  svg.setAttribute('aria-hidden', 'true')
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use')
+  use.setAttribute('href', `#${id}`)
+  svg.append(use)
+  return svg
+}
+
+function jarvisSprintTag(name: string): string {
+  const match = /sprint\s+([\w-]+)/i.exec(name)
+  return match ? `Sprint ${match[1]}` : name
+}
+
+function jarvisChip(value: string | null): HTMLSpanElement | null {
+  if (!value) return null
+  const chip = document.createElement('span')
+  chip.className = 'jarvis-chip'
+  chip.textContent = value
+  chip.title = value
+  return chip
+}
+
 function jarvisRow(task: JarvisTaskItem): HTMLAnchorElement {
   const link = document.createElement('a')
   link.className = 'jarvis-task'
+  link.dataset.status = task.statusCode
   link.href = task.url
   link.target = '_blank'
   link.rel = 'noreferrer'
+
+  const body = document.createElement('div')
+  body.className = 'jarvis-body'
 
   const top = document.createElement('div')
   top.className = 'jarvis-task-top'
@@ -434,14 +483,6 @@ function jarvisRow(task: JarvisTaskItem): HTMLAnchorElement {
   key.textContent = task.key
   top.append(key)
 
-  if (task.statusName) {
-    const status = document.createElement('span')
-    status.className = 'pill jarvis-pill'
-    status.dataset.status = task.statusCode
-    status.textContent = task.statusName
-    top.append(status)
-  }
-
   if (task.priority) {
     const priority = document.createElement('span')
     priority.className = 'jarvis-prio'
@@ -450,57 +491,123 @@ function jarvisRow(task: JarvisTaskItem): HTMLAnchorElement {
     top.append(priority)
   }
 
+  for (const chip of [jarvisChip(task.platform), jarvisChip(task.workCategory)]) {
+    if (chip) top.append(chip)
+  }
+
+  if (task.statusName) {
+    const status = document.createElement('span')
+    status.className = 'pill jarvis-pill'
+    status.dataset.status = task.statusCode
+    status.append(jarvisIcon(JARVIS_STATUS_ICON[task.statusCode] ?? 'i-circle', 'jarvis-pico'), task.statusName)
+    top.append(status)
+  }
+
   const title = document.createElement('div')
   title.className = 'jarvis-title'
   title.textContent = task.title
 
-  link.append(top, title)
+  body.append(top, title)
 
-  const bits: string[] = []
-  if (task.epic) bits.push(task.epic)
-  if (task.platform) bits.push(task.platform)
-  if (task.workCategory) bits.push(task.workCategory)
-  if (task.parentKey) bits.push(`↳ ${task.parentKey}`)
-
-  if (bits.length) {
+  const bits = [task.epic, task.platform, jarvisSprintTag(jarvis?.sprint.name ?? ''), task.parentKey ? `↳ ${task.parentKey}` : '']
+  const metaText = bits.filter((bit): bit is string => Boolean(bit)).join(' · ')
+  if (metaText) {
     const meta = document.createElement('div')
     meta.className = 'jarvis-meta'
-    meta.textContent = bits.join(' · ')
-    if (task.parentKey && task.parentTitle) {
-      meta.title = `Parent: ${task.parentKey} ${task.parentTitle}`
-    }
-    link.append(meta)
+    const label = document.createElement('span')
+    label.textContent = metaText
+    meta.append(jarvisIcon('i-layers', 'jarvis-meta-ico'), label)
+    if (task.parentKey && task.parentTitle) meta.title = `Parent: ${task.parentKey} ${task.parentTitle}`
+    body.append(meta)
   }
 
+  link.append(body, jarvisIcon('i-chevron', 'jarvis-chev'))
   return link
 }
 
 function renderJarvis(): void {
   ui.jarvisRefresh.disabled = jarvisLoading
-  ui.jarvisRefresh.textContent = jarvisLoading ? 'Memuat...' : 'Refresh'
+  ui.jarvisRefreshLabel.textContent = jarvisLoading ? 'Memuat...' : 'Refresh'
   ui.jarvisOpen.hidden = jarvisError?.reason !== 'no-tab'
 
   const all = jarvis?.tasks ?? []
-  const hasDone = all.some((task) => task.statusCode === 'done' || task.statusCode === 'closed')
-  const visible = jarvisShowDone
-    ? all
-    : all.filter((task) => task.statusCode !== 'done' && task.statusCode !== 'closed')
+  const counts = new Map<string, number>()
+  const names = new Map<string, string>()
+  for (const task of all) {
+    counts.set(task.statusCode, (counts.get(task.statusCode) ?? 0) + 1)
+    if (task.statusName) names.set(task.statusCode, task.statusName)
+  }
+  const sum = (...codes: string[]): number =>
+    codes.reduce((total, code) => total + (counts.get(code) ?? 0), 0)
+  const inProgress = sum('in_progress')
+  const review = sum('code_review')
+  const stats: Record<string, number> = {
+    total: all.length,
+    ongoing: inProgress + review,
+    done: sum('done', 'closed'),
+    waiting: sum('ready_qa', 'qa_testing', 'waiting_for_acceptance', 'waiting_for_deployment'),
+  }
+  for (const node of ui.jarvisStats.querySelectorAll<HTMLElement>('[data-stat]')) {
+    node.textContent = String(stats[node.dataset.stat ?? ''] ?? 0)
+  }
 
-  ui.jarvisShowDone.checked = jarvisShowDone
-  ui.jarvisDoneWrap.hidden = !jarvis || !hasDone
-  ui.jarvisCount.textContent = jarvis ? `${visible.length} task` : ''
-  ui.jarvisSprint.hidden = !jarvis
+  ui.jarvisFilterOthers.replaceChildren(new Option('Others', ''))
+  for (const [code, count] of counts) {
+    if (JARVIS_GROUPED.includes(code)) continue
+    ui.jarvisFilterOthers.append(new Option(`${names.get(code) ?? code} (${count})`, code))
+  }
+  const otherValue = jarvisFilter !== 'all' && !JARVIS_GROUPED.includes(jarvisFilter) ? jarvisFilter : ''
+  ui.jarvisFilterOthers.value = otherValue
+  // A status can vanish after a refresh; fall back to the full list.
+  if (ui.jarvisFilterOthers.value !== otherValue) jarvisFilter = 'all'
+  ui.jarvisFilterOthers.closest('label')?.classList.toggle('active', ui.jarvisFilterOthers.value !== '')
+
+  const groups: Record<string, number> = {
+    all: all.length,
+    to_do: sum('to_do'),
+    in_progress: inProgress,
+    code_review: review,
+  }
+  for (const button of ui.jarvisFilters.querySelectorAll<HTMLButtonElement>('.jarvis-filter[data-filter]')) {
+    const filter = button.dataset.filter ?? 'all'
+    const active = jarvisFilter === filter
+    button.textContent = `${button.dataset.label ?? filter} (${groups[filter] ?? 0})`
+    button.classList.toggle('active', active)
+    button.setAttribute('aria-pressed', String(active))
+  }
+
+  const visible = jarvisFilter === 'all' ? all : all.filter((task) => task.statusCode === jarvisFilter)
+
+  const failed = !jarvisLoading && jarvisError != null
+  let count = ''
+  if (jarvis) count = String(visible.length)
+  else if (failed) count = 'Error'
+  ui.jarvisCountLabel.textContent = count
+  ui.jarvisCount.classList.toggle('error', failed && !jarvis)
+  ui.jarvisCount.title = jarvis
+    ? `${visible.length} Task${visible.length === 1 ? '' : 's'}`
+    : failed
+      ? (jarvisError?.message ?? '')
+      : ''
+  // A failed first load must not look like an empty panel.
+  if (failed && !jarvis) ui.jarvisTicket.open = true
+
+  ui.jarvisUser.hidden = !jarvis
+  ui.jarvisStats.hidden = !jarvis
+  ui.jarvisFilters.hidden = !jarvis
   if (jarvis) {
+    ui.jarvisUserName.textContent = jarvis.user.name
+    ui.jarvisUserTagLabel.textContent = jarvisSprintTag(jarvis.sprint.name) || 'Sprint'
+    ui.jarvisUserTag.hidden = false
     const end = jarvis.sprint.endDate ? ` · s/d ${formatJarvisDate(jarvis.sprint.endDate)}` : ''
-    ui.jarvisSprint.textContent = `${jarvis.user.name} · ${jarvis.sprint.name}${end}`
-    ui.jarvisSprint.title = `${jarvis.sprint.taskCount} task di sprint ini`
+    ui.jarvisUser.title = `${jarvis.sprint.name} · ${jarvis.sprint.taskCount} task${end}`
   }
 
   let message = ''
   if (jarvisLoading && !jarvis) message = 'Memuat task dari Jarvis...'
   else if (jarvisError) message = jarvisError.message
   else if (jarvis && all.length === 0) message = 'Tidak ada task yang di-assign ke kamu di sprint ini.'
-  else if (jarvis && visible.length === 0) message = 'Semua task kamu sudah selesai.'
+  else if (jarvis && visible.length === 0) message = 'Tidak ada task dengan status ini.'
   ui.jarvisStatus.textContent = message
   ui.jarvisStatus.hidden = !message
 
@@ -1771,8 +1878,16 @@ ui.jarvisRefresh.addEventListener('click', (event) => {
   event.stopPropagation()
   void loadJarvisTasks(true)
 })
-ui.jarvisShowDone.addEventListener('change', () => {
-  jarvisShowDone = ui.jarvisShowDone.checked
+ui.jarvisFilters.addEventListener('click', (event) => {
+  const target = event.target
+  if (!(target instanceof Element)) return
+  const button = target.closest<HTMLButtonElement>('.jarvis-filter[data-filter]')
+  if (!button) return
+  jarvisFilter = button.dataset.filter ?? 'all'
+  renderJarvis()
+})
+ui.jarvisFilterOthers.addEventListener('change', () => {
+  jarvisFilter = ui.jarvisFilterOthers.value || 'all'
   renderJarvis()
 })
 ui.jarvisOpen.addEventListener('click', () => {

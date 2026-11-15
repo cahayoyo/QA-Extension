@@ -74,4 +74,27 @@ assert.throws(() => pickJarvisTasks({}, sprint), /id user/)
 assert.deepEqual(pickJarvisTasks(me, null, 5).tasks, [])
 assert.equal(pickJarvisTasks(me, null, 5).fetchedAt, 5)
 
+const nestedSprint = pickJarvisTasks(
+  me,
+  { sprint: { name: 'Nested Sprint', end_date: '2026-12-01' }, tasks: [task({ assignee: { id: 6 } })] },
+  1,
+)
+assert.equal(nestedSprint.sprint.name, 'Nested Sprint')
+assert.equal(nestedSprint.sprint.endDate, '2026-12-01')
+
+const taskSprint = pickJarvisTasks(
+  me,
+  {
+    tasks: [
+      task({
+        assignee: { id: 6 },
+        sprint: { name: 'Task Sprint', end_date: '2026-12-02' },
+      }),
+    ],
+  },
+  1,
+)
+assert.equal(taskSprint.sprint.name, 'Task Sprint')
+assert.equal(taskSprint.sprint.endDate, '2026-12-02')
+
 console.log('jarvis.test: ok')

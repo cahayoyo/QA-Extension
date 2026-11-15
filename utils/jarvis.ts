@@ -30,7 +30,11 @@ export function pickJarvisTasks(me: unknown, sprint: unknown, now = Date.now()):
   if (!Number.isFinite(userId)) throw new Error('Jarvis /auth/me tidak mengembalikan id user.')
 
   const rawSprint = record(sprint)
+  const sprintInfo = record(rawSprint.sprint)
+  const activeSprint = record(rawSprint.active_sprint)
   const picked: Item[] = []
+  let taskSprintName = ''
+  let taskSprintEnd = ''
 
   const walk = (value: unknown, parent: { key: string; title: string } | null): void => {
     const task = record(value)
@@ -39,6 +43,13 @@ export function pickJarvisTasks(me: unknown, sprint: unknown, now = Date.now()):
     const platform = record(task.platform)
     const category = record(task.work_category)
     const assignee = record(task.assignee)
+    const taskSprint = record(task.sprint)
+
+    // The active-sprint payload sometimes nests or omits the sprint header.
+    if (!taskSprintName) {
+      taskSprintName = text(taskSprint.name) || text(task.sprint_name) || text(task.sprint)
+    }
+    if (!taskSprintEnd) taskSprintEnd = text(taskSprint.end_date) || text(task.sprint_end_date)
 
     if (Number(assignee.id) === userId) {
       const key = text(task.task_key)
@@ -75,8 +86,18 @@ export function pickJarvisTasks(me: unknown, sprint: unknown, now = Date.now()):
   return {
     user: { id: userId, name: text(user.name) },
     sprint: {
-      name: text(rawSprint.name),
-      endDate: text(rawSprint.end_date),
+      name:
+        text(rawSprint.name) ||
+        text(rawSprint.sprint_name) ||
+        text(rawSprint.title) ||
+        text(sprintInfo.name) ||
+        text(activeSprint.name) ||
+        taskSprintName,
+      endDate:
+        text(rawSprint.end_date) ||
+        text(sprintInfo.end_date) ||
+        text(activeSprint.end_date) ||
+        taskSprintEnd,
       taskCount: number(rawSprint.task_count, 0),
     },
     tasks: picked.map(({ order: _order, rank: _rank, ...item }) => item),
