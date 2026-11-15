@@ -503,11 +503,22 @@ const JARVIS_TYPES: Record<string, string> = {
   defect: 'Defect',
 }
 
+const JARVIS_TYPE_ICON: Record<string, string> = {
+  task: 'i-check-square',
+  bug: 'i-bug',
+  defect: 'i-alert',
+}
+
 function jarvisTypeChip(task: JarvisTaskItem): HTMLSpanElement | null {
   const code = task.taskType.toLowerCase()
   if (!code) return null
-  const label = JARVIS_TYPES[code] ?? task.taskType
-  return jarvisChip(task.parentKey ? `Sub ${label}` : label)
+  const label = JARVIS_TYPES[code]
+  if (!label) return jarvisChip(task.taskType)
+  const chip = document.createElement('span')
+  chip.className = 'jarvis-type'
+  chip.dataset.type = code
+  chip.append(jarvisIcon(JARVIS_TYPE_ICON[code] ?? 'i-tag', 'jarvis-type-ico'), task.parentKey ? `Sub ${label}` : label)
+  return chip
 }
 
 function jarvisAssigneeChip(task: JarvisTaskItem): HTMLSpanElement {

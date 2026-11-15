@@ -1883,6 +1883,9 @@ li {
   margin-top: 8px;
   padding: 6px 10px;
   font-size: 12px;
+  border-width: 3px;
+  border-color: #55648f;
+  background: #111a2c;
 }
 
 .jarvis-stat {
@@ -2066,6 +2069,44 @@ li {
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.jarvis-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.jarvis-type-ico {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.jarvis-type[data-type="task"] {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.jarvis-type[data-type="bug"] {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.jarvis-type[data-type="defect"] {
+  background: #fef3c7;
+  color: #b45309;
 }
 
 /* Task you created but handed to someone else. */
