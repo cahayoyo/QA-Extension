@@ -459,7 +459,7 @@ mark.hit {
 .pane-sub {
   margin: 2px 0 0;
   color: #ffffff;
-  font-size: 12.5px;
+  font-size: 11.5px;
 }
 
 .pane-toggle {
@@ -491,6 +491,11 @@ mark.hit {
 
 .pane.collapsed .pane-head {
   border-bottom: 0;
+}
+
+/* a collapsed pane shrinks to its header instead of keeping the row height */
+.pane.collapsed {
+  align-self: start;
 }
 
 main {
@@ -610,6 +615,85 @@ li {
   font-family: var(--mono);
 }
 
+.log-filters {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 12px 14px 8px;
+}
+
+.log-filters .lf {
+  display: inline-flex;
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 4px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.02);
+  color: #c3c8e6;
+  font: 600 11.5px/1 "Inter", system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.log-filters .lf[data-level="all"] {
+  flex: 0 0 auto;
+  padding: 0 16px;
+}
+
+.log-filters .lf:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+}
+
+.log-filters .lf.active {
+  border-color: transparent;
+  background: linear-gradient(135deg, #7c5cff, #4c2be0);
+  color: #ffffff;
+}
+
+.lf-ico {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #64748b;
+  color: #0b0d18;
+  font: 700 9px/1 "Inter", system-ui, sans-serif;
+}
+
+.lf[data-level="info"] .lf-ico {
+  background: #60a5fa;
+}
+
+.lf[data-level="warn"] .lf-ico {
+  background: var(--warn);
+}
+
+.lf[data-level="error"] .lf-ico {
+  background: var(--danger);
+}
+
+.lf.active .lf-ico {
+  background: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+.lf-count {
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
 #console > li {
   display: flex;
   align-items: flex-start;
@@ -653,6 +737,18 @@ li.warn {
 
 li.error {
   color: var(--danger);
+}
+
+li.log {
+  color: var(--muted);
+}
+
+li.log .log-icon {
+  background: #64748b;
+}
+
+li.info .log-icon {
+  background: #60a5fa;
 }
 
 li.error .log-icon {
@@ -1154,6 +1250,7 @@ body.embed .head-sub {
 
 body.embed main {
   grid-template-columns: 1fr;
+  align-content: start;
   gap: 14px;
   overflow-y: auto;
 }

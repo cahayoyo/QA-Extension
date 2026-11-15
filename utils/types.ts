@@ -69,7 +69,7 @@ export type StepEvent = {
 
 export type ConsoleEntry = {
   at: number
-  level: 'error' | 'warn'
+  level: 'log' | 'info' | 'warn' | 'error'
   message: string
 }
 

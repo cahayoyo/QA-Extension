@@ -6,7 +6,7 @@ import {
   consoleMatches,
   networkMatches,
 } from '../../utils/search'
-import type { CaptureData, CaptureResponse, NetworkEntry } from '../../utils/types'
+import type { CaptureData, CaptureResponse, ConsoleEntry, NetworkEntry } from '../../utils/types'
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id)
@@ -34,6 +34,7 @@ const ui = {
   stop: el<HTMLButtonElement>('stop'),
   consoleCount: el<HTMLSpanElement>('console-count'),
   consoleList: el<HTMLUListElement>('console'),
+  consoleFilters: el<HTMLDivElement>('console-filters'),
   consoleEmpty: el<HTMLDivElement>('console-empty'),
   consoleEmptyTitle: el<HTMLHeadingElement>('console-empty-title'),
   consoleEmptyText: el<HTMLParagraphElement>('console-empty-text'),
@@ -53,6 +54,46 @@ const ui = {
 let rendered = ''
 let latest: CaptureData | null = null
 let query = ''
+let levelFilter: ConsoleEntry['level'] | 'all' = 'all'
+
+const LEVELS: { key: ConsoleEntry['level'] | 'all'; label: string; glyph: string }[] = [
+  { key: 'all', label: 'All', glyph: '' },
+  { key: 'log', label: 'Log', glyph: '•' },
+  { key: 'info', label: 'Info', glyph: 'i' },
+  { key: 'warn', label: 'Warn', glyph: '!' },
+  { key: 'error', label: 'Error', glyph: '×' },
+]
+
+const chipCounts = new Map<ConsoleEntry['level'], HTMLSpanElement>()
+
+for (const { key, label, glyph } of LEVELS) {
+  const chip = document.createElement('button')
+  chip.type = 'button'
+  chip.className = 'lf'
+  chip.dataset.level = key
+  if (glyph) {
+    const icon = document.createElement('span')
+    icon.className = 'lf-ico'
+    icon.setAttribute('aria-hidden', 'true')
+    icon.textContent = glyph
+    chip.append(icon)
+  }
+  const text = document.createElement('span')
+  text.textContent = label
+  chip.append(text)
+  if (key !== 'all') {
+    const count = document.createElement('span')
+    count.className = 'lf-count'
+    chipCounts.set(key, count)
+    chip.append(count)
+  }
+  chip.addEventListener('click', () => {
+    levelFilter = key
+    rendered = ''
+    if (latest) render(latest)
+  })
+  ui.consoleFilters.append(chip)
+}
 
 const EMPTY_COPY = {
   console: { title: ui.consoleEmptyTitle.textContent ?? '', text: ui.consoleEmptyText.innerHTML },
@@ -419,15 +460,17 @@ function networkItem(entry: NetworkEntry, open: boolean): HTMLLIElement {
   return li
 }
 
-function item(at: number, text: string, cls = ''): HTMLLIElement {
+const LEVEL_ICON = { log: '•', info: 'i', warn: '!', error: '×' } as const
+
+function item(at: number, text: string, level: ConsoleEntry['level']): HTMLLIElement {
   const li = document.createElement('li')
-  li.className = cls
+  li.className = level
   const time = document.createElement('span')
   time.className = 'at'
   time.textContent = stamp(at)
   const icon = document.createElement('span')
   icon.className = 'log-icon'
-  icon.textContent = cls === 'error' ? '×' : '!'
+  icon.textContent = LEVEL_ICON[level] ?? '!'
   icon.setAttribute('aria-hidden', 'true')
   const msg = document.createElement('span')
   msg.className = 'msg'
@@ -513,6 +556,7 @@ function emptyMessage(
   available: number,
   shown: number,
   searching: boolean,
+  note = '',
 ): void {
   const block = kind === 'console' ? ui.consoleEmpty : ui.networkEmpty
   block.hidden = shown > 0
@@ -520,13 +564,14 @@ function emptyMessage(
 
   const title = kind === 'console' ? ui.consoleEmptyTitle : ui.networkEmptyTitle
   const text = kind === 'console' ? ui.consoleEmptyText : ui.networkEmptyText
-  if (available === 0 || !searching) {
+  if (available === 0 || (!searching && !note)) {
     title.textContent = EMPTY_COPY[kind].title
     text.innerHTML = EMPTY_COPY[kind].text
     return
   }
   title.textContent = 'No matches here'
-  text.textContent = `Nothing in ${kind === 'console' ? 'console logs' : 'API requests'} matches "${query}".`
+  text.textContent =
+    note || `Nothing in ${kind === 'console' ? 'console logs' : 'API requests'} matches "${query}".`
 }
 
 function render(data: CaptureData): void {
@@ -535,7 +580,7 @@ function render(data: CaptureData): void {
     data.steps[data.steps.length - 1]?.at ?? 0
   }|${data.network
     .map((entry) => `${entry.at}:${entry.responseBody?.length ?? 0}:${entry.requestBody?.length ?? 0}`)
-    .join(',')}|${query}`
+    .join(',')}|${query}|${levelFilter}`
   if (key === rendered) return
   rendered = key
 
@@ -566,14 +611,30 @@ function render(data: CaptureData): void {
     ui.resultCount.textContent = `${total} result${total === 1 ? '' : 's'} found`
   }
 
-  ui.consoleCount.textContent = String(consoleItems.length)
-  ui.consoleList.hidden = consoleItems.length === 0
+  const counts: Record<ConsoleEntry['level'], number> = { log: 0, info: 0, warn: 0, error: 0 }
+  for (const entry of consoleItems) counts[entry.level] += 1
+  for (const [key, node] of chipCounts) node.textContent = `(${counts[key]})`
+  for (const chip of ui.consoleFilters.children) {
+    chip.classList.toggle('active', (chip as HTMLElement).dataset.level === levelFilter)
+  }
+
+  const shownConsole =
+    levelFilter === 'all' ? consoleItems : consoleItems.filter((entry) => entry.level === levelFilter)
+
+  ui.consoleCount.textContent = String(shownConsole.length)
+  ui.consoleList.hidden = shownConsole.length === 0
   swapContent(
     ui.consoleList,
-    consoleItems.map((entry) => item(entry.at, entry.message, entry.level)),
+    shownConsole.map((entry) => item(entry.at, entry.message, entry.level)),
   )
   if (searching) highlight(ui.consoleList, needle)
-  emptyMessage('console', consoleData.length, consoleItems.length, searching)
+  emptyMessage(
+    'console',
+    consoleData.length,
+    shownConsole.length,
+    searching,
+    searching || levelFilter === 'all' ? '' : `No ${levelFilter} messages captured yet.`,
+  )
 
   ui.networkCount.textContent = String(networkItems.length)
   ui.networkList.hidden = networkItems.length === 0

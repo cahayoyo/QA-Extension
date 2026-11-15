@@ -22,7 +22,7 @@ import type {
 import { AUTO_PROTOCOL, appointmentError, digitalError, eventError, physicalError } from '../utils/product'
 
 const MAX_STEPS = 50
-const MAX_CONSOLE = 30
+const MAX_CONSOLE = 200
 const MAX_NETWORK = 40
 const STATE_PREFIX = 'qa:state:'
 const AUTO_PREFIX = 'qa:auto:'

@@ -185,7 +185,7 @@ export default defineContentScript({
       window.postMessage({ source: SOURCE, type, payload }, location.origin)
     }
 
-    const wrap = (level: 'error' | 'warn'): void => {
+    const wrap = (level: 'log' | 'info' | 'warn' | 'error'): void => {
       const original = console[level].bind(console)
       console[level] = (...args: unknown[]): void => {
         try {
@@ -203,6 +203,8 @@ export default defineContentScript({
 
     wrap('error')
     wrap('warn')
+    wrap('info')
+    wrap('log')
 
     window.addEventListener('error', (event) => {
       post('console', {

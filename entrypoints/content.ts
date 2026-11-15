@@ -594,7 +594,10 @@ export default defineContentScript({
         if (typeof entry.message !== 'string') return
         sendConsole({
           at: typeof entry.at === 'number' ? entry.at : Date.now(),
-          level: entry.level === 'warn' ? 'warn' : 'error',
+          level:
+            entry.level === 'warn' || entry.level === 'info' || entry.level === 'log'
+              ? entry.level
+              : 'error',
           message: entry.message.slice(0, 1000),
         })
       }
