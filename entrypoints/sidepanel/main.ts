@@ -633,6 +633,7 @@ function renderJarvis(): void {
   else if (jarvis && visible.length === 0) message = 'Tidak ada task dengan status ini.'
   ui.jarvisStatus.textContent = message
   ui.jarvisStatus.hidden = !message
+  ui.jarvisStatus.classList.toggle('error', jarvisError != null)
 
   ui.jarvisList.replaceChildren()
   for (const task of visible) ui.jarvisList.append(jarvisRow(task))

@@ -1835,7 +1835,7 @@ li {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   height: auto;
-  column-gap: 8px;
+  column-gap: 11px;
   padding: 9px 10px;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--sc) 45%, transparent);
@@ -1902,7 +1902,7 @@ li {
 
 .jarvis-stat span {
   overflow: hidden;
-  color: #b3bdd2;
+  color: #ffffff;
   font-size: 10px;
   font-weight: 600;
   line-height: 1.25;
@@ -1912,9 +1912,26 @@ li {
 
 .jarvis-status {
   margin: 8px 0 0;
-  color: #ffffff;
-  font-size: 12px;
+  color: var(--muted);
+  font-size: 11px;
   line-height: 1.45;
+}
+
+.jarvis-status.error {
+  padding: 7px 9px;
+  border: 1px solid color-mix(in srgb, #f59e0b 45%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, #f59e0b 14%, transparent);
+  color: #fbbf24;
+  font-weight: 600;
+}
+
+.jarvis-status + .actions {
+  margin-top: 8px;
+}
+
+.actions:has(> button[hidden]) {
+  display: none;
 }
 
 .jarvis-list {
