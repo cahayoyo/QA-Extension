@@ -68,6 +68,8 @@ export type JarvisTaskItem = {
   statusName: string
   statusOrder: number
   priority: string
+  assignedToMe: boolean
+  assigneeName: string
   taskType: string
   epic: string | null
   platform: string | null

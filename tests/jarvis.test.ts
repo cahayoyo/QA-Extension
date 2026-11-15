@@ -106,4 +106,30 @@ const taskSprint = pickJarvisTasks(
 assert.equal(taskSprint.sprint.name, 'Task Sprint')
 assert.equal(taskSprint.sprint.endDate, '2026-12-02')
 
+// Tasks you created for someone else show up, flagged as not assigned to you.
+const handoff = pickJarvisTasks(
+  me,
+  {
+    tasks: [
+      task({
+        task_key: 'MEA-15441',
+        assignee: { id: 15, name: 'Silvi Prisillia Louismono' },
+        created_by: { id: 6, name: 'Anugerah Cahaya Utama' },
+      }),
+      task({ task_key: 'MEA-8', assignee: { id: 6 }, created_by: { id: 20 } }),
+      task({ task_key: 'MEA-9', assignee: { id: 20 }, created_by: { id: 20 } }),
+      task({ task_key: 'MEA-10', assignee: null, created_by: { id: 6 } }),
+    ],
+  },
+  1,
+)
+assert.deepEqual(
+  handoff.tasks.map((item) => item.key),
+  ['MEA-15441', 'MEA-8', 'MEA-10'],
+)
+assert.equal(handoff.tasks[0]?.assignedToMe, false)
+assert.equal(handoff.tasks[0]?.assigneeName, 'Silvi Prisillia Louismono')
+assert.equal(handoff.tasks[1]?.assignedToMe, true)
+assert.equal(handoff.tasks[2]?.assigneeName, '')
+
 console.log('jarvis.test: ok')

@@ -2053,6 +2053,14 @@ li {
   white-space: nowrap;
 }
 
+/* Task you created but handed to someone else. */
+.jarvis-chip.is-assignee {
+  max-width: none;
+  border-color: #1e5a6b;
+  background: #0f2029;
+  color: #67d3e8;
+}
+
 .jarvis-title {
   margin-top: 3px;
   color: #f2f5fc;

@@ -51,7 +51,7 @@ export function pickJarvisTasks(me: unknown, sprint: unknown, now = Date.now()):
     }
     if (!taskSprintEnd) taskSprintEnd = text(taskSprint.end_date) || text(task.sprint_end_date)
 
-    if (Number(assignee.id) === userId) {
+    if (Number(assignee.id) === userId || Number(record(task.created_by).id) === userId) {
       const key = text(task.task_key)
       const priority = text(task.priority)
       picked.push({
@@ -61,6 +61,8 @@ export function pickJarvisTasks(me: unknown, sprint: unknown, now = Date.now()):
         statusName: text(status.name),
         statusOrder: number(status.sort_order, 99),
         priority,
+        assignedToMe: Number(assignee.id) === userId,
+        assigneeName: text(assignee.name),
         taskType: text(task.type) || text(task.task_type) || text(task.issue_type) || text(task.work_type),
         epic: text(epic.title) || null,
         platform: text(platform.name) || null,

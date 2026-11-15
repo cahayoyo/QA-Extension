@@ -312,9 +312,9 @@ let jarvisError: { message: string; reason?: 'no-tab' | 'unauthorized' | 'networ
 // Jarvis Task cards double as the status filter.
 const JARVIS_FILTERS: Record<string, string[]> = {
   total: [],
-  ongoing: ['to_do', 'in_progress', 'qa_testing'],
+  ongoing: ['in_progress', 'qa_testing'],
   done: ['waiting_for_deployment', 'done', 'closed'],
-  waiting: ['code_review', 'ready_qa', 'waiting_for_acceptance'],
+  waiting: ['to_do', 'code_review', 'ready_qa', 'waiting_for_acceptance'],
 }
 let jarvisFilter = 'total'
 
@@ -508,6 +508,14 @@ function jarvisTypeChip(task: JarvisTaskItem): HTMLSpanElement | null {
   return jarvisChip(task.parentKey ? `Sub ${label}` : label)
 }
 
+function jarvisAssigneeChip(task: JarvisTaskItem): HTMLSpanElement {
+  const name = task.assigneeName || 'Unassigned'
+  const chip = jarvisChip(`Assignee: ${name}`) as HTMLSpanElement
+  chip.classList.add('is-assignee')
+  chip.title = `Task buatanmu, di-assign ke ${name}`
+  return chip
+}
+
 function jarvisRow(task: JarvisTaskItem): HTMLAnchorElement {
   const link = document.createElement('a')
   link.className = 'jarvis-task'
@@ -538,6 +546,8 @@ function jarvisRow(task: JarvisTaskItem): HTMLAnchorElement {
   for (const chip of [jarvisTypeChip(task), jarvisChip(task.workCategory)]) {
     if (chip) top.append(chip)
   }
+  // Tasks you created for someone else still show up; label the handoff.
+  if (!task.assignedToMe) top.append(jarvisAssigneeChip(task))
 
   const title = document.createElement('div')
   title.className = 'jarvis-title'
@@ -635,7 +645,7 @@ function renderJarvis(): void {
   let message = ''
   if (jarvisLoading && !jarvis) message = 'Memuat task dari Jarvis...'
   else if (jarvisError) message = jarvisError.message
-  else if (jarvis && all.length === 0) message = 'Tidak ada task yang di-assign ke kamu di sprint ini.'
+  else if (jarvis && all.length === 0) message = 'Tidak ada task untukmu di sprint ini.'
   else if (jarvis && visible.length === 0) message = 'Tidak ada task dengan status ini.'
   ui.jarvisStatus.textContent = message
   ui.jarvisStatus.hidden = !message
