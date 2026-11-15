@@ -114,6 +114,7 @@ export type VideoClip = {
 
 export type ProductType = 'digital' | 'group_chat' | 'event' | 'physical' | 'appointment'
 export type DigitalSource = 'gdrive' | 'others' | 'upload' | 'notes'
+export type GroupMembership = 'lifetime' | 'monthly'
 export type EventPlatform = 'onsite' | 'online'
 export type TicketOrientation = 'landscape' | 'portrait'
 export type AppointmentMode = 'automatic' | 'static-online' | 'static-onsite'
@@ -134,6 +135,8 @@ export type AutoConfig = {
   digitalSource: DigitalSource
   digitalLink: string
   digitalFileName: string
+  groupMembership: GroupMembership
+  groupDuration: number
   platform: EventPlatform
   ticketOrientation: TicketOrientation
   location: string

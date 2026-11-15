@@ -2,7 +2,13 @@ import { browser } from 'wxt/browser'
 import { envLabel } from '../../utils/env'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
 import { formatIdr, parseIdr } from '../../utils/idr'
-import { appointmentError, digitalError, eventError, physicalError } from '../../utils/product'
+import {
+  appointmentError,
+  digitalError,
+  eventError,
+  groupChatError,
+  physicalError,
+} from '../../utils/product'
 import {
   APPOINTMENT_NAMES,
   EVENT_NAMES,
@@ -21,6 +27,7 @@ import type {
   CaptureResponse,
   DigitalSource,
   EventPlatform,
+  GroupMembership,
   MetaResponse,
   PageInfo,
   PageStats,
@@ -137,6 +144,10 @@ const ui = {
   autoDigitalFileRemove: el<HTMLButtonElement>('auto-digital-file-remove'),
   autoDigitalFileName: el<HTMLSpanElement>('auto-digital-file-name'),
   autoDigitalFile: el<HTMLInputElement>('auto-digital-file'),
+  autoGroupSection: el<HTMLElement>('gen-group-section'),
+  autoMembership: el<HTMLDivElement>('auto-membership'),
+  autoGroupDurationField: el<HTMLElement>('gen-group-duration-field'),
+  autoGroupDuration: el<HTMLInputElement>('auto-group-duration'),
   autoPhysicalSection: el<HTMLElement>('gen-physical-section'),
   autoStock: el<HTMLInputElement>('auto-stock'),
   autoWeight: el<HTMLInputElement>('auto-weight'),
@@ -167,7 +178,8 @@ const ui = {
   autoLinkField: el<HTMLElement>('gen-link-field'),
   autoLocation: el<HTMLInputElement>('auto-location'),
   autoLinkEvent: el<HTMLInputElement>('auto-link-event'),
-  autoStartAt: el<HTMLInputElement>('auto-start-at'),
+  autoStartDate: el<HTMLInputElement>('auto-start-date'),
+  autoStartTime: el<HTMLInputElement>('auto-start-time'),
   autoStart: el<HTMLButtonElement>('auto-start'),
   autoStop: el<HTMLButtonElement>('auto-stop'),
   genOpen: el<HTMLButtonElement>('gen-open'),
@@ -225,6 +237,7 @@ let priceMode: 'fixed' | 'free' = 'fixed'
 let fixedPrice = ui.autoPrice.value
 let pickedImage = ''
 let digitalSource: DigitalSource = 'gdrive'
+let groupMembership: GroupMembership = 'lifetime'
 let pickedDigitalFile = ''
 let pickedDigitalName = ''
 let recordTab: number | null = null
@@ -476,6 +489,7 @@ function renderProductType(): void {
   ui.autoPhysicalSection.hidden = productType !== 'physical'
   ui.autoAppointmentSection.hidden = productType !== 'appointment'
   ui.autoDigitalSection.hidden = productType !== 'digital'
+  ui.autoGroupSection.hidden = productType !== 'group_chat'
   // Physical products cannot be free.
   if (productType === 'physical' && priceMode === 'free') setPriceMode('fixed')
   renderPriceMode()
@@ -499,6 +513,15 @@ function renderDigitalSource(): void {
   }
 }
 
+function renderGroupMembership(): void {
+  for (const button of ui.autoMembership.querySelectorAll<HTMLButtonElement>('[data-membership]')) {
+    const active = button.dataset.membership === groupMembership
+    button.classList.toggle('active', active)
+    button.setAttribute('aria-pressed', String(active))
+  }
+  ui.autoGroupDurationField.hidden = groupMembership !== 'monthly'
+}
+
 function setDigitalSource(next: DigitalSource): void {
   if (next === digitalSource) return
   if (digitalSource === 'gdrive' || digitalSource === 'others') {
@@ -507,6 +530,12 @@ function setDigitalSource(next: DigitalSource): void {
   digitalSource = next
   if (next === 'gdrive' || next === 'others') ui.autoDigitalLink.value = DIGITAL_LINKS[next].value
   renderDigitalSource()
+}
+
+function eventStart(): string {
+  const date = ui.autoStartDate.value
+  const time = ui.autoStartTime.value
+  return date && time ? `${date}T${time}` : ''
 }
 
 function digitalLink(): string {
@@ -709,7 +738,7 @@ async function startAuto(): Promise<void> {
       platform: eventPlatform,
       location: ui.autoLocation.value,
       linkEvent: ui.autoLinkEvent.value,
-      startEvent: ui.autoStartAt.value,
+      startEvent: eventStart(),
     })
     if (error) return autoError(error)
   }
@@ -734,6 +763,11 @@ async function startAuto(): Promise<void> {
     const error = digitalError({ digitalSource, digitalLink: digitalLink() })
     if (error) return autoError(error)
   }
+  const groupDuration = Number(ui.autoGroupDuration.value)
+  if (productType === 'group_chat') {
+    const error = groupChatError({ groupMembership, groupDuration })
+    if (error) return autoError(error)
+  }
   const payload = {
     type: productType,
     count: autoCount,
@@ -748,11 +782,13 @@ async function startAuto(): Promise<void> {
     digitalSource,
     digitalLink: digitalLink(),
     digitalFileName: pickedDigitalName,
+    groupMembership,
+    groupDuration,
     platform: eventPlatform,
     ticketOrientation,
     location: productType === 'event' ? ui.autoLocation.value : '',
     linkEvent: productType === 'event' ? ui.autoLinkEvent.value : '',
-    startEvent: productType === 'event' ? ui.autoStartAt.value : '',
+    startEvent: productType === 'event' ? eventStart() : '',
     appointmentMode,
     appointmentDay: ui.autoAppointmentDay.value,
     appointmentStart: ui.autoAppointmentStart.value,
@@ -1471,6 +1507,13 @@ ui.autoType.addEventListener('click', (event) => {
       : 'digital',
   )
 })
+ui.autoMembership.addEventListener('click', (event) => {
+  if (!(event.target instanceof Element)) return
+  const button = event.target.closest<HTMLButtonElement>('[data-membership]')
+  if (!button) return
+  groupMembership = button.dataset.membership === 'monthly' ? 'monthly' : 'lifetime'
+  renderGroupMembership()
+})
 ui.autoAppointmentMode.addEventListener('click', (event) => {
   if (!(event.target instanceof Element)) return
   const button = event.target.closest<HTMLButtonElement>('[data-appointment]')
@@ -1655,3 +1698,4 @@ renderPriceMode()
 renderAppointmentMode()
 renderDigitalSource()
 renderEventPlatform()
+renderGroupMembership()

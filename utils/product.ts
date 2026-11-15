@@ -2,7 +2,7 @@ import type { AutoConfig } from './types'
 
 // Bump when the content script's product generation contract changes, so the
 // panel refuses to run on a stale content script from an older build.
-export const AUTO_PROTOCOL = 11
+export const AUTO_PROTOCOL = 12
 
 const FORM = '[{"label":"Email","required":true}]'
 const FORM_PHYSICAL =
@@ -121,6 +121,16 @@ export function digitalError(
   return 'Product link is required.'
 }
 
+export function groupChatError(
+  config: Pick<AutoConfig, 'groupMembership' | 'groupDuration'>,
+): string | null {
+  if (config.groupMembership !== 'monthly') return null
+  if (!Number.isInteger(config.groupDuration) || config.groupDuration < 1) {
+    return 'Membership duration must be 1 month or more.'
+  }
+  return null
+}
+
 export function digitalPayload(
   userId: string,
   name: string,
@@ -171,6 +181,7 @@ export function groupChatPayload(
   name: string,
   config: AutoConfig,
 ): Record<string, unknown> {
+  const monthly = config.groupMembership === 'monthly'
   return {
     type: 'group_chat',
     user_id: Number(userId),
@@ -192,7 +203,9 @@ export function groupChatPayload(
       addon_digitals: [],
       file_detail_product: imageFile(config.imageUrl),
       group_status: 1,
-      membership_status: 0,
+      membership_status: monthly ? 1 : 0,
+      // Lifetime access sends no period at all, matching the site.
+      ...(monthly ? { membership_period: config.groupDuration } : {}),
       show_history: 1,
       deleted_file: [],
       use_wa_notification: 1,

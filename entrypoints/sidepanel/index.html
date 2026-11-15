@@ -545,6 +545,27 @@
           </div>
         </section>
 
+        <section id="gen-group-section" class="gen-section" hidden>
+          <span class="gen-label">
+            <svg class="gen-ico" aria-hidden="true"><use href="#i-users" /></svg>
+            Tipe Akses Membership
+          </span>
+          <div id="auto-membership" class="segmented gen-price-modes" role="group" aria-label="Tipe akses membership">
+            <button type="button" data-membership="lifetime" class="active" aria-pressed="true">
+              <span class="gen-radio-dot" aria-hidden="true"></span>
+              Seumur Hidup
+            </button>
+            <button type="button" data-membership="monthly" aria-pressed="false">
+              <span class="gen-radio-dot" aria-hidden="true"></span>
+              Bulanan
+            </button>
+          </div>
+          <label id="gen-group-duration-field" class="gen-field" hidden>
+            <span class="gen-label">Durasi (Bulan)</span>
+            <input id="auto-group-duration" type="number" min="1" step="1" value="1" />
+          </label>
+        </section>
+
         <section class="gen-section">
           <label class="gen-field">
             <span class="gen-label">
@@ -671,6 +692,14 @@
               Online
             </button>
           </div>
+          <label id="gen-location-field" class="gen-field">
+            <span class="gen-label">Lokasi Event</span>
+            <input id="auto-location" type="text" value="Lokasi Event Onsite" />
+          </label>
+          <label id="gen-link-field" class="gen-field" hidden>
+            <span class="gen-label">Link Event</span>
+            <input id="auto-link-event" type="url" value="meet.google.com" />
+          </label>
           <div class="gen-field">
             <span class="gen-label">Ticket Orientation</span>
             <div id="auto-ticket-orientation" class="segmented gen-mode" role="group" aria-label="Ticket orientation">
@@ -682,18 +711,16 @@
               </button>
             </div>
           </div>
-          <label id="gen-location-field" class="gen-field">
-            <span class="gen-label">Lokasi Event</span>
-            <input id="auto-location" type="text" placeholder="Lokasi Event Onsite" />
-          </label>
-          <label id="gen-link-field" class="gen-field" hidden>
-            <span class="gen-label">Link Event</span>
-            <input id="auto-link-event" type="url" placeholder="meet.google.com" />
-          </label>
-          <label class="gen-field">
-            <span class="gen-label">Start Date &amp; Time</span>
-            <input id="auto-start-at" type="datetime-local" />
-          </label>
+          <div class="gen-grid">
+            <label class="gen-field">
+              <span class="gen-label">Start Date</span>
+              <input id="auto-start-date" type="date" />
+            </label>
+            <label class="gen-field">
+              <span class="gen-label">Start Time</span>
+              <input id="auto-start-time" type="time" />
+            </label>
+          </div>
         </section>
       </form>
 

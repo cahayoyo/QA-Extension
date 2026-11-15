@@ -9,6 +9,7 @@ import {
   eventEnd,
   eventError,
   eventPayload,
+  groupChatError,
   groupChatPayload,
   physicalError,
   physicalPayload,
@@ -30,6 +31,8 @@ const config: AutoConfig = {
   digitalSource: 'gdrive',
   digitalLink: 'https://drive.google.com',
   digitalFileName: '',
+  groupMembership: 'lifetime',
+  groupDuration: 1,
   platform: 'onsite',
   ticketOrientation: 'landscape',
   location: '',
@@ -117,6 +120,21 @@ assert.deepEqual(JSON.parse(String(group.group_chat.form_participant)), [
   { label: 'Email', type: 'short_answer', required: true },
   { label: 'Nomor WhatsApp', type: 'short_answer', required: true },
 ])
+assert.equal(group.group_chat.membership_status, 0)
+assert.equal('membership_period' in group.group_chat, false)
+const monthlyGroup = groupChatPayload('1', 'G', {
+  ...groupConfig,
+  groupMembership: 'monthly',
+  groupDuration: 3,
+}) as { group_chat: Record<string, unknown> }
+assert.equal(monthlyGroup.group_chat.membership_status, 1)
+assert.equal(monthlyGroup.group_chat.membership_period, 3)
+assert.equal(
+  groupChatError({ groupMembership: 'monthly', groupDuration: 0 }),
+  'Membership duration must be 1 month or more.',
+)
+assert.equal(groupChatError({ groupMembership: 'monthly', groupDuration: 1.5 }), 'Membership duration must be 1 month or more.')
+assert.equal(groupChatError({ groupMembership: 'lifetime', groupDuration: 0 }), null)
 
 assert.equal((productPayload('1', 'A', config) as { type: string }).type, 'digital')
 assert.equal((productPayload('1', 'A', groupConfig) as { type: string }).type, 'group_chat')

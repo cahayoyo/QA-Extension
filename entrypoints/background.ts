@@ -20,7 +20,14 @@ import type {
   VideoResponse,
   VideoState,
 } from '../utils/types'
-import { AUTO_PROTOCOL, appointmentError, digitalError, eventError, physicalError } from '../utils/product'
+import {
+  AUTO_PROTOCOL,
+  appointmentError,
+  digitalError,
+  eventError,
+  groupChatError,
+  physicalError,
+} from '../utils/product'
 import {
   appendNetwork,
   clearAllNetwork,
@@ -634,6 +641,13 @@ async function handle(
         const error = digitalError({ digitalSource, digitalLink })
         if (error) return { ok: false, error }
       }
+      const groupMembership =
+        message.payload.groupMembership === 'monthly' ? 'monthly' : 'lifetime'
+      const groupDuration = Math.floor(Number(message.payload.groupDuration))
+      if (productType === 'group_chat') {
+        const error = groupChatError({ groupMembership, groupDuration })
+        if (error) return { ok: false, error }
+      }
       const location = String(message.payload.location ?? '').trim()
       const linkEvent = String(message.payload.linkEvent ?? '').trim()
       const platform = message.payload.platform === 'online' ? 'online' : 'onsite'
@@ -721,6 +735,8 @@ async function handle(
             digitalSource,
             digitalLink,
             digitalFileName,
+            groupMembership,
+            groupDuration,
             platform,
             ticketOrientation,
             location,
