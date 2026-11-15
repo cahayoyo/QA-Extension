@@ -32,6 +32,10 @@
         <path d="M2 9a3 3 0 0 0 0 6v4a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-4a3 3 0 0 0 0-6V5a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1z" />
         <path d="M13 5v2M13 11v2M13 17v2" />
       </symbol>
+      <symbol id="i-note" viewBox="0 0 24 24">
+        <path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9z" />
+        <path d="M15 3v6h6M8 13h8M8 17h5" />
+      </symbol>
       <symbol id="i-chevron" viewBox="0 0 24 24">
         <path d="m6 9 6 6 6-6" />
       </symbol>
@@ -921,17 +925,6 @@
           </button>
           <span id="time-video">0:00 / 0:00</span>
           <input id="seek-video" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek video" />
-          <button id="mute-video" type="button" aria-label="Mute">
-            <svg class="icon-sound" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M11 5 6 9H3v6h3l5 4z" />
-              <path d="M16 9a4 4 0 0 1 0 6" />
-              <path d="M19 6a8 8 0 0 1 0 12" />
-            </svg>
-            <svg class="icon-muted" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M11 5 6 9H3v6h3l5 4z" />
-              <path d="m17 9 4 6M21 9l-4 6" />
-            </svg>
-          </button>
           <button id="expand-video" type="button" aria-label="Watch full screen">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M8 3H5a2 2 0 0 0-2 2v3" />
@@ -1026,6 +1019,17 @@
     </div>
 
     <div class="divider" role="separator"></div>
+
+    <details class="ticket notes">
+      <summary>
+        <span class="summary-title">
+          <svg class="hdr-ico" aria-hidden="true"><use href="#i-note" /></svg>
+          <span>Notes</span>
+        </span>
+        <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
+      </summary>
+      <textarea id="quick-notes" rows="14" placeholder="Type notes here..."></textarea>
+    </details>
 
     <details class="ticket">
       <summary>

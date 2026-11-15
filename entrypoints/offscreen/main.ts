@@ -1,11 +1,10 @@
 import { browser } from 'wxt/browser'
 import type { OffscreenMessage, OffscreenResponse, VideoClip } from '../../utils/types'
 
-const MAX_MS = 3 * 60 * 1000
+const MAX_MS = 5 * 60 * 1000
 
 let stream: MediaStream | null = null
 let recorder: MediaRecorder | null = null
-let audio: AudioContext | null = null
 let chunks: Blob[] = []
 let startedAt = 0
 let base = 'qa-recording'
@@ -17,13 +16,13 @@ function errorText(error: unknown): string {
 }
 
 function pickMimeType(): string {
-  const candidates = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+  const candidates = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
   return candidates.find((type) => MediaRecorder.isTypeSupported(type)) ?? ''
 }
 
 function tabConstraints(streamId: string): MediaStreamConstraints {
   const source = { mandatory: { chromeMediaSource: 'tab', chromeMediaSourceId: streamId } }
-  return { audio: source, video: source } as unknown as MediaStreamConstraints
+  return { audio: false, video: source } as unknown as MediaStreamConstraints
 }
 
 async function start(streamId: string, name: string): Promise<void> {
@@ -32,19 +31,11 @@ async function start(streamId: string, name: string): Promise<void> {
   base = name
   stream = await navigator.mediaDevices.getUserMedia(tabConstraints(streamId))
 
-  // The captured tab goes silent for the user unless the audio is played back.
-  if (stream.getAudioTracks().length > 0) {
-    audio = new AudioContext()
-    audio.createMediaStreamSource(stream).connect(audio.destination)
-    void audio.resume().catch(() => undefined)
-  }
-
   chunks = []
   const mimeType = pickMimeType()
   recorder = new MediaRecorder(stream, {
     ...(mimeType ? { mimeType } : {}),
     videoBitsPerSecond: 2_500_000,
-    audioBitsPerSecond: 128_000,
   })
   recorder.ondataavailable = (event) => {
     if (event.data.size > 0) chunks.push(event.data)
@@ -81,8 +72,6 @@ function finish(notify: boolean): Promise<VideoClip> {
     active.stream.getTracks().forEach((track) => track.stop())
     recorder = null
     stream = null
-    await audio?.close().catch(() => undefined)
-    audio = null
     startedAt = 0
 
     // Offscreen documents only get the runtime API, so the panel downloads this

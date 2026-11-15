@@ -1257,6 +1257,12 @@ details > form {
   margin: 6px 0 0;
 }
 
+.notes > textarea {
+  min-height: 280px;
+  margin-top: 6px;
+  resize: vertical;
+}
+
 details > form + .actions {
   margin-top: 10px;
 }
@@ -1595,13 +1601,11 @@ li {
   white-space: nowrap;
 }
 
-#play-video.playing .icon-play,
-#mute-video.muted .icon-sound {
+#play-video.playing .icon-play {
   display: none;
 }
 
-#play-video:not(.playing) .icon-pause,
-#mute-video:not(.muted) .icon-muted {
+#play-video:not(.playing) .icon-pause {
   display: none;
 }
 

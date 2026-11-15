@@ -442,8 +442,7 @@ async function handle(
       try {
         const state = await loadState(tabId)
         const base = videoFilename(state.page, tabId)
-        const streamId = await browser.tabCapture.getMediaStreamId({ targetTabId: tabId })
-        return { ok: true, streamId, state: { tabId, startedAt: Date.now(), filename: `${base}.webm` } }
+        return { ok: true, state: { tabId, startedAt: Date.now(), filename: `${base}.webm` } }
       } catch (error) {
         return { ok: false, error: errorText(error) }
       }

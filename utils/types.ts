@@ -278,7 +278,6 @@ export type VideoResponse = {
   error?: string
   state?: VideoState | null
   clip?: VideoClip | null
-  streamId?: string
 }
 
 export type OffscreenResponse = {

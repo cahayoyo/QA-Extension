@@ -234,7 +234,6 @@ const ui = {
   playVideo: el<HTMLButtonElement>('play-video'),
   seekVideo: el<HTMLInputElement>('seek-video'),
   timeVideo: el<HTMLSpanElement>('time-video'),
-  muteVideo: el<HTMLButtonElement>('mute-video'),
   expandVideo: el<HTMLButtonElement>('expand-video'),
   fullscreenVideo: el<HTMLButtonElement>('fullscreen-video'),
   downloadVideo: el<HTMLButtonElement>('download-video'),
@@ -282,7 +281,7 @@ let pickedDigitalName = ''
 let recordTab: number | null = null
 let videoTimer: number | null = null
 
-const MAX_MS = 3 * 60 * 1000
+const MAX_MS = 5 * 60 * 1000
 
 const APPOINTMENT_ONLINE_LINKS: Record<
   AppointmentOnline,
@@ -322,7 +321,6 @@ const DIGITAL_LINKS: Record<
 type LocalRecording = {
   recorder: MediaRecorder
   stream: MediaStream
-  audio: AudioContext | null
   chunks: Blob[]
   startedAt: number
   filename: string
@@ -1259,8 +1257,6 @@ function renderPlayer(): void {
   const current = Math.min(player.currentTime || 0, total)
   ui.playVideo.classList.toggle('playing', !player.paused)
   ui.playVideo.setAttribute('aria-label', player.paused ? 'Play' : 'Pause')
-  ui.muteVideo.classList.toggle('muted', player.muted)
-  ui.muteVideo.setAttribute('aria-label', player.muted ? 'Unmute' : 'Mute')
   ui.timeVideo.textContent = `${formatDuration(current * 1000)} / ${formatDuration(total * 1000)}`
   ui.seekVideo.value = String(total > 0 ? Math.round((current / total) * 1000) : 0)
 }
@@ -1304,41 +1300,29 @@ async function chooseScreen(): Promise<{ id?: string; cancelled: boolean }> {
 }
 
 function pickMimeType(): string {
-  const candidates = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+  const candidates = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
   return candidates.find((type) => MediaRecorder.isTypeSupported(type)) ?? ''
 }
 
 async function startLocal(desktopId: string): Promise<VideoState> {
   const source = (await browser.runtime.sendMessage({ type: 'qa:video-source' })) as VideoResponse
-  if (!source?.ok || !source.state || !source.streamId) {
+  if (!source?.ok || !source.state) {
     throw new Error(source?.error ?? 'The recorder did not start')
   }
 
-  const picked = await navigator.mediaDevices.getUserMedia({
+  const stream = await navigator.mediaDevices.getUserMedia({
     audio: false,
     video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: desktopId } },
   } as unknown as MediaStreamConstraints)
-  // desktop capture has no audio track, so tab audio still comes from tabCapture
-  const audioStream = await navigator.mediaDevices
-    .getUserMedia({
-      audio: { mandatory: { chromeMediaSource: 'tab', chromeMediaSourceId: source.streamId } },
-    } as unknown as MediaStreamConstraints)
-    .catch(() => null)
-  const stream = new MediaStream([
-    ...picked.getVideoTracks(),
-    ...(audioStream?.getAudioTracks() ?? []),
-  ])
 
   const mimeType = pickMimeType()
   const recorder = new MediaRecorder(stream, {
     ...(mimeType ? { mimeType } : {}),
     videoBitsPerSecond: 2_500_000,
-    audioBitsPerSecond: 128_000,
   })
   const active: LocalRecording = {
     recorder,
     stream,
-    audio: null,
     chunks: [],
     startedAt: source.state.startedAt,
     filename: source.state.filename,
@@ -1348,14 +1332,6 @@ async function startLocal(desktopId: string): Promise<VideoState> {
     if (event.data.size > 0) active.chunks.push(event.data)
   }
   recorder.start(1000)
-
-  // The captured tab goes silent for the user unless the audio is played back.
-  if (audioStream) {
-    const context = new AudioContext()
-    context.createMediaStreamSource(audioStream).connect(context.destination)
-    void context.resume().catch(() => undefined)
-    active.audio = context
-  }
 
   local = active
   active.cap = window.setTimeout(() => void finishLocal(), MAX_MS)
@@ -1378,7 +1354,6 @@ async function stopLocal(): Promise<VideoClip> {
 
   const blob = new Blob(active.chunks, { type: 'video/webm' })
   active.stream.getTracks().forEach((track) => track.stop())
-  await active.audio?.close().catch(() => undefined)
   return {
     url: URL.createObjectURL(blob),
     filename: active.filename,
@@ -1862,10 +1837,7 @@ ui.autoDigitalFile.addEventListener('change', () => {
 ui.playVideo.addEventListener('click', togglePlay)
 ui.recordPreview.addEventListener('click', togglePlay)
 ui.seekVideo.addEventListener('input', seekVideo)
-ui.muteVideo.addEventListener('click', () => {
-  ui.recordPreview.muted = !ui.recordPreview.muted
-})
-for (const event of ['play', 'pause', 'timeupdate', 'durationchange', 'volumechange'] as const) {
+for (const event of ['play', 'pause', 'timeupdate', 'durationchange'] as const) {
   ui.recordPreview.addEventListener(event, renderPlayer)
 }
 ui.fullscreenVideo.addEventListener('click', () => void openFullscreenVideo())
