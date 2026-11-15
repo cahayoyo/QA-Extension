@@ -79,7 +79,7 @@ assert.equal(result.tasks[2]?.parentKey, 'MEA-200')
 assert.equal(result.tasks[2]?.parentTitle, 'Other parent')
 assert.equal(result.tasks[0]?.parentKey, 'MEA-100')
 
-assert.throws(() => pickJarvisTasks({}, sprint), /id user/)
+assert.throws(() => pickJarvisTasks({}, sprint), /user id/)
 assert.deepEqual(pickJarvisTasks(me, null, 5).tasks, [])
 assert.equal(pickJarvisTasks(me, null, 5).fetchedAt, 5)
 

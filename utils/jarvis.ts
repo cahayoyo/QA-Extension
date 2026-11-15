@@ -27,7 +27,7 @@ function priorityRank(priority: string): number {
 export function pickJarvisTasks(me: unknown, sprint: unknown, now = Date.now()): JarvisMyTasks {
   const user = record(me)
   const userId = Number(user.id)
-  if (!Number.isFinite(userId)) throw new Error('Jarvis /auth/me tidak mengembalikan id user.')
+  if (!Number.isFinite(userId)) throw new Error('Jarvis /auth/me did not return a user id.')
 
   const rawSprint = record(sprint)
   const sprintInfo = record(rawSprint.sprint)

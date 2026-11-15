@@ -169,11 +169,11 @@
       </summary>
 
       <p id="user-notice" class="notice" hidden>
-        Buka tab Linkreator yang sudah login, lalu klik Get Data.
+        Open a logged-in Linkreator tab, then click Get Data.
       </p>
       <div id="user-login" class="actions stacked" hidden>
-        <button id="open-staging" class="primary" type="button">Buka Staging Linkreator</button>
-        <button id="open-production" class="primary" type="button">Buka Production Linkreator</button>
+        <button id="open-staging" class="primary" type="button">Open Staging Linkreator</button>
+        <button id="open-production" class="primary" type="button">Open Production Linkreator</button>
       </div>
 
       <div class="user-card">
@@ -906,7 +906,7 @@
       <ol id="auto-results" class="auto-results"></ol>
     </section>
 
-    <div class="divider" role="separator"></div>
+    <div class="divider section" role="separator"></div>
 
     <details class="ticket notes">
       <summary>
@@ -940,7 +940,7 @@
       </button>
     </div>
 
-    <div class="divider" role="separator"></div>
+    <div class="divider section" role="separator"></div>
 
     <div class="actions center">
       <button id="shot" type="button">
@@ -1079,7 +1079,7 @@
       </button>
     </div>
 
-    <div class="divider" role="separator"></div>
+    <div class="divider section" role="separator"></div>
 
     <details id="jarvis-ticket" class="ticket jarvis-ticket">
       <summary>
@@ -1103,7 +1103,7 @@
 
       <p id="jarvis-status" class="jarvis-status"></p>
       <div class="actions">
-        <button id="jarvis-open" class="primary" type="button" hidden>Buka Jarvis</button>
+        <button id="jarvis-open" class="primary" type="button" hidden>Open Jarvis</button>
       </div>
 
       <div id="jarvis-user" class="jarvis-user" hidden>
@@ -1155,6 +1155,16 @@
           <span>Done</span>
         </button>
       </div>
+
+      <input
+        id="jarvis-search"
+        class="jarvis-search"
+        type="search"
+        placeholder="Search key or ticket title"
+        aria-label="Cari task Jarvis"
+        autocomplete="off"
+        hidden
+      />
 
       <div id="jarvis-list" class="jarvis-list"></div>
     </details>

@@ -276,6 +276,7 @@ const ui = {
   jarvisUserTag: el<HTMLSpanElement>('jarvis-user-tag'),
   jarvisUserTagLabel: el<HTMLSpanElement>('jarvis-user-tag-label'),
   jarvisStats: el<HTMLDivElement>('jarvis-stats'),
+  jarvisSearch: el<HTMLInputElement>('jarvis-search'),
   jarvisStatus: el<HTMLParagraphElement>('jarvis-status'),
   jarvisList: el<HTMLDivElement>('jarvis-list'),
   jarvisOpen: el<HTMLButtonElement>('jarvis-open'),
@@ -317,6 +318,7 @@ const JARVIS_FILTERS: Record<string, string[]> = {
   waiting: ['to_do', 'code_review', 'ready_qa', 'waiting_for_acceptance'],
 }
 let jarvisFilter = 'total'
+let jarvisQuery = ''
 
 const MAX_MS = 5 * 60 * 1000
 
@@ -512,7 +514,7 @@ function jarvisAssigneeChip(task: JarvisTaskItem): HTMLSpanElement {
   const name = task.assigneeName || 'Unassigned'
   const chip = jarvisChip(`Assignee: ${name}`) as HTMLSpanElement
   chip.classList.add('is-assignee')
-  chip.title = `Task buatanmu, di-assign ke ${name}`
+  chip.title = `Created by you, assigned to ${name}`
   return chip
 }
 
@@ -590,10 +592,13 @@ function renderJarvis(): void {
   ui.jarvisOpen.hidden = jarvisError?.reason !== 'no-tab'
 
   const all = jarvis?.tasks ?? []
+  const query = jarvisQuery.trim().toLowerCase()
   const matches = (task: JarvisTaskItem, filter: string): boolean => {
     const codes = JARVIS_FILTERS[filter] ?? []
     return codes.length === 0 || codes.includes(task.statusCode)
   }
+  const matchesQuery = (task: JarvisTaskItem): boolean =>
+    !query || task.key.toLowerCase().includes(query) || task.title.toLowerCase().includes(query)
   const countOf = (filter: string): number => all.filter((task) => matches(task, filter)).length
   for (const node of ui.jarvisStats.querySelectorAll<HTMLElement>('[data-stat]')) {
     node.textContent = String(countOf(node.dataset.stat ?? 'total'))
@@ -604,7 +609,7 @@ function renderJarvis(): void {
     button.setAttribute('aria-pressed', String(active))
   }
 
-  const visible = all.filter((task) => matches(task, jarvisFilter))
+  const visible = all.filter((task) => matches(task, jarvisFilter) && matchesQuery(task))
 
   const failed = !jarvisLoading && jarvisError != null
   // No Jarvis tab is just the user's next step, not a failure.
@@ -628,6 +633,7 @@ function renderJarvis(): void {
 
   ui.jarvisUser.hidden = !jarvis
   ui.jarvisStats.hidden = !jarvis
+  ui.jarvisSearch.hidden = !jarvis
   ui.jarvisProgress.hidden = !jarvis
   const percent = all.length === 0 ? 0 : Math.round((countOf('done') / all.length) * 100)
   ui.jarvisProgressLabel.textContent = `${percent}%`
@@ -638,15 +644,16 @@ function renderJarvis(): void {
     ui.jarvisRole.textContent = jarvisRole(jarvis.user.jobRole)
     ui.jarvisUserTagLabel.textContent = jarvisSprintTag(jarvis.sprint.name) || 'Sprint'
     ui.jarvisUserTag.hidden = false
-    const end = jarvis.sprint.endDate ? ` · s/d ${formatJarvisDate(jarvis.sprint.endDate)}` : ''
+    const end = jarvis.sprint.endDate ? ` · until ${formatJarvisDate(jarvis.sprint.endDate)}` : ''
     ui.jarvisUser.title = `${jarvis.sprint.name} · ${jarvis.sprint.taskCount} task${end}`
   }
 
   let message = ''
-  if (jarvisLoading && !jarvis) message = 'Memuat task dari Jarvis...'
+  if (jarvisLoading && !jarvis) message = 'Loading tasks from Jarvis...'
   else if (jarvisError) message = jarvisError.message
-  else if (jarvis && all.length === 0) message = 'Tidak ada task untukmu di sprint ini.'
-  else if (jarvis && visible.length === 0) message = 'Tidak ada task dengan status ini.'
+  else if (jarvis && all.length === 0) message = 'No tasks for you in this sprint.'
+  else if (jarvis && visible.length === 0)
+    message = query ? 'No tasks match your search.' : 'No tasks with this status.'
   ui.jarvisStatus.textContent = message
   ui.jarvisStatus.hidden = !message
   ui.jarvisStatus.classList.toggle('notice', jarvisError != null)
@@ -667,14 +674,14 @@ async function loadJarvisTasks(force = false): Promise<void> {
     })) as JarvisTasksResponse | undefined
     if (!response?.ok) {
       jarvisError = {
-        message: response?.error ?? 'Gagal mengambil task Jarvis.',
+        message: response?.error ?? 'Failed to fetch Jarvis tasks.',
         reason: response?.reason,
       }
     } else {
       jarvis = response.data
     }
   } catch (error) {
-    jarvisError = { message: `Gagal mengambil task Jarvis: ${String(error)}` }
+    jarvisError = { message: `Failed to fetch Jarvis tasks: ${String(error)}` }
   } finally {
     jarvisLoading = false
     renderJarvis()
@@ -1933,6 +1940,10 @@ ui.jarvisStats.addEventListener('click', (event) => {
   const button = target.closest<HTMLButtonElement>('.jarvis-stat[data-filter]')
   if (!button) return
   jarvisFilter = button.dataset.filter ?? 'total'
+  renderJarvis()
+})
+ui.jarvisSearch.addEventListener('input', () => {
+  jarvisQuery = ui.jarvisSearch.value
   renderJarvis()
 })
 ui.jarvisOpen.addEventListener('click', () => {

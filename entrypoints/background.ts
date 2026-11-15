@@ -324,7 +324,7 @@ async function loadJarvisTasks(force: boolean): Promise<JarvisTasksResponse> {
     return {
       ok: false,
       reason: 'no-tab',
-      error: 'Buka tab Jarvis yang sudah login, lalu klik Get Data.',
+      error: 'Open a logged-in Jarvis tab, then click Get Data.',
     }
   }
 
@@ -335,7 +335,7 @@ async function loadJarvisTasks(force: boolean): Promise<JarvisTasksResponse> {
     return {
       ok: false,
       reason: 'network',
-      error: `Gagal menghubungi tab Jarvis: ${String(error)}`,
+      error: `Failed to reach the Jarvis tab: ${String(error)}`,
     }
   }
 
@@ -344,13 +344,13 @@ async function loadJarvisTasks(force: boolean): Promise<JarvisTasksResponse> {
       return {
         ok: false,
         reason: 'unauthorized',
-        error: 'Sesi Jarvis habis. Login ulang di tab Jarvis, lalu klik Get Data.',
+        error: 'Jarvis session expired. Log in again in the Jarvis tab, then click Get Data.',
       }
     }
     return {
       ok: false,
       reason: 'network',
-      error: `Jarvis gagal mengembalikan data (${fetched?.error ?? 'unknown'}).`,
+      error: `Jarvis returned an error (${fetched?.error ?? 'unknown'}).`,
     }
   }
 

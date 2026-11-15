@@ -506,6 +506,14 @@ button:focus-visible {
   background: linear-gradient(90deg, transparent, var(--line), transparent);
 }
 
+/* Section breaks: solid instead of a fading hairline. */
+.divider.section {
+  height: 3px;
+  margin: 8px 0 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.65);
+}
+
 .actions.center {
   justify-content: center;
 }
@@ -1871,6 +1879,12 @@ li {
   margin-top: 8px;
 }
 
+.jarvis-search {
+  margin-top: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
 .jarvis-stat {
   --sc: #a78bfa;
   --stat-bg:
@@ -1956,6 +1970,7 @@ li {
 .jarvis-ticket.is-empty .jarvis-user,
 .jarvis-ticket.is-empty .jarvis-progress,
 .jarvis-ticket.is-empty .jarvis-stats,
+.jarvis-ticket.is-empty .jarvis-search,
 .jarvis-ticket.is-empty .jarvis-list {
   display: none;
 }
