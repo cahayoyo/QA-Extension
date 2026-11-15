@@ -779,29 +779,6 @@ body.gen-open {
   overflow: hidden;
 }
 
-.gen-page-head {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-bottom: 2px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--line);
-}
-
-.gen-page-title {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  color: #ffffff;
-}
-
-.gen-page-title .hdr-ico {
-  color: var(--accent);
-}
-
 .generator > form {
   display: block;
   margin: 0;
@@ -1068,8 +1045,9 @@ body.gen-open {
 }
 
 .image-thumb {
+  display: block;
   width: 100%;
-  height: auto;
+  height: 96px;
   object-fit: contain;
   background: #0d1220;
   border: 1px solid #2c3550;

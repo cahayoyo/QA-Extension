@@ -112,7 +112,13 @@ export type VideoClip = {
   bytes: number
 }
 
-export type ProductType = 'digital' | 'group_chat' | 'event' | 'physical' | 'appointment'
+export type ProductType =
+  | 'digital'
+  | 'group_chat'
+  | 'event'
+  | 'physical'
+  | 'appointment'
+  | 'course'
 export type DigitalSource = 'gdrive' | 'others' | 'upload' | 'notes'
 export type GroupMembership = 'lifetime' | 'monthly'
 export type EventPlatform = 'onsite' | 'online'
@@ -150,6 +156,16 @@ export type AutoConfig = {
   appointmentOnline: AppointmentOnline
   appointmentOnsite: AppointmentOnsite
   appointmentSeller: string
+  instructorName: string
+  instructorBio: string
+  instructorPhoto: string
+  instructorRole: string
+  certificateTitle: string
+  organizerName: string
+  chapterTitle: string
+  lessonTitle: string
+  // Filled by the content script after creating the instructor.
+  instructorId: number
 }
 
 export type AutoItem = {

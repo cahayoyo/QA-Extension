@@ -3,6 +3,8 @@ import {
   appointmentError,
   appointmentPayload,
   autoName,
+  courseError,
+  coursePayload,
   digitalError,
   digitalPayload,
   eventDate,
@@ -46,6 +48,15 @@ const config: AutoConfig = {
   appointmentOnline: 'google_meet',
   appointmentOnsite: 'seller',
   appointmentSeller: '',
+  instructorName: '',
+  instructorBio: '',
+  instructorPhoto: '',
+  instructorRole: '',
+  certificateTitle: '',
+  organizerName: '',
+  chapterTitle: '',
+  lessonTitle: '',
+  instructorId: 0,
 }
 
 assert.equal(autoName(' QA Digital ', 1), 'QA Digital 1')
@@ -430,6 +441,87 @@ assert.equal(
     appointmentSeller: '',
   }),
   null,
+)
+
+const courseConfig: AutoConfig = {
+  ...config,
+  type: 'course',
+  imageUrl: 'https://x/certificate.webp',
+  instructorName: ' Nama Instruktur ',
+  instructorBio: ' Profil instruktur ',
+  instructorPhoto: 'https://x/instructor.webp',
+  instructorRole: ' Role Instruktur ',
+  certificateTitle: ' Nama Kelas Sertifikat ',
+  organizerName: ' Nama Penyelenggara ',
+  chapterTitle: ' Judul Chapter ',
+  lessonTitle: ' Judul Materi ',
+  instructorId: 282,
+}
+const course = coursePayload('141259', 'Kelas Online 1', courseConfig) as {
+  type: string
+  user_id: number
+  course: Record<string, unknown>
+}
+assert.equal(course.type, 'course')
+assert.equal(course.user_id, 141259)
+assert.equal(course.course.name, 'Kelas Online 1')
+assert.equal(course.course.product_category, 99)
+assert.equal(course.course.price, 50000)
+assert.equal(course.course.instructor_id, 282)
+assert.equal(course.course.instructor_role, 'Role Instruktur')
+assert.equal(course.course.certificate_active, 1)
+assert.equal(course.course.certificate_title, 'Nama Kelas Sertifikat')
+assert.equal(course.course.organizer_name, 'Nama Penyelenggara')
+assert.equal(course.course.logo, 'https://x/certificate.webp')
+assert.deepEqual(course.course.file_detail_product, [])
+assert.deepEqual(JSON.parse(String(course.course.form_student)), [
+  { label: 'Email Peserta', type: 'short_answer', required: true },
+  { label: 'Nomor WhatsApp', type: 'short_answer', required: true },
+])
+const chapters = course.course.chapters as Record<string, unknown>[]
+assert.equal(chapters.length, 1)
+assert.equal(chapters[0]?.title, 'Judul Chapter')
+const lessons = chapters[0]?.lessons as Record<string, unknown>[]
+assert.equal(lessons.length, 1)
+assert.equal(lessons[0]?.title, 'Judul Materi')
+assert.equal(lessons[0]?.certificate_required, 1)
+assert.equal((productPayload('1', 'A', courseConfig) as { type: string }).type, 'course')
+assert.equal(courseError(courseConfig), null)
+assert.equal(
+  courseError({ ...courseConfig, imageUrl: ' ' }),
+  'Certificate logo is required.',
+)
+assert.equal(
+  courseError({ ...courseConfig, instructorName: ' ' }),
+  'Instructor name is required.',
+)
+assert.equal(
+  courseError({ ...courseConfig, instructorBio: '' }),
+  'Instructor profile is required.',
+)
+assert.equal(
+  courseError({ ...courseConfig, instructorPhoto: '' }),
+  'Instructor photo is required.',
+)
+assert.equal(
+  courseError({ ...courseConfig, instructorRole: '' }),
+  'Instructor role is required.',
+)
+assert.equal(
+  courseError({ ...courseConfig, certificateTitle: '' }),
+  'Certificate class name is required.',
+)
+assert.equal(
+  courseError({ ...courseConfig, organizerName: '' }),
+  'Organizer name is required.',
+)
+assert.equal(
+  courseError({ ...courseConfig, chapterTitle: '' }),
+  'Chapter title is required.',
+)
+assert.equal(
+  courseError({ ...courseConfig, lessonTitle: '' }),
+  'Lesson title is required.',
 )
 
 console.log('product.test: ok')

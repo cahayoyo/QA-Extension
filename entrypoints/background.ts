@@ -23,6 +23,7 @@ import type {
 import {
   AUTO_PROTOCOL,
   appointmentError,
+  courseError,
   digitalError,
   eventError,
   groupChatError,
@@ -610,11 +611,12 @@ async function handle(
         productType !== 'group_chat' &&
         productType !== 'event' &&
         productType !== 'physical' &&
-        productType !== 'appointment'
+        productType !== 'appointment' &&
+        productType !== 'course'
       ) {
         return {
           ok: false,
-          error: 'Product type must be digital, group_chat, event, physical, or appointment',
+          error: 'Product type must be digital, group_chat, event, physical, appointment, or course',
         }
       }
       const prefix = String(message.payload.prefix ?? '').trim()
@@ -687,6 +689,31 @@ async function handle(
       const appointmentOnsite =
         message.payload.appointmentOnsite === 'buyer' ? 'buyer' : 'seller'
       const appointmentSeller = String(message.payload.appointmentSeller ?? '').trim()
+      const instructorName = String(message.payload.instructorName ?? '').trim()
+      const instructorBio = String(message.payload.instructorBio ?? '').trim()
+      const instructorPhoto = String(message.payload.instructorPhoto ?? '').trim()
+      const instructorRole = String(message.payload.instructorRole ?? '').trim()
+      const certificateTitle = String(message.payload.certificateTitle ?? '').trim()
+      const organizerName = String(message.payload.organizerName ?? '').trim()
+      const chapterTitle = String(message.payload.chapterTitle ?? '').trim()
+      const lessonTitle = String(message.payload.lessonTitle ?? '').trim()
+      if (productType === 'course') {
+        const error = courseError({
+          imageUrl,
+          instructorName,
+          instructorBio,
+          instructorPhoto,
+          instructorRole,
+          certificateTitle,
+          organizerName,
+          chapterTitle,
+          lessonTitle,
+        })
+        if (error) return { ok: false, error }
+        if (!/^(https:\/\/|data:image\/)/i.test(instructorPhoto)) {
+          return { ok: false, error: 'Instructor photo must be an https:// URL or a picked image' }
+        }
+      }
       if (productType === 'appointment') {
         if (!['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].includes(appointmentDay)) {
           return { ok: false, error: 'Appointment day is invalid' }
@@ -750,6 +777,15 @@ async function handle(
             appointmentOnline,
             appointmentOnsite,
             appointmentSeller,
+            instructorName,
+            instructorBio,
+            instructorPhoto,
+            instructorRole,
+            certificateTitle,
+            organizerName,
+            chapterTitle,
+            lessonTitle,
+            instructorId: 0,
           },
         })
       } catch {

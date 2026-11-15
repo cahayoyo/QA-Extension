@@ -4,6 +4,7 @@ import { buildMarkdown, type ReportForm } from '../../utils/report'
 import { formatIdr, parseIdr } from '../../utils/idr'
 import {
   appointmentError,
+  courseError,
   digitalError,
   eventError,
   groupChatError,
@@ -11,6 +12,7 @@ import {
 } from '../../utils/product'
 import {
   APPOINTMENT_NAMES,
+  COURSE_NAMES,
   EVENT_NAMES,
   GROUP_CHAT_NAMES,
   PHYSICAL_NAMES,
@@ -126,6 +128,7 @@ const ui = {
   autoPrefix: el<HTMLInputElement>('auto-prefix'),
   autoPrice: el<HTMLInputElement>('auto-price'),
   autoPriceMode: el<HTMLDivElement>('auto-price-mode'),
+  autoImageSection: el<HTMLElement>('gen-image-section'),
   autoImagePick: el<HTMLButtonElement>('auto-image-pick'),
   autoImageRemove: el<HTMLButtonElement>('auto-image-remove'),
   autoImageName: el<HTMLSpanElement>('auto-image-name'),
@@ -154,6 +157,24 @@ const ui = {
   autoLength: el<HTMLInputElement>('auto-length'),
   autoWidth: el<HTMLInputElement>('auto-width'),
   autoHeight: el<HTMLInputElement>('auto-height'),
+  autoCourseSection: el<HTMLElement>('gen-course-section'),
+  autoCourseInstructor: el<HTMLInputElement>('auto-course-instructor'),
+  autoCourseBio: el<HTMLTextAreaElement>('auto-course-bio'),
+  autoCoursePhotoPick: el<HTMLButtonElement>('auto-course-photo-pick'),
+  autoCoursePhotoRemove: el<HTMLButtonElement>('auto-course-photo-remove'),
+  autoCoursePhotoName: el<HTMLSpanElement>('auto-course-photo-name'),
+  autoCoursePhotoFile: el<HTMLInputElement>('auto-course-photo-file'),
+  autoCoursePhotoThumb: el<HTMLImageElement>('auto-course-photo-thumb'),
+  autoCourseLogoPick: el<HTMLButtonElement>('auto-course-logo-pick'),
+  autoCourseLogoRemove: el<HTMLButtonElement>('auto-course-logo-remove'),
+  autoCourseLogoName: el<HTMLSpanElement>('auto-course-logo-name'),
+  autoCourseLogoFile: el<HTMLInputElement>('auto-course-logo-file'),
+  autoCourseLogoThumb: el<HTMLImageElement>('auto-course-logo-thumb'),
+  autoCourseRole: el<HTMLInputElement>('auto-course-role'),
+  autoCourseCertificate: el<HTMLInputElement>('auto-course-certificate'),
+  autoCourseOrganizer: el<HTMLInputElement>('auto-course-organizer'),
+  autoCourseChapter: el<HTMLInputElement>('auto-course-chapter'),
+  autoCourseLesson: el<HTMLInputElement>('auto-course-lesson'),
   autoAppointmentSection: el<HTMLElement>('gen-appointment-section'),
   autoAppointmentMode: el<HTMLDivElement>('auto-appointment-mode'),
   autoAppointmentComing: el<HTMLElement>('gen-appointment-coming'),
@@ -236,6 +257,8 @@ let fixedName = ui.autoPrefix.value
 let priceMode: 'fixed' | 'free' = 'fixed'
 let fixedPrice = ui.autoPrice.value
 let pickedImage = ''
+let pickedCourseLogo = ''
+let pickedInstructorPhoto = ''
 let digitalSource: DigitalSource = 'gdrive'
 let groupMembership: GroupMembership = 'lifetime'
 let pickedDigitalFile = ''
@@ -260,6 +283,7 @@ const TYPE_DEFAULT_NAME: Record<ProductType, string> = {
   event: 'Event',
   physical: 'Produk Fisik',
   appointment: 'Appointment',
+  course: 'Kelas Online',
 }
 
 const DIGITAL_LINKS: Record<
@@ -466,6 +490,7 @@ function showGenerator(open: boolean): void {
     if (header) ui.genPage.style.top = `${header.getBoundingClientRect().bottom}px`
   }
   ui.genPage.hidden = !open
+  ui.genBack.hidden = !open
   document.body.classList.toggle('gen-open', open)
   if (open) ui.genPage.scrollTop = 0
   const target = open ? ui.genBack : ui.genOpen
@@ -485,11 +510,13 @@ function renderProductType(): void {
       : productType === 'physical'
         ? 'Product Image (required)'
         : 'Image (optional)'
+  ui.autoImageSection.hidden = productType === 'course'
   ui.autoEventSection.hidden = productType !== 'event'
   ui.autoPhysicalSection.hidden = productType !== 'physical'
   ui.autoAppointmentSection.hidden = productType !== 'appointment'
   ui.autoDigitalSection.hidden = productType !== 'digital'
   ui.autoGroupSection.hidden = productType !== 'group_chat'
+  ui.autoCourseSection.hidden = productType !== 'course'
   // Physical products cannot be free.
   if (productType === 'physical' && priceMode === 'free') setPriceMode('fixed')
   renderPriceMode()
@@ -627,6 +654,7 @@ const RANDOM_NAMES: Record<ProductType, string[]> = {
   event: EVENT_NAMES,
   physical: PHYSICAL_NAMES,
   appointment: APPOINTMENT_NAMES,
+  course: COURSE_NAMES,
 }
 
 function pickRandomName(exclude?: string): string {
@@ -726,7 +754,7 @@ async function startAuto(): Promise<void> {
   if (current?.page?.env === 'production' && !window.confirm('This is a PRODUCTION page. Generate products anyway?')) {
     return
   }
-  const imageUrl = pickedImage
+  const imageUrl = productType === 'course' ? pickedCourseLogo : pickedImage
   const stock = Number(ui.autoStock.value)
   const weight = Number(ui.autoWeight.value)
   const length = Number(ui.autoLength.value)
@@ -763,6 +791,20 @@ async function startAuto(): Promise<void> {
     const error = digitalError({ digitalSource, digitalLink: digitalLink() })
     if (error) return autoError(error)
   }
+  if (productType === 'course') {
+    const error = courseError({
+      imageUrl,
+      instructorName: ui.autoCourseInstructor.value,
+      instructorBio: ui.autoCourseBio.value,
+      instructorPhoto: pickedInstructorPhoto,
+      instructorRole: ui.autoCourseRole.value,
+      certificateTitle: ui.autoCourseCertificate.value,
+      organizerName: ui.autoCourseOrganizer.value,
+      chapterTitle: ui.autoCourseChapter.value,
+      lessonTitle: ui.autoCourseLesson.value,
+    })
+    if (error) return autoError(error)
+  }
   const groupDuration = Number(ui.autoGroupDuration.value)
   if (productType === 'group_chat') {
     const error = groupChatError({ groupMembership, groupDuration })
@@ -797,6 +839,15 @@ async function startAuto(): Promise<void> {
     appointmentOnline: appointmentOnline(),
     appointmentOnsite: ui.autoAppointmentOnsite.value === 'buyer' ? 'buyer' : 'seller',
     appointmentSeller: ui.autoAppointmentSeller.value,
+    instructorName: ui.autoCourseInstructor.value,
+    instructorBio: ui.autoCourseBio.value,
+    instructorPhoto: pickedInstructorPhoto,
+    instructorRole: ui.autoCourseRole.value,
+    certificateTitle: ui.autoCourseCertificate.value,
+    organizerName: ui.autoCourseOrganizer.value,
+    chapterTitle: ui.autoCourseChapter.value,
+    lessonTitle: ui.autoCourseLesson.value,
+    instructorId: 0,
   }
   ui.autoStart.disabled = true
   try {
@@ -1502,7 +1553,8 @@ ui.autoType.addEventListener('click', (event) => {
     type === 'group_chat' ||
       type === 'event' ||
       type === 'physical' ||
-      type === 'appointment'
+      type === 'appointment' ||
+      type === 'course'
       ? type
       : 'digital',
   )
@@ -1565,6 +1617,29 @@ ui.autoPriceMode.addEventListener('click', (event) => {
 ui.autoPrice.addEventListener('input', () => {
   ui.autoPrice.value = formatIdr(ui.autoPrice.value)
 })
+function pickImage(
+  input: HTMLInputElement,
+  apply: (dataUrl: string, file: File) => void,
+): void {
+  input.addEventListener('change', () => {
+    const file = input.files?.[0]
+    if (!file) return
+    if (file.size > 2 * 1024 * 1024) {
+      alert('Image must be 2 MB or smaller.')
+      input.value = ''
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') return
+      apply(reader.result, file)
+      input.value = ''
+    }
+    reader.onerror = () => alert('The image could not be read.')
+    reader.readAsDataURL(file)
+  })
+}
+
 ui.autoImagePick.addEventListener('click', () => ui.autoImageFile.click())
 ui.autoImageRemove.addEventListener('click', () => {
   pickedImage = ''
@@ -1574,26 +1649,46 @@ ui.autoImageRemove.addEventListener('click', () => {
   ui.autoImageRemove.hidden = true
   ui.autoImageFile.value = ''
 })
-ui.autoImageFile.addEventListener('change', () => {
-  const file = ui.autoImageFile.files?.[0]
-  if (!file) return
-  if (file.size > 2 * 1024 * 1024) {
-    alert('Image must be 2 MB or smaller.')
-    ui.autoImageFile.value = ''
-    return
-  }
-  const reader = new FileReader()
-  reader.onload = () => {
-    if (typeof reader.result !== 'string') return
-    pickedImage = reader.result
-    ui.autoImageThumb.src = pickedImage
-    ui.autoImageThumb.hidden = false
-    ui.autoImageName.hidden = true
-    ui.autoImageRemove.hidden = false
-    ui.autoImageFile.value = ''
-  }
-  reader.onerror = () => alert('The image could not be read.')
-  reader.readAsDataURL(file)
+pickImage(ui.autoImageFile, (dataUrl) => {
+  pickedImage = dataUrl
+  ui.autoImageThumb.src = dataUrl
+  ui.autoImageThumb.hidden = false
+  ui.autoImageName.hidden = true
+  ui.autoImageRemove.hidden = false
+})
+ui.autoCourseLogoPick.addEventListener('click', () => ui.autoCourseLogoFile.click())
+ui.autoCourseLogoRemove.addEventListener('click', () => {
+  pickedCourseLogo = ''
+  ui.autoCourseLogoThumb.src = ''
+  ui.autoCourseLogoThumb.hidden = true
+  ui.autoCourseLogoName.hidden = false
+  ui.autoCourseLogoRemove.hidden = true
+  ui.autoCourseLogoFile.value = ''
+})
+pickImage(ui.autoCourseLogoFile, (dataUrl) => {
+  pickedCourseLogo = dataUrl
+  ui.autoCourseLogoThumb.src = dataUrl
+  ui.autoCourseLogoThumb.hidden = false
+  ui.autoCourseLogoName.hidden = true
+  ui.autoCourseLogoRemove.hidden = false
+})
+ui.autoCoursePhotoPick.addEventListener('click', () => ui.autoCoursePhotoFile.click())
+ui.autoCoursePhotoRemove.addEventListener('click', () => {
+  pickedInstructorPhoto = ''
+  ui.autoCoursePhotoThumb.src = ''
+  ui.autoCoursePhotoThumb.hidden = true
+  ui.autoCoursePhotoName.hidden = false
+  ui.autoCoursePhotoName.textContent = 'No photo picked'
+  ui.autoCoursePhotoRemove.hidden = true
+  ui.autoCoursePhotoFile.value = ''
+})
+pickImage(ui.autoCoursePhotoFile, (dataUrl, file) => {
+  pickedInstructorPhoto = dataUrl
+  ui.autoCoursePhotoThumb.src = dataUrl
+  ui.autoCoursePhotoThumb.hidden = false
+  ui.autoCoursePhotoName.textContent = file.name
+  ui.autoCoursePhotoName.hidden = true
+  ui.autoCoursePhotoRemove.hidden = false
 })
 ui.autoDigitalSource.addEventListener('click', (event) => {
   if (!(event.target instanceof Element)) return

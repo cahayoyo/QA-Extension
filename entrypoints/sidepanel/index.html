@@ -90,6 +90,11 @@
           <path d="m15 18-6-6 6-6" />
         </svg>
       </button>
+      <button id="gen-back" class="icon-btn hdr-back" type="button" aria-label="Back to dashboard" title="Back to dashboard" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+      </button>
       <img class="brand" src="../../assets/logo-mea-dark.png" alt="MEA Digital Marketing" />
       <span class="hdr-sep" aria-hidden="true"></span>
       <img class="partner" src="../../assets/LogoLinkreator.png" alt="Linkreator" />
@@ -378,18 +383,6 @@
     </details>
 
     <section id="gen-page" class="generator gen-page" hidden>
-      <div class="gen-page-head">
-        <button id="gen-back" class="icon-btn" type="button" aria-label="Back to dashboard">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m15 18-6-6 6-6" />
-          </svg>
-        </button>
-        <span class="gen-page-title">
-          <svg class="hdr-ico" aria-hidden="true"><use href="#i-layers" /></svg>
-          Generate Products
-        </span>
-      </div>
-
       <form>
         <section class="gen-section">
           <span class="gen-label">
@@ -416,6 +409,10 @@
             <button type="button" data-type="appointment" aria-pressed="false">
               <svg aria-hidden="true"><use href="#i-calendar" /></svg>
               Appointment
+            </button>
+            <button type="button" data-type="course" aria-pressed="false">
+              <svg aria-hidden="true"><use href="#i-layers" /></svg>
+              Course
             </button>
           </div>
         </section>
@@ -566,7 +563,7 @@
           </label>
         </section>
 
-        <section class="gen-section">
+        <section id="gen-image-section" class="gen-section">
           <label class="gen-field">
             <span class="gen-label">
               <svg class="gen-ico" aria-hidden="true"><use href="#i-image" /></svg>
@@ -584,6 +581,72 @@
             </div>
             <img id="auto-image-thumb" class="image-thumb" alt="Selected image preview" hidden />
           </label>
+        </section>
+
+        <section id="gen-course-section" class="gen-section" hidden>
+          <span class="gen-label">
+            <svg class="gen-ico" aria-hidden="true"><use href="#i-layers" /></svg>
+            Course Settings
+          </span>
+          <label class="gen-field">
+            <span class="gen-label">Nama Instruktur</span>
+            <input id="auto-course-instructor" type="text" value="Nama Instruktur" />
+          </label>
+          <label class="gen-field">
+            <span class="gen-label">Profil Instruktur</span>
+            <textarea id="auto-course-bio" rows="3">Profil instruktur untuk QA.</textarea>
+          </label>
+          <div class="gen-field">
+            <span class="gen-label">Foto Instruktur (Required)</span>
+            <div class="image-field">
+              <button id="auto-course-photo-pick" class="field-btn icon-btn" type="button" title="Pick instructor photo" aria-label="Pick an instructor photo">
+                <svg aria-hidden="true"><use href="#i-image" /></svg>
+              </button>
+              <button id="auto-course-photo-remove" class="field-btn icon-btn danger" type="button" title="Remove instructor photo" aria-label="Remove picked instructor photo" hidden>
+                <svg aria-hidden="true"><use href="#i-trash" /></svg>
+              </button>
+              <span id="auto-course-photo-name" class="image-name">No photo picked</span>
+              <input id="auto-course-photo-file" type="file" accept="image/*" hidden />
+            </div>
+            <img id="auto-course-photo-thumb" class="image-thumb" alt="Instructor photo preview" hidden />
+          </div>
+          <label class="gen-field">
+            <span class="gen-label">Role Instruktur</span>
+            <input id="auto-course-role" type="text" value="Role Instruktur" />
+          </label>
+          <label class="gen-field">
+            <span class="gen-label">Nama Kelas untuk Sertifikat</span>
+            <input id="auto-course-certificate" type="text" value="Nama Kelas Sertifikat" />
+          </label>
+          <label class="gen-field">
+            <span class="gen-label">Nama Penyelenggara</span>
+            <input id="auto-course-organizer" type="text" value="Nama Penyelenggara" />
+          </label>
+          <div class="gen-field">
+            <span class="gen-label">Logo Sertifikat (Required)</span>
+            <div class="image-field">
+              <button id="auto-course-logo-pick" class="field-btn icon-btn" type="button" title="Pick certificate logo" aria-label="Pick a certificate logo">
+                <svg aria-hidden="true"><use href="#i-image" /></svg>
+              </button>
+              <button id="auto-course-logo-remove" class="field-btn icon-btn danger" type="button" title="Remove certificate logo" aria-label="Remove picked certificate logo" hidden>
+                <svg aria-hidden="true"><use href="#i-trash" /></svg>
+              </button>
+              <span id="auto-course-logo-name" class="image-name">No logo picked</span>
+              <input id="auto-course-logo-file" type="file" accept="image/*" hidden />
+            </div>
+            <img id="auto-course-logo-thumb" class="image-thumb" alt="Certificate logo preview" hidden />
+          </div>
+          <div class="divider" role="separator"></div>
+          <div class="gen-grid">
+            <label class="gen-field">
+              <span class="gen-label">Judul Chapter</span>
+              <input id="auto-course-chapter" type="text" value="Judul Chapter" />
+            </label>
+            <label class="gen-field">
+              <span class="gen-label">Judul Materi</span>
+              <input id="auto-course-lesson" type="text" value="Judul Materi" />
+            </label>
+          </div>
         </section>
 
         <section id="gen-physical-section" class="gen-section" hidden>

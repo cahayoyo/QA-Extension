@@ -2,9 +2,11 @@ import type { AutoConfig } from './types'
 
 // Bump when the content script's product generation contract changes, so the
 // panel refuses to run on a stale content script from an older build.
-export const AUTO_PROTOCOL = 12
+export const AUTO_PROTOCOL = 13
 
 const FORM = '[{"label":"Email","required":true}]'
+const FORM_STUDENT =
+  '[{"label":"Email Peserta","type":"short_answer","required":true},{"label":"Nomor WhatsApp","type":"short_answer","required":true}]'
 const FORM_PHYSICAL =
   '[{"label":"Email","required":true},{"label":"Nomor WhatsApp","required":true},{"label":"Nama Pembeli","required":true}]'
 const FORM_PARTICIPANT =
@@ -131,6 +133,32 @@ export function groupChatError(
   return null
 }
 
+export function courseError(
+  config: Pick<
+    AutoConfig,
+    | 'imageUrl'
+    | 'instructorName'
+    | 'instructorBio'
+    | 'instructorPhoto'
+    | 'instructorRole'
+    | 'certificateTitle'
+    | 'organizerName'
+    | 'chapterTitle'
+    | 'lessonTitle'
+  >,
+): string | null {
+  if (!config.imageUrl.trim()) return 'Certificate logo is required.'
+  if (!config.instructorName.trim()) return 'Instructor name is required.'
+  if (!config.instructorBio.trim()) return 'Instructor profile is required.'
+  if (!config.instructorPhoto.trim()) return 'Instructor photo is required.'
+  if (!config.instructorRole.trim()) return 'Instructor role is required.'
+  if (!config.certificateTitle.trim()) return 'Certificate class name is required.'
+  if (!config.organizerName.trim()) return 'Organizer name is required.'
+  if (!config.chapterTitle.trim()) return 'Chapter title is required.'
+  if (!config.lessonTitle.trim()) return 'Lesson title is required.'
+  return null
+}
+
 export function digitalPayload(
   userId: string,
   name: string,
@@ -221,6 +249,78 @@ export function groupChatPayload(
       show_sold_count: 0,
       combine_actual_sold_count: 0,
       terms_condition: termsCondition(),
+    },
+  }
+}
+
+export function coursePayload(
+  userId: string,
+  name: string,
+  config: AutoConfig,
+): Record<string, unknown> {
+  return {
+    type: 'course',
+    user_id: Number(userId),
+    course: {
+      name,
+      product_category: 99,
+      status: 1,
+      tracker: 1,
+      file_detail_product: [],
+      deleted_file: [],
+      price: config.price,
+      minimum_price: 0,
+      discount_price: 0,
+      membership_status: 0,
+      membership_period: 0,
+      always_ready: 1,
+      toggle_max_order: false,
+      instructor_id: config.instructorId,
+      instructor_role: config.instructorRole.trim(),
+      certificate_active: 1,
+      certificate_title: config.certificateTitle.trim(),
+      use_product_name_on_certificate: 0,
+      organizer_name: config.organizerName.trim(),
+      logo: config.imageUrl.trim(),
+      addon_digitals: [],
+      checkout_type: 'cart',
+      cta_text_button: 'Beli Sekarang',
+      form: FORM,
+      form_student: FORM_STUDENT,
+      use_wa_notification: 1,
+      affiliate_status: 0,
+      affiliate_commission_price: 0,
+      customer_affiliate_status: 0,
+      customer_affiliate_commission_price: 0,
+      public_affiliate_status: 0,
+      public_affiliate_commission_price: 0,
+      affiliate_referral_code_status: 0,
+      chapters: [
+        {
+          position: 1,
+          title: config.chapterTitle.trim(),
+          lessons: [
+            {
+              position: 1,
+              title: config.lessonTitle.trim(),
+              certificate_required: 1,
+              description: '',
+              type: 0,
+              article: '<h5><span style="color: rgb(46, 44, 54);">Artikel</span></h5>',
+              link: '',
+              thumbnail_video: '',
+              backup_link: '',
+            },
+          ],
+        },
+      ],
+      use_addon_group_chat: 0,
+      allow_review: 0,
+      review_default_visibility: 'hide',
+      show_sold_count: 0,
+      combine_actual_sold_count: 0,
+      terms_condition: termsCondition(),
+      widget_chat_id: 0,
     },
   }
 }
@@ -443,6 +543,7 @@ export function productPayload(
   if (config.type === 'event') return eventPayload(userId, name, config)
   if (config.type === 'physical') return physicalPayload(userId, name, config)
   if (config.type === 'appointment') return appointmentPayload(userId, name, config)
+  if (config.type === 'course') return coursePayload(userId, name, config)
   return config.type === 'group_chat'
     ? groupChatPayload(userId, name, config)
     : digitalPayload(userId, name, config)

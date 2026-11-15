@@ -405,27 +405,31 @@ const AUTO_DELAY_MS = 300
 
 // /api/file stores uploads per storage type; 4 is the site's ProductDigital.
 const DIGITAL_FILE_STORAGE = 4
+const COURSE_INSTRUCTOR_STORAGE = 11
+const COURSE_LOGO_STORAGE = 15
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-// The panel hands the picked file over as a data URL; the product API only
+// The panel hands a picked file over as a data URL; the product API only
 // accepts files already in the site's storage, so upload it here first.
-async function uploadDigitalFile(config: AutoConfig): Promise<string> {
-  if (config.digitalSource !== 'upload' || !config.digitalLink.startsWith('data:')) {
-    return config.digitalLink
-  }
-  const blob = await (await fetch(config.digitalLink)).blob()
+async function uploadFile(
+  dataUrl: string,
+  fileName: string,
+  storageType: number,
+): Promise<string> {
+  const blob = await (await fetch(dataUrl)).blob()
   const form = new FormData()
   form.append('is_chunk', '0')
-  form.append('storage_type', String(DIGITAL_FILE_STORAGE))
+  form.append('storage_type', String(storageType))
+  // Keep the extension for picked files that only carry a name; the site uses
+  // it when writing the upload to its bucket.
+  const mime = /^data:([^;,]+)/.exec(dataUrl)?.[1] ?? ''
+  const ext = mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1] ?? ''
+  const renamed = fileName.includes('.') || !ext ? fileName : `${fileName}.${ext}`
   // The site prefixes a random id so uploads with the same name do not collide.
-  form.append(
-    'file',
-    blob,
-    `${Math.random().toString(36).slice(2, 12)}_${config.digitalFileName || 'file'}`,
-  )
+  form.append('file', blob, `${Math.random().toString(36).slice(2, 12)}_${renamed}`)
   const response = await fetch('/api/file', {
     method: 'POST',
     credentials: 'include',
@@ -442,6 +446,49 @@ async function uploadDigitalFile(config: AutoConfig): Promise<string> {
     throw new Error(json?.message || `Upload failed (status ${json?.status ?? response.status})`)
   }
   return url
+}
+
+async function uploadDigitalFile(config: AutoConfig): Promise<string> {
+  if (config.digitalSource !== 'upload' || !config.digitalLink.startsWith('data:')) {
+    return config.digitalLink
+  }
+  return uploadFile(config.digitalLink, config.digitalFileName || 'file', DIGITAL_FILE_STORAGE)
+}
+
+// A course needs its instructor and certificate logo in the site's storage
+// before the product itself can be created.
+async function prepareCourse(config: AutoConfig): Promise<AutoConfig> {
+  const photo = config.instructorPhoto.startsWith('data:')
+    ? await uploadFile(config.instructorPhoto, 'instructor', COURSE_INSTRUCTOR_STORAGE)
+    : config.instructorPhoto
+  const logo = config.imageUrl.startsWith('data:')
+    ? await uploadFile(config.imageUrl, 'certificate-logo', COURSE_LOGO_STORAGE)
+    : config.imageUrl
+  const response = await fetch('/api/course/instructor', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json', 'Request-From': 'user' },
+    body: JSON.stringify({
+      name: config.instructorName.trim(),
+      biography: config.instructorBio.trim(),
+      photo,
+    }),
+  })
+  const json = (await response.json().catch(() => null)) as {
+    status?: number
+    message?: string
+    data?: unknown
+  } | null
+  const instructorId = Number(recordOf(json?.data)?.instructor_id)
+  if (
+    !response.ok ||
+    (typeof json?.status === 'number' && json.status >= 300) ||
+    !Number.isFinite(instructorId) ||
+    instructorId <= 0
+  ) {
+    throw new Error(json?.message || `Instructor failed (status ${json?.status ?? response.status})`)
+  }
+  return { ...config, imageUrl: logo, instructorId }
 }
 
 async function createProduct(
@@ -500,6 +547,14 @@ async function runAutoCreate(config: AutoConfig): Promise<void> {
       config = { ...config, digitalLink: await uploadDigitalFile(config) }
     } catch (uploadError) {
       error = uploadError instanceof Error ? uploadError.message : String(uploadError)
+    }
+  }
+
+  if (!error && config.type === 'course') {
+    try {
+      config = await prepareCourse(config)
+    } catch (courseFailure) {
+      error = courseFailure instanceof Error ? courseFailure.message : String(courseFailure)
     }
   }
 

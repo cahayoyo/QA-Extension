@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {
   APPOINTMENT_NAMES,
+  COURSE_NAMES,
   EVENT_NAMES,
   GROUP_CHAT_NAMES,
   PHYSICAL_NAMES,
@@ -13,6 +14,7 @@ for (const [label, names] of [
   ['event', EVENT_NAMES],
   ['physical', PHYSICAL_NAMES],
   ['appointment', APPOINTMENT_NAMES],
+  ['course', COURSE_NAMES],
 ] as const) {
   assert.equal(names.length, 50, `${label}: expected 50 names`)
   assert.equal(new Set(names).size, names.length, `${label}: duplicate name`)
