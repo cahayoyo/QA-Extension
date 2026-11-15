@@ -160,13 +160,20 @@ async function activeTabId(): Promise<number | null> {
   return tabs[0]?.id ?? null
 }
 
-// The console follows the Linkreator tab even when the original one was closed.
+// The tab may live in another window, and url patterns in tabs.query are not
+// always matched without the "tabs" permission, so filter the list here.
 async function linkreatorTabId(): Promise<number | null> {
-  const tabs = await browser.tabs.query({
-    currentWindow: true,
-    url: ['https://linkreator.id/*', 'https://staging.linkreator.id/*'],
-  })
-  return tabs[0]?.id ?? null
+  const tabs = await browser.tabs.query({})
+  const found = tabs.find(
+    (tab) => tab.id != null && /^https:\/\/(staging\.)?linkreator\.id\//.test(tab.url ?? ''),
+  )
+  return found?.id ?? null
+}
+
+// Screenshot and tabCapture only reach the page the user is on, and chrome://
+// pages cannot be captured, so prefer the Linkreator tab over the focused one.
+async function captureTabId(): Promise<number | null> {
+  return (await linkreatorTabId()) ?? (await activeTabId())
 }
 
 async function loadVideo(): Promise<VideoState | null> {
@@ -396,7 +403,7 @@ async function handle(
       const existing = await loadVideo()
       if (existing) return { ok: true, state: existing }
 
-      const tabId = await activeTabId()
+      const tabId = await captureTabId()
       if (tabId == null) return { ok: false, error: 'No active tab to record' }
 
       try {
@@ -489,7 +496,12 @@ async function handle(
     }
     case 'qa:screenshot': {
       try {
-        const dataUrl = await browser.tabs.captureVisibleTab({ format: 'png' })
+        const tabId = await captureTabId()
+        if (tabId == null) return { ok: false, error: 'Open a Linkreator tab first.' }
+        const tab = await browser.tabs.get(tabId)
+        // a background tab cannot be captured; bring it to the front first
+        if (!tab.active) await browser.tabs.update(tabId, { active: true })
+        const dataUrl = await browser.tabs.captureVisibleTab(tab.windowId, { format: 'png' })
         return { ok: true, dataUrl }
       } catch (error) {
         const text = error instanceof Error ? error.message : String(error)
@@ -568,11 +580,9 @@ async function handle(
     }
     case 'qa:tab-capture': {
       let { tabId } = message.payload
-      const alive = await browser.tabs.get(tabId).then(
-        () => true,
-        () => false,
-      )
-      if (!alive) tabId = (await linkreatorTabId()) ?? tabId
+      const known = tabId >= 0 ? await browser.tabs.get(tabId).catch(() => null) : null
+      const onLinkreator = /^https:\/\/(staging\.)?linkreator\.id\//.test(known?.url ?? '')
+      if (!onLinkreator) tabId = (await linkreatorTabId()) ?? (known ? tabId : -1)
       const state = await loadState(tabId)
       if (!state.page && tabId >= 0) {
         // content scripts are missing after an extension reload; ask the page once

@@ -178,6 +178,17 @@ button.pill:disabled svg {
   display: none;
 }
 
+@keyframes pill-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+button.pill.loading svg {
+  opacity: 1;
+  animation: pill-spin 0.8s linear infinite;
+}
+
 .pill svg {
   flex: none;
   opacity: 0.7;

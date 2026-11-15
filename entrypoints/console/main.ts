@@ -664,13 +664,17 @@ async function refresh(): Promise<void> {
       render(response.data)
       return
     }
-  } catch {
-    // extension reloaded; the page keeps showing the last snapshot
+  } catch (error) {
+    // A reload of the extension detaches this page from the background.
+    ui.statusText.textContent = /context invalidated|receiving end does not exist/i.test(
+      String(error),
+    )
+      ? 'The extension was reloaded. Reopen the side panel to reconnect.'
+      : 'Reopen the side panel to reconnect.'
   }
   ui.statusPill.className = 'pill idle'
   ui.statusPill.disabled = false
   ui.statusLabel.textContent = 'No page'
-  ui.statusText.textContent = 'Open this page from the QA panel button.'
 }
 
 void refresh()
@@ -680,7 +684,8 @@ ui.statusPill.addEventListener('click', () => {
   // forget the remembered tab so the next refresh looks for a Linkreator one
   tabId = -1
   rendered = ''
-  void refresh()
+  ui.statusPill.classList.add('loading')
+  void refresh().finally(() => ui.statusPill.classList.remove('loading'))
 })
 
 function clearAll(): void {
