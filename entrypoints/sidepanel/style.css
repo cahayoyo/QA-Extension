@@ -563,6 +563,12 @@ button:focus-visible {
   color: #ded9f5;
 }
 
+.section-side .count.is-empty {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: transparent;
+  color: #78819a;
+}
+
 .pill,
 .status-verified,
 .status-unverified,

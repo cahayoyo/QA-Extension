@@ -299,6 +299,9 @@ const ui = {
   mailBody: el<HTMLPreElement>('mail-body'),
   mailClear: el<HTMLButtonElement>('mail-clear'),
   appVersion: el<HTMLParagraphElement>('app-version'),
+  tokenCount: el<HTMLSpanElement>('token-count'),
+  transactionCount: el<HTMLSpanElement>('transaction-count'),
+  withdrawalCount: el<HTMLSpanElement>('withdrawal-count'),
   brandTabLinkreator: el<HTMLButtonElement>('brand-tab-linkreator'),
   brandTabJarvis: el<HTMLButtonElement>('brand-tab-jarvis'),
   brandLinkreator: el<HTMLElement>('brand-linkreator'),
@@ -918,6 +921,13 @@ function autoNominalLabel(stats: PageStats | null): string {
 function renderMeta(page: PageInfo | null): void {
   const user = page?.user ?? null
   const stats = page?.stats ?? null
+
+  // Row-count badges only mean something once Get Data has filled the rows in.
+  const loaded = stats != null
+  for (const badge of [ui.tokenCount, ui.transactionCount, ui.withdrawalCount]) {
+    badge.textContent = loaded ? `${badge.dataset.count} items` : 'No data'
+    badge.classList.toggle('is-empty', !loaded)
+  }
 
   // No user means the tab is not a logged-in Linkreator page, so point them at one.
   ui.userNotice.hidden = user != null
