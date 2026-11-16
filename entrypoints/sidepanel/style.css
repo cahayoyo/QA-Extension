@@ -125,8 +125,6 @@ header::after {
   border-radius: 13px;
   background: #0d1321;
   color: var(--muted);
-  opacity: 0.45;
-  filter: saturate(0.3);
   transition:
     opacity 0.15s ease,
     filter 0.15s ease,
@@ -135,9 +133,49 @@ header::after {
     box-shadow 0.15s ease;
 }
 
-.brand-tab:not(.is-active):hover {
-  opacity: 0.75;
-  filter: saturate(0.7);
+/* Inactive tabs stay brand-coloured, just calmer, so they still read as clickable. */
+.brand-tab.linkreator:not(.is-active) {
+  border-color: rgba(125, 125, 255, 0.42);
+  background: linear-gradient(180deg, #131830, #0f1322);
+}
+
+.brand-tab.linkreator:not(.is-active) img {
+  opacity: 0.62;
+}
+
+.brand-tab.jarvis:not(.is-active) {
+  border-color: rgba(249, 115, 22, 0.42);
+  background: linear-gradient(180deg, #1b1310, #120f0e);
+}
+
+.brand-tab.jarvis:not(.is-active) .brand-mark {
+  opacity: 0.62;
+}
+
+.brand-tab.jarvis:not(.is-active) .brand-word strong {
+  color: #f7e3d3;
+}
+
+.brand-tab.jarvis:not(.is-active) .brand-word small {
+  color: rgba(253, 186, 116, 0.72);
+}
+
+.brand-tab.linkreator:not(.is-active):hover {
+  border-color: #7d7dff;
+  background: linear-gradient(180deg, #171d3c, #121729);
+}
+
+.brand-tab.linkreator:not(.is-active):hover img {
+  opacity: 1;
+}
+
+.brand-tab.jarvis:not(.is-active):hover {
+  border-color: #f97316;
+  background: linear-gradient(180deg, #241610, #16100d);
+}
+
+.brand-tab.jarvis:not(.is-active):hover .brand-mark {
+  opacity: 1;
 }
 
 .brand-tab img {
@@ -173,11 +211,6 @@ header::after {
   font-weight: 700;
   letter-spacing: 0.2em;
   color: #fdba74;
-}
-
-.brand-tab.is-active {
-  opacity: 1;
-  filter: none;
 }
 
 .brand-tab.linkreator.is-active {
