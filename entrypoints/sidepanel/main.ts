@@ -296,7 +296,10 @@ const ui = {
   mailCodes: el<HTMLDivElement>('mail-codes'),
   mailBody: el<HTMLPreElement>('mail-body'),
   mailClear: el<HTMLButtonElement>('mail-clear'),
+  appVersion: el<HTMLParagraphElement>('app-version'),
 }
+
+ui.appVersion.textContent = `v${browser.runtime.getManifest().version}`
 
 let current: CaptureData | null = null
 let captureTabId: number | null = null
