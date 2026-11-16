@@ -215,9 +215,15 @@
       <p id="user-notice" class="notice" hidden>
         Not signed in to Linkreator staging or production. Log in, then click Get Data again.
       </p>
-      <div id="user-login" class="actions stacked" hidden>
-        <button id="open-staging" class="primary" type="button">Open Staging Linkreator</button>
-        <button id="open-production" class="primary" type="button">Open Production Linkreator</button>
+      <div id="user-login" class="env-actions" hidden>
+        <button id="open-staging" class="env-btn staging" type="button">
+          <span class="env-dot" aria-hidden="true"></span>
+          Staging
+        </button>
+        <button id="open-production" class="env-btn production" type="button">
+          <span class="env-dot" aria-hidden="true"></span>
+          Production
+        </button>
       </div>
 
       <div class="user-card">

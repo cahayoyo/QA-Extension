@@ -663,6 +663,53 @@ button:focus-visible {
   min-width: 0;
 }
 
+.env-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  margin: 12px 0 2px;
+}
+
+.env-actions .env-btn {
+  height: 40px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.env-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 9px currentColor;
+}
+
+.env-btn.staging {
+  border-color: rgba(125, 125, 255, 0.45);
+  background: linear-gradient(180deg, #1b2138, #151a2c);
+  color: #c6c1ff;
+}
+
+.env-btn.staging:hover {
+  border-color: #7d7dff;
+  background: linear-gradient(180deg, #222a49, #191f36);
+  color: #ffffff;
+}
+
+.env-btn.production {
+  border-color: #a98fff;
+  background: linear-gradient(180deg, #8a77fb, #6a50ee);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(125, 125, 255, 0.22);
+}
+
+.env-btn.production:hover {
+  border-color: #c4b4ff;
+  background: linear-gradient(180deg, #9787ff, #755cf6);
+}
+
 .meta > .actions {
   margin: 12px 0 2px;
 }
