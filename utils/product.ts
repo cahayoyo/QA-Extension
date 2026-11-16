@@ -2,7 +2,7 @@ import type { AutoConfig } from './types'
 
 // Bump when the content script's product generation contract changes, so the
 // panel refuses to run on a stale content script from an older build.
-export const AUTO_PROTOCOL = 14
+export const AUTO_PROTOCOL = 15
 
 const FORM = '[{"label":"Email","required":true}]'
 const FORM_STUDENT =

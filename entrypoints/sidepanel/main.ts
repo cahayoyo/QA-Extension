@@ -2243,6 +2243,11 @@ function pickImage(
   input.addEventListener('change', () => {
     const file = input.files?.[0]
     if (!file) return
+    if (!file.type.startsWith('image/')) {
+      alert('File must be an image.')
+      input.value = ''
+      return
+    }
     if (file.size > 2 * 1024 * 1024) {
       alert('Image must be 2 MB or smaller.')
       input.value = ''

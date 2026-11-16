@@ -418,10 +418,26 @@ function sendConsole(entry: ConsoleEntry): void {
 
 const AUTO_DELAY_MS = 300
 
-// /api/file stores uploads per storage type; 4 is the site's ProductDigital.
+// /api/file stores uploads per storage type; 3 is the site's ProductDetail,
+// used for product images and the event logo. 4 is ProductDigital.
+const PRODUCT_IMAGE_STORAGE = 3
 const DIGITAL_FILE_STORAGE = 4
 const COURSE_INSTRUCTOR_STORAGE = 11
 const COURSE_LOGO_STORAGE = 15
+
+// The API writes the filename to storage, so use the same extensions the site
+// uses rather than raw MIME subtypes such as "svg+xml" or "vnd.microsoft.icon".
+const EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'image/svg+xml': 'svg',
+  'image/tiff': 'tiff',
+  'image/vnd.microsoft.icon': 'ico',
+  'image/x-icon': 'ico',
+}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -441,7 +457,7 @@ async function uploadFile(
   // Keep the extension for picked files that only carry a name; the site uses
   // it when writing the upload to its bucket.
   const mime = /^data:([^;,]+)/.exec(dataUrl)?.[1] ?? ''
-  const ext = mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1] ?? ''
+  const ext = EXTENSIONS[mime] ?? mime.split('/')[1]?.replace(/\+.*$/, '') ?? ''
   const renamed = fileName.includes('.') || !ext ? fileName : `${fileName}.${ext}`
   // The site prefixes a random id so uploads with the same name do not collide.
   form.append('file', blob, `${Math.random().toString(36).slice(2, 12)}_${renamed}`)
@@ -468,6 +484,16 @@ async function uploadDigitalFile(config: AutoConfig): Promise<string> {
     return config.digitalLink
   }
   return uploadFile(config.digitalLink, config.digitalFileName || 'file', DIGITAL_FILE_STORAGE)
+}
+
+// Product images (including the event logo and group chat photo) must live in
+// the site's storage. The create API rejects the picked data URL with 400, so
+// upload it first and send the returned URL.
+async function prepareImage(config: AutoConfig): Promise<AutoConfig> {
+  if (config.type === 'course' || config.type === 'donation') return config
+  if (!config.imageUrl.startsWith('data:image/')) return config
+  const imageUrl = await uploadFile(config.imageUrl, 'product-image', PRODUCT_IMAGE_STORAGE)
+  return { ...config, imageUrl }
 }
 
 // A course needs its instructor and certificate logo in the site's storage
@@ -560,6 +586,7 @@ async function runAutoCreate(config: AutoConfig): Promise<void> {
   } else {
     try {
       config = { ...config, digitalLink: await uploadDigitalFile(config) }
+      config = await prepareImage(config)
     } catch (uploadError) {
       error = uploadError instanceof Error ? uploadError.message : String(uploadError)
     }
