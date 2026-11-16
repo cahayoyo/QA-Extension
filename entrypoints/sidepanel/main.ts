@@ -719,8 +719,14 @@ function renderJarvis(): void {
     const text = document.createElement('span')
     text.className = 'notice-body'
     const line = document.createElement('strong')
-    line.textContent = message
+    const signedOut = jarvisError.reason === 'unauthorized'
+    line.textContent = signedOut ? 'Not signed in to Jarvis.' : message
     text.append(line)
+    if (signedOut) {
+      const hint = document.createElement('span')
+      hint.textContent = 'Log in, then click Get Data again.'
+      text.append(hint)
+    }
     ui.jarvisStatus.append(icon('i-info', 'notice-ico'), text)
   } else if (message) {
     ui.jarvisStatus.textContent = message
@@ -741,6 +747,8 @@ async function loadJarvisTasks(force = false): Promise<void> {
       payload: { force },
     })) as JarvisTasksResponse | undefined
     if (!response?.ok) {
+      // A failed load wipes the previous tasks, same as Linkreator does when Get Data runs signed out.
+      jarvis = null
       jarvisError = {
         message: response?.error ?? 'Failed to fetch Jarvis tasks.',
         reason: response?.reason,
@@ -749,6 +757,7 @@ async function loadJarvisTasks(force = false): Promise<void> {
       jarvis = response.data
     }
   } catch (error) {
+    jarvis = null
     jarvisError = { message: `Failed to fetch Jarvis tasks: ${String(error)}` }
   } finally {
     jarvisLoading = false

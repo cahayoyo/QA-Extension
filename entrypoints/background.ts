@@ -519,6 +519,7 @@ async function loadJarvisTasks(force: boolean): Promise<JarvisTasksResponse> {
     try {
       fetched = await requestJarvis(tab.id)
     } catch (error) {
+      await browser.storage.session.remove(JARVIS_TASKS_KEY)
       return {
         ok: false,
         reason: 'network',
@@ -531,6 +532,8 @@ async function loadJarvisTasks(force: boolean): Promise<JarvisTasksResponse> {
   }
 
   if (!fetched?.ok) {
+    // Signed out or broken: drop the cached tasks so the panel cannot show them again.
+    await browser.storage.session.remove(JARVIS_TASKS_KEY)
     if (fetched?.status === 401) {
       return {
         ok: false,
@@ -553,6 +556,7 @@ async function loadJarvisTasks(force: boolean): Promise<JarvisTasksResponse> {
     await browser.storage.session.set({ [JARVIS_TASKS_KEY]: data })
     return { ok: true, data }
   } catch (error) {
+    await browser.storage.session.remove(JARVIS_TASKS_KEY)
     return { ok: false, reason: 'network', error: String(error) }
   }
 }
