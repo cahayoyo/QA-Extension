@@ -96,6 +96,16 @@
       <symbol id="i-check" viewBox="0 0 24 24">
         <path d="M20 6 9 17l-5-5" />
       </symbol>
+      <symbol id="i-share" viewBox="0 0 24 24">
+        <circle cx="18" cy="5" r="3" />
+        <circle cx="6" cy="12" r="3" />
+        <circle cx="18" cy="19" r="3" />
+        <path d="m8.6 13.5 6.8 4M15.4 6.5 8.6 10.5" />
+      </symbol>
+      <symbol id="i-card" viewBox="0 0 24 24">
+        <rect x="2" y="5" width="20" height="14" rx="3" />
+        <path d="M2 10h20M6 15h4" />
+      </symbol>
       <symbol id="i-clock" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="9" />
         <path d="M12 7v5l3 2" />
@@ -380,7 +390,7 @@
         <span class="label"><svg class="hdr-ico" aria-hidden="true"><use href="#i-chart" /></svg>Transaction</span>
         <span class="section-side"><span id="transaction-count" class="count is-empty" data-count="18">No data</span><svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg></span>
       </summary>
-      <div class="group-head">Product &amp; Content</div>
+      <div class="group-head"><svg class="grp-ico" aria-hidden="true"><use href="#i-box" /></svg>Product &amp; Content</div>
       <div class="row">
         <span class="label">Total Product</span>
         <span id="total-product">-</span>
@@ -397,7 +407,7 @@
         <span class="label">Total Creator Link</span>
         <span id="total-creator-link">-</span>
       </div>
-      <div class="group-head">Group Chat &amp; Course</div>
+      <div class="group-head"><svg class="grp-ico" aria-hidden="true"><use href="#i-users" /></svg>Group Chat &amp; Course</div>
       <div class="row">
         <span class="label">Total Owned Group Chat</span>
         <span id="total-owned-group-chat">-</span>
@@ -410,7 +420,7 @@
         <span class="label">Total Paid Course</span>
         <span id="total-paid-course">-</span>
       </div>
-      <div class="group-head">Seller Transaction</div>
+      <div class="group-head"><svg class="grp-ico" aria-hidden="true"><use href="#i-wallet" /></svg>Seller Transaction</div>
       <div class="row">
         <span class="label">Total Seller Transaction</span>
         <span id="total-seller-transaction">-</span>
@@ -427,7 +437,7 @@
         <span class="label">Total Seller Expired Transaction</span>
         <span id="total-seller-expired-transaction">-</span>
       </div>
-      <div class="group-head">Affiliate Transaction</div>
+      <div class="group-head"><svg class="grp-ico" aria-hidden="true"><use href="#i-share" /></svg>Affiliate Transaction</div>
       <div class="row">
         <span class="label">Total Affiliate Transaction</span>
         <span id="total-affiliate-transaction">-</span>
@@ -444,7 +454,7 @@
         <span class="label">Total Affiliate Expired Transaction</span>
         <span id="total-affiliate-expired-transaction">-</span>
       </div>
-      <div class="group-head">Direct Payment</div>
+      <div class="group-head"><svg class="grp-ico" aria-hidden="true"><use href="#i-card" /></svg>Direct Payment</div>
       <div class="row">
         <span class="label">Total Direct Payment Paid</span>
         <span id="total-direct-payment-paid">-</span>
@@ -1184,6 +1194,7 @@
       </div>
       <div id="mail-list" class="mail-list" hidden></div>
       <div id="mail-detail" class="mail-detail" hidden>
+        <div class="divider section mail-divider" role="separator"></div>
         <div class="mail-detail-head">
           <span id="mail-subject" class="mail-detail-subject"></span>
           <span id="mail-from" class="mail-detail-meta"></span>

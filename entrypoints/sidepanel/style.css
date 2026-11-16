@@ -590,13 +590,29 @@ button:focus-visible {
 }
 
 .section.panel.tx .group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 10px 9px 4px;
   padding: 4px 9px;
   border-radius: 6px;
   background: #2d3064;
   color: #ffffff;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
+}
+
+.grp-ico {
+  width: 13px;
+  height: 13px;
+  margin-right: 2px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: #c4b5fd;
 }
 
 .tx .row > span:last-child {
@@ -2625,8 +2641,12 @@ li {
 }
 
 .mail-detail {
-  padding: 11px 12px 12px;
-  border-top: 1px solid var(--line);
+  padding: 0 12px 12px;
+}
+
+/* Same section break as above Open Console, tightened for the email panel. */
+.mail-divider {
+  margin: 2px 0 12px;
 }
 
 #mail-status {
