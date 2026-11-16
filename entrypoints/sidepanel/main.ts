@@ -864,6 +864,8 @@ function renderMeta(page: PageInfo | null): void {
   ui.userLogin.hidden = user != null
   // First run: nothing has been captured yet, so don't show rows full of dashes.
   ui.meta.classList.toggle('is-empty', user == null)
+  // Only auto-open when there is no user data yet; a successful load stays collapsed.
+  if (user == null) ui.meta.open = true
 
   ui.url.textContent = page?.url ?? '-'
   ui.envRow.textContent = page ? envLabel(page.env) : '-'
@@ -1561,9 +1563,9 @@ async function refreshMeta(): Promise<void> {
         ? { ...current, page }
         : { page, steps: [], console: [], recording: false, logs: false }
       renderMeta(page)
-      // Fetch failed or the tab is not a logged-in Linkreator page: make sure
-      // the notice and the login buttons are actually visible.
-      if (!page?.user) ui.meta.open = true
+      // A successful fetch collapses the section again; the notice only needs
+      // to be visible when the tab has no user data.
+      if (page?.user) ui.meta.open = false
       updatePreview()
     }
   } catch {
