@@ -2,9 +2,9 @@ import { defineConfig } from 'wxt'
 
 export default defineConfig({
   manifest: {
-    name: 'Linkreator Extension',
-    description: 'colak colek anak monrek',
-    version: '1.0.1',
+    name: 'QA Jarvis Extension',
+    description: 'colak colek moonraker',
+    version: '1.0.2',
     permissions: [
       'storage',
       'unlimitedStorage',
@@ -27,7 +27,7 @@ export default defineConfig({
       'https://jarvis.smarketing.id/*',
     ],
     action: {
-      default_title: 'Linkreator Extension',
+      default_title: 'QA Jarvis Extension',
     },
   },
 })

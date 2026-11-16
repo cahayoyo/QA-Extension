@@ -1,8 +1,8 @@
 {
-  "name": "qa-linkreator-extension",
+  "name": "qa-jarvis-extension",
   "description": "QA helper for Linkreator: record steps, errors, and generate bug reports.",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "type": "module",
   "scripts": {
     "dev": "wxt",
