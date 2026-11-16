@@ -1960,9 +1960,9 @@ li {
   gap: 6px;
 }
 
-/* The button row already sits above the card's own bottom padding. */
-.jarvis-ticket > .actions {
-  margin-bottom: 0;
+/* Match the Linkreator environment pills: 12px above, 2px below plus the card padding. */
+#jarvis-ticket > .actions {
+  margin: 12px 0 2px;
 }
 
 #jarvis-ticket > summary,
