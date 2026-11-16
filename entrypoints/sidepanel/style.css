@@ -686,26 +686,26 @@ button:focus-visible {
 }
 
 .env-btn.staging {
-  border-color: #3c455f;
-  background: #232a40;
-  color: #dfe4f2;
+  border-color: #4c5292;
+  background: #2f3560;
+  color: #e4e2ff;
 }
 
 .env-btn.staging:hover {
-  border-color: #536182;
-  background: #2b3350;
+  border-color: #6a70bd;
+  background: #3a4175;
   color: #ffffff;
 }
 
 .env-btn.production {
-  border-color: #8f8fff;
-  background: #7d7dff;
-  color: #0e1020;
+  border-color: #d7d7ff;
+  background: #c7c7ff;
+  color: #1a1440;
 }
 
 .env-btn.production:hover {
-  border-color: #a3a3ff;
-  background: #8e8eff;
+  border-color: #e8e8ff;
+  background: #d8d8ff;
 }
 
 .meta > .actions {
