@@ -230,11 +230,24 @@ function numberList(data: Record<string, unknown> | null, key: string): number[]
     .filter((item) => Number.isFinite(item))
 }
 
-// /api/credit/{id} returns total_credit keyed by product type.
+// /api/credit/{id} returns rows of { product_type, total_credit }.
 function creditsOf(value: unknown): Record<string, number> | null {
+  const credits: Record<string, number> = {}
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const row = recordOf(item)
+      const type = row?.product_type
+      const amount = toNumber(row?.total_credit)
+      if (typeof type === 'string' && amount !== null) {
+        credits[type.toLowerCase().replace(/[\s-]+/g, '_')] = amount
+      }
+    }
+    return Object.keys(credits).length ? credits : null
+  }
+
+  // Keep the old keyed-object shape working for older API builds.
   const raw = recordOf(recordOf(value)?.total_credit)
   if (!raw) return null
-  const credits: Record<string, number> = {}
   for (const [key, amount] of Object.entries(raw)) {
     credits[key.toLowerCase().replace(/[\s-]+/g, '_')] = toNumber(amount) ?? 0
   }
