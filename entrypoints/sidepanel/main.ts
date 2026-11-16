@@ -1607,9 +1607,6 @@ async function refreshMeta(): Promise<void> {
         ? { ...current, page }
         : { page, steps: [], console: [], recording: false, logs: false }
       renderMeta(page)
-      // A successful fetch collapses the section again; the notice only needs
-      // to be visible when the tab has no user data.
-      if (page?.user) ui.meta.open = false
       updatePreview()
     }
   } catch {
