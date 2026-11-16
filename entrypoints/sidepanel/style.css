@@ -2813,10 +2813,9 @@ li {
   border-radius: 7px;
 }
 
-/* Sub-views keep the back arrow + product name; the logo would crowd 320px. */
+/* The generator sub-view keeps the back arrow + product name; the logo would
+   otherwise crowd 320px. The console view has room for the logo. */
 body.gen-open header .brand,
-body.gen-open header .hdr-sep,
-body.console-open header .brand,
-body.console-open header .hdr-sep {
+body.gen-open header .hdr-sep {
   display: none;
 }
