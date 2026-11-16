@@ -54,7 +54,7 @@ body {
 }
 
 h2 {
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: 0;
   color: #ffffff;
@@ -67,7 +67,7 @@ h2 {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 20px;
+  padding: 12px 20px 16px 12px;
   border-bottom: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.022);
   cursor: pointer;
@@ -481,9 +481,9 @@ mark.hit {
   display: grid;
   flex: none;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 13px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
   background: linear-gradient(135deg, #7c5cff, #4c2be0);
   color: #ffffff;
 }

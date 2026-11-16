@@ -3,7 +3,7 @@ import { defineConfig } from 'wxt'
 export default defineConfig({
   manifest: {
     name: 'MEA Toolkit',
-    description: 'QA toolkit for MEA: user data, mail, console, and bug reports.',
+    description: 'colak colek anak monrek',
     version: '1.0.4',
     permissions: [
       'storage',
