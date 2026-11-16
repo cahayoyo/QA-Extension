@@ -257,6 +257,7 @@ const ui = {
   expected: el<HTMLTextAreaElement>('expected'),
   actual: el<HTMLTextAreaElement>('actual'),
   notes: el<HTMLTextAreaElement>('notes'),
+  quickNotes: el<HTMLTextAreaElement>('quick-notes'),
   copy: el<HTMLButtonElement>('copy'),
   copyLabel: el<HTMLSpanElement>('copy-label'),
   clearForm: el<HTMLButtonElement>('clear-form'),
@@ -2422,4 +2423,15 @@ void loadJarvisTasks()
 void browser.storage.local.get('qa:mail-login').then((stored) => {
   const saved = stored['qa:mail-login']
   if (typeof saved === 'string' && saved) ui.mailLogin.value = saved
+})
+
+// Notes accordion: save on every edit so closing the side panel never loses drafts.
+let quickNotesDirty = false
+ui.quickNotes.addEventListener('input', () => {
+  quickNotesDirty = true
+  void browser.storage.local.set({ 'qa:quick-notes': ui.quickNotes.value })
+})
+void browser.storage.local.get('qa:quick-notes').then((stored) => {
+  const saved = stored['qa:quick-notes']
+  if (typeof saved === 'string' && saved && !quickNotesDirty) ui.quickNotes.value = saved
 })
