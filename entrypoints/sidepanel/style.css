@@ -2001,7 +2001,8 @@ li {
   margin-top: 8px;
 }
 
-.actions:has(> button[hidden]) {
+/* Hide the row only when every button in it is hidden, not just one. */
+.actions:has(> button[hidden]):not(:has(> button:not([hidden]))) {
   display: none;
 }
 
