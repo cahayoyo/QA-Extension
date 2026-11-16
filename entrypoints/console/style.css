@@ -74,7 +74,8 @@ h2 {
 }
 
 header {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 2;
   flex: none;
   margin-bottom: 10px;
