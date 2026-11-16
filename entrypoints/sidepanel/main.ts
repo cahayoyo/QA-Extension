@@ -348,6 +348,8 @@ let recordTab: number | null = null
 let videoTimer: number | null = null
 let jarvis: JarvisMyTasks | null = null
 let jarvisLoading = false
+// Only an explicit Get Data click may surface an Error badge; the quiet auto-load stays neutral.
+let jarvisRequested = false
 let jarvisError: { message: string; reason?: 'no-tab' | 'unauthorized' | 'network' } | null = null
 // Jarvis Task cards double as the status filter.
 const JARVIS_FILTERS: Record<string, string[]> = {
@@ -675,9 +677,9 @@ function renderJarvis(): void {
   let count = ''
   if (waiting) count = 'Waiting'
   else if (jarvis) count = `${visible.length} Task${visible.length === 1 ? '' : 's'}`
-  else if (failed) count = 'Error'
+  else if (failed) count = jarvisRequested ? 'Error' : 'No data'
   ui.jarvisCountLabel.textContent = count
-  ui.jarvisCount.classList.toggle('error', failed && !jarvis && !waiting)
+  ui.jarvisCount.classList.toggle('error', failed && !jarvis && !waiting && jarvisRequested)
   ui.jarvisCount.classList.toggle('waiting', waiting)
   ui.jarvisCount.title = jarvis
     ? `${visible.length} Task${visible.length === 1 ? '' : 's'}`
@@ -2171,6 +2173,7 @@ ui.jarvisRefresh.addEventListener('click', (event) => {
   // Refresh sits inside the summary, so it must not toggle the section.
   event.preventDefault()
   event.stopPropagation()
+  jarvisRequested = true
   void loadJarvisTasks(true)
 })
 ui.jarvisStats.addEventListener('click', (event) => {
