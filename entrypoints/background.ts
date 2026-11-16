@@ -44,6 +44,7 @@ import {
   listNetwork,
 } from '../utils/network-log'
 import { pickJarvisTasks } from '../utils/jarvis'
+import { fitWindowBounds, type ViewportSnapshot } from '../utils/viewport'
 
 // Steps are small, so keep enough of them that API groups from the start of a
 // long session still show the action they belong to.
@@ -634,18 +635,36 @@ async function handle(
       const windowId = tab.windowId
       const win = await browser.windows.get(windowId)
       const saved = (await browser.storage.session.get(VIEWPORT_KEY))[VIEWPORT_KEY] as
-        | { windowId: number; width: number; height: number; top: number; state: string }
+        | ViewportSnapshot
         | undefined
 
       if (message.payload.mode === 'desktop') {
         if (!saved || saved.windowId !== windowId) return { ok: true }
-        await browser.windows.update(windowId, {
-          width: saved.width,
-          height: saved.height,
-          top: saved.top,
-        })
-        if (saved.state !== 'normal') {
-          await browser.windows.update(windowId, { state: saved.state as never })
+        try {
+          if (saved.state !== 'normal') {
+            // Restore maximized/fullscreen windows through their state. Their
+            // saved bounds are the full-screen frame, so applying that width
+            // while the window keeps the mobile position (for example after it
+            // was snapped to one side) leaves less than half of it on screen,
+            // which Chrome rejects as "Invalid value for bounds".
+            await browser.windows.update(windowId, { state: saved.state as never })
+          } else {
+            const displays = await browser.system.display.getInfo()
+            await browser.windows.update(
+              windowId,
+              fitWindowBounds(
+                {
+                  left: saved.left ?? win.left ?? 0,
+                  top: saved.top,
+                  width: saved.width,
+                  height: saved.height,
+                },
+                displays,
+              ),
+            )
+          }
+        } catch (error) {
+          return { ok: false, error: `The window could not be restored: ${errorText(error)}` }
         }
         await browser.storage.session.remove(VIEWPORT_KEY)
         return { ok: true }
@@ -670,6 +689,7 @@ async function handle(
         await browser.storage.session.set({
           [VIEWPORT_KEY]: {
             windowId,
+            left: win.left ?? 0,
             width: win.width ?? 0,
             height: win.height ?? 0,
             top: win.top ?? 0,
