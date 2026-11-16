@@ -78,6 +78,11 @@ type TabState = {
 const pending = new Map<number, Map<string, number>>()
 const queues = new Map<number, Promise<unknown>>()
 
+// The side panel can cancel an in-flight Yopmail read. The hidden tab is the
+// unit of work, so cancelling closes it and stops the polling loop.
+type YopmailRun = { requestId: string; tabId: number | null; cancelled: boolean }
+let yopmailRun: YopmailRun | null = null
+
 function stateKey(tabId: number): string {
   return `${STATE_PREFIX}${tabId}`
 }
@@ -313,37 +318,68 @@ async function requestJarvis(tabId: number): Promise<JarvisFetchResponse> {
   }
 }
 
-async function readYopmail(payload: { login: string; mailId?: string }): Promise<YopmailReadResponse> {
+async function readYopmail(payload: {
+  login: string
+  mailId?: string
+  requestId: string
+}): Promise<YopmailReadResponse> {
   const login = cleanLogin(payload.login)
   if (!loginValid(login)) return { ok: false, error: 'Format email tidak valid.' }
 
+  const run: YopmailRun = { requestId: payload.requestId, tabId: null, cancelled: false }
+  yopmailRun = run
+  const cancelled = (): YopmailReadResponse => ({
+    ok: false,
+    reason: 'cancelled',
+    error: 'Fetch dibatalkan.',
+  })
+
   let tabId: number | null = null
   try {
+    if (run.cancelled) return cancelled()
     const tab = await browser.tabs.create({ url: inboxUrl(login), active: false })
     tabId = tab.id ?? null
+    run.tabId = tabId
     if (tabId == null) return { ok: false, error: 'Gagal membuka tab Yopmail.' }
+    if (run.cancelled) return cancelled()
 
     const message: YopmailReadMessage = {
       type: 'yopmail:read',
       payload: { login, mailId: payload.mailId },
     }
     for (let attempt = 0; attempt < 30; attempt++) {
+      if (run.cancelled) return cancelled()
       try {
         const response = (await browser.tabs.sendMessage(tabId, message)) as
           | YopmailReadResponse
           | undefined
+        if (run.cancelled) return cancelled()
         if (response) return response
       } catch {
         // the tab is still loading, or the auto-submit navigation replaced the document
       }
+      if (run.cancelled) return cancelled()
       await new Promise((resolve) => setTimeout(resolve, 500))
     }
-    return { ok: false, error: 'Yopmail tidak merespons.' }
+    return run.cancelled ? cancelled() : { ok: false, error: 'Yopmail tidak merespons.' }
   } catch (error) {
-    return { ok: false, error: String(error) }
+    return run.cancelled ? cancelled() : { ok: false, error: String(error) }
   } finally {
     if (tabId != null) await browser.tabs.remove(tabId).catch(() => undefined)
+    if (yopmailRun === run) yopmailRun = null
   }
+}
+
+function cancelYopmail(requestId: string): { ok: true } | { ok: false; error: string } {
+  if (!yopmailRun || yopmailRun.requestId !== requestId) {
+    return { ok: false, error: 'Fetch sudah selesai.' }
+  }
+  yopmailRun.cancelled = true
+  // Closing the tab aborts any in-flight content-script wait immediately.
+  if (yopmailRun.tabId != null) {
+    void browser.tabs.remove(yopmailRun.tabId).catch(() => undefined)
+  }
+  return { ok: true }
 }
 
 async function loadJarvisTasks(force: boolean): Promise<JarvisTasksResponse> {
@@ -1021,6 +1057,8 @@ async function handle(
       return await loadJarvisTasks(message.payload?.force === true)
     case 'qa:yopmail':
       return await readYopmail(message.payload)
+    case 'qa:yopmail-cancel':
+      return cancelYopmail(message.payload.requestId)
     default:
       return { ok: false, error: 'Unknown message' }
   }

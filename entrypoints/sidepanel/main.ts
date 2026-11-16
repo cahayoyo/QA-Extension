@@ -287,6 +287,7 @@ const ui = {
   jarvisOpen: el<HTMLButtonElement>('jarvis-open'),
   mailLogin: el<HTMLInputElement>('mail-login'),
   mailFetch: el<HTMLButtonElement>('mail-fetch'),
+  mailFetchLabel: el<HTMLSpanElement>('mail-fetch-label'),
   mailStatus: el<HTMLParagraphElement>('mail-status'),
   mailOpenRow: el<HTMLDivElement>('mail-open-row'),
   mailOpen: el<HTMLButtonElement>('mail-open'),
@@ -342,6 +343,10 @@ let jarvisQuery = ''
 let mailMails: YopmailMail[] = []
 let mailSelected = ''
 let mailBusy = false
+let mailCancelling = false
+let mailRequestSeq = 0
+let mailRequestId = ''
+let mailStartedAt = 0
 
 const MAX_MS = 5 * 60 * 1000
 
@@ -789,6 +794,35 @@ async function copyCode(button: HTMLButtonElement): Promise<void> {
   }
 }
 
+function renderMailBusy(): void {
+  ui.mailFetch.classList.toggle('loading', mailBusy)
+  ui.mailFetch.classList.toggle('danger', mailBusy)
+  ui.mailFetch.classList.toggle('primary', !mailBusy)
+  ui.mailFetch.disabled = mailCancelling
+  ui.mailFetchLabel.textContent = mailBusy ? (mailCancelling ? 'Stopping…' : 'Stop') : 'Fetch'
+  ui.mailFetch.title = mailBusy ? 'Stop fetching from Yopmail' : 'Fetch Yopmail'
+}
+
+// The loading Fetch button turns into Stop. Cancelling closes the background
+// tab, so the pending read settles right away instead of waiting for its
+// 15-second inbox timeout.
+async function cancelMail(): Promise<void> {
+  if (!mailBusy || mailCancelling || !mailRequestId) return
+  // A quick double-click on Fetch must not immediately cancel the new read.
+  if (Date.now() - mailStartedAt < 500) return
+  mailCancelling = true
+  renderMailBusy()
+  setMailStatus('Menghentikan fetch…')
+  try {
+    await browser.runtime.sendMessage({
+      type: 'qa:yopmail-cancel',
+      payload: { requestId: mailRequestId },
+    })
+  } catch {
+    // the read may have finished between the click and the cancel message
+  }
+}
+
 async function loadMail(mailId?: string): Promise<void> {
   if (mailBusy) return
   const login = cleanLogin(ui.mailLogin.value)
@@ -803,16 +837,22 @@ async function loadMail(mailId?: string): Promise<void> {
   }
 
   mailBusy = true
-  ui.mailFetch.disabled = true
-  ui.mailFetch.classList.add('loading')
+  mailCancelling = false
+  mailRequestId = `mail-${++mailRequestSeq}`
+  mailStartedAt = Date.now()
+  renderMailBusy()
   ui.mailOpenRow.hidden = true
   setMailStatus(mailId ? 'Membuka email…' : 'Mengambil inbox…')
   try {
     const response = (await browser.runtime.sendMessage({
       type: 'qa:yopmail',
-      payload: { login, mailId },
+      payload: { login, mailId, requestId: mailRequestId },
     })) as YopmailReadResponse | undefined
     if (!response?.ok) {
+      if (response?.reason === 'cancelled') {
+        setMailStatus('Fetch dibatalkan.')
+        return
+      }
       setMailStatus(response?.error ?? 'Gagal mengambil email.')
       ui.mailOpenRow.hidden = false
       return
@@ -827,12 +867,16 @@ async function loadMail(mailId?: string): Promise<void> {
     } else setMailStatus('', false)
     void browser.storage.local.set({ 'qa:mail-login': ui.mailLogin.value.trim() })
   } catch (error) {
-    setMailStatus(`Gagal mengambil email: ${String(error)}`)
-    ui.mailOpenRow.hidden = false
+    if (mailCancelling) setMailStatus('Fetch dibatalkan.')
+    else {
+      setMailStatus(`Gagal mengambil email: ${String(error)}`)
+      ui.mailOpenRow.hidden = false
+    }
   } finally {
     mailBusy = false
-    ui.mailFetch.disabled = false
-    ui.mailFetch.classList.remove('loading')
+    mailCancelling = false
+    mailRequestId = ''
+    renderMailBusy()
   }
 }
 
@@ -2102,7 +2146,10 @@ ui.jarvisSearch.addEventListener('input', () => {
 ui.jarvisOpen.addEventListener('click', () => {
   void browser.tabs.create({ url: JARVIS_BASE })
 })
-ui.mailFetch.addEventListener('click', () => void loadMail())
+ui.mailFetch.addEventListener('click', () => {
+  if (mailBusy) void cancelMail()
+  else void loadMail()
+})
 ui.mailClear.addEventListener('click', (event) => {
   event.preventDefault()
   event.stopPropagation()

@@ -254,7 +254,8 @@ export type RuntimeMessage =
   | { type: 'qa:auto-progress'; payload: AutoItem }
   | { type: 'qa:auto-finished'; payload: { error?: string } }
   | { type: 'qa:jarvis-tasks'; payload?: { force?: boolean } }
-  | { type: 'qa:yopmail'; payload: { login: string; mailId?: string } }
+  | { type: 'qa:yopmail'; payload: { login: string; mailId?: string; requestId: string } }
+  | { type: 'qa:yopmail-cancel'; payload: { requestId: string } }
 
 export type YopmailMail = {
   id: string
@@ -276,7 +277,7 @@ export type YopmailReadMessage = {
 
 export type YopmailReadResponse =
   | { ok: true; mails: YopmailMail[]; mail: YopmailMailBody | null }
-  | { ok: false; error: string; reason?: 'captcha' | 'timeout' }
+  | { ok: false; error: string; reason?: 'captcha' | 'timeout' | 'cancelled' }
 
 export type JarvisFetchMessage = { type: 'jarvis:fetch' }
 
