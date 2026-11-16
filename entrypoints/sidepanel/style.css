@@ -683,39 +683,29 @@ button:focus-visible {
   height: 6px;
   border-radius: 50%;
   background: currentColor;
-  box-shadow: 0 0 9px currentColor;
 }
 
 .env-btn.staging {
-  border-color: rgba(167, 139, 250, 0.38);
-  background:
-    radial-gradient(120% 180% at 50% 132%, rgba(125, 125, 255, 0.2), transparent 70%),
-    #141829;
-  color: #cfc8ff;
+  border-color: #3c455f;
+  background: #232a40;
+  color: #dfe4f2;
 }
 
 .env-btn.staging:hover {
-  border-color: #a78bfa;
-  background:
-    radial-gradient(120% 180% at 50% 132%, rgba(125, 125, 255, 0.3), transparent 70%),
-    #1a1f37;
+  border-color: #536182;
+  background: #2b3350;
   color: #ffffff;
 }
 
 .env-btn.production {
-  border-color: #b9a6ff;
-  background:
-    radial-gradient(120% 160% at 50% -20%, rgba(255, 255, 255, 0.35), transparent 55%),
-    linear-gradient(180deg, #a78bfa, #6d28d9);
-  color: #ffffff;
-  box-shadow: 0 6px 18px rgba(124, 58, 237, 0.35);
+  border-color: #8f8fff;
+  background: #7d7dff;
+  color: #0e1020;
 }
 
 .env-btn.production:hover {
-  border-color: #d6caff;
-  background:
-    radial-gradient(120% 160% at 50% -20%, rgba(255, 255, 255, 0.45), transparent 55%),
-    linear-gradient(180deg, #b39dff, #7c3aed);
+  border-color: #a3a3ff;
+  background: #8e8eff;
 }
 
 .meta > .actions {
