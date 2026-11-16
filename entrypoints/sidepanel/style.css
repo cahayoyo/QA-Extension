@@ -2156,6 +2156,35 @@ li {
   margin-top: 8px;
 }
 
+.jarvis-subfilters {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-bottom: 2px;
+  overflow-x: auto;
+}
+
+.jarvis-subfilters .pill {
+  flex: none;
+  height: auto;
+  padding: 3px 9px;
+  font-size: 11px;
+}
+
+/* Short groups keep the row centered; Waiting fills the width instead. */
+.jarvis-subfilters[data-group="ongoing"],
+.jarvis-subfilters[data-group="done"] {
+  justify-content: safe center;
+}
+
+.jarvis-subfilters .pill:hover,
+.jarvis-subfilters .pill.active {
+  color: var(--jv, #94a3b8);
+  background: color-mix(in srgb, var(--jv, #94a3b8) 22%, transparent);
+  border-color: var(--jv, #94a3b8);
+}
+
 .jarvis-search {
   margin-top: 8px;
   padding: 6px 10px;
@@ -2250,6 +2279,7 @@ li {
 .jarvis-ticket.is-empty .jarvis-user,
 .jarvis-ticket.is-empty .jarvis-progress,
 .jarvis-ticket.is-empty .jarvis-stats,
+.jarvis-ticket.is-empty .jarvis-subfilters,
 .jarvis-ticket.is-empty .jarvis-search,
 .jarvis-ticket.is-empty .jarvis-list {
   display: none;

@@ -281,6 +281,7 @@ const ui = {
   jarvisUserTag: el<HTMLSpanElement>('jarvis-user-tag'),
   jarvisUserTagLabel: el<HTMLSpanElement>('jarvis-user-tag-label'),
   jarvisStats: el<HTMLDivElement>('jarvis-stats'),
+  jarvisSubfilters: el<HTMLDivElement>('jarvis-subfilters'),
   jarvisSearch: el<HTMLInputElement>('jarvis-search'),
   jarvisStatus: el<HTMLElement>('jarvis-status'),
   jarvisList: el<HTMLDivElement>('jarvis-list'),
@@ -359,6 +360,8 @@ const JARVIS_FILTERS: Record<string, string[]> = {
   waiting: ['to_do', 'code_review', 'ready_qa', 'waiting_for_acceptance'],
 }
 let jarvisFilter = 'total'
+// Second-level filter that only applies while the Waiting card is active.
+let jarvisSubFilter = ''
 let jarvisQuery = ''
 let mailMails: YopmailMail[] = []
 let mailSelected = ''
@@ -653,10 +656,15 @@ function renderJarvis(): void {
 
   const all = jarvis?.tasks ?? []
   const query = jarvisQuery.trim().toLowerCase()
+  // All / Ongoing / Done each own a sub-filter row; Waiting doubles as All.
+  const groupCodes = JARVIS_FILTERS[jarvisFilter] ?? []
+  const subFilter = groupCodes.includes(jarvisSubFilter) ? jarvisSubFilter : ''
   const matches = (task: JarvisTaskItem, filter: string): boolean => {
     const codes = JARVIS_FILTERS[filter] ?? []
     return codes.length === 0 || codes.includes(task.statusCode)
   }
+  const inSubFilter = (task: JarvisTaskItem): boolean =>
+    !subFilter || task.statusCode === subFilter
   const matchesQuery = (task: JarvisTaskItem): boolean =>
     !query || task.key.toLowerCase().includes(query) || task.title.toLowerCase().includes(query)
   const countOf = (filter: string): number => all.filter((task) => matches(task, filter)).length
@@ -668,8 +676,18 @@ function renderJarvis(): void {
     button.classList.toggle('active', active)
     button.setAttribute('aria-pressed', String(active))
   }
+  ui.jarvisSubfilters.hidden = !jarvis || groupCodes.length === 0
+  ui.jarvisSubfilters.dataset.group = jarvisFilter
+  for (const button of ui.jarvisSubfilters.querySelectorAll<HTMLButtonElement>('[data-status]')) {
+    const code = button.dataset.status ?? ''
+    const inGroup = groupCodes.includes(code)
+    const active = inGroup && code === subFilter
+    button.hidden = !inGroup
+    button.classList.toggle('active', active)
+    button.setAttribute('aria-pressed', String(active))
+  }
 
-  const visible = all.filter((task) => matches(task, jarvisFilter) && matchesQuery(task))
+  const visible = all.filter((task) => matches(task, jarvisFilter) && inSubFilter(task) && matchesQuery(task))
 
   const failed = !jarvisLoading && jarvisError != null
   // No Jarvis tab is just the user's next step, not a failure.
@@ -2193,6 +2211,18 @@ ui.jarvisStats.addEventListener('click', (event) => {
   const button = target.closest<HTMLButtonElement>('.jarvis-stat[data-filter]')
   if (!button) return
   jarvisFilter = button.dataset.filter ?? 'total'
+  // Tapping Waiting again (or any stat card) drops the sub-filter: Waiting doubles as All.
+  jarvisSubFilter = ''
+  renderJarvis()
+})
+ui.jarvisSubfilters.addEventListener('click', (event) => {
+  const target = event.target
+  if (!(target instanceof Element)) return
+  const button = target.closest<HTMLButtonElement>('[data-status]')
+  if (!button) return
+  const status = button.dataset.status ?? ''
+  // Clicking the active badge drops back to the whole Waiting group.
+  jarvisSubFilter = jarvisSubFilter === status ? '' : status
   renderJarvis()
 })
 ui.jarvisSearch.addEventListener('input', () => {
