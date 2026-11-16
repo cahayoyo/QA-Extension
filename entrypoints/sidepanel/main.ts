@@ -119,7 +119,7 @@ const ui = {
   autoWithdrawalHours: el<HTMLSpanElement>('auto-withdrawal-hours'),
   autoWithdrawalMinAmount: el<HTMLSpanElement>('auto-withdrawal-min-amount'),
   capture: el<HTMLButtonElement>('capture'),
-  userNotice: el<HTMLParagraphElement>('user-notice'),
+  userNotice: el<HTMLElement>('user-notice'),
   userLogin: el<HTMLDivElement>('user-login'),
   openStaging: el<HTMLButtonElement>('open-staging'),
   openProduction: el<HTMLButtonElement>('open-production'),
@@ -282,7 +282,7 @@ const ui = {
   jarvisUserTagLabel: el<HTMLSpanElement>('jarvis-user-tag-label'),
   jarvisStats: el<HTMLDivElement>('jarvis-stats'),
   jarvisSearch: el<HTMLInputElement>('jarvis-search'),
-  jarvisStatus: el<HTMLParagraphElement>('jarvis-status'),
+  jarvisStatus: el<HTMLElement>('jarvis-status'),
   jarvisList: el<HTMLDivElement>('jarvis-list'),
   jarvisOpen: el<HTMLButtonElement>('jarvis-open'),
   mailLogin: el<HTMLInputElement>('mail-login'),
@@ -712,9 +712,19 @@ function renderJarvis(): void {
   else if (jarvis && all.length === 0) message = 'No tasks for you in this sprint.'
   else if (jarvis && visible.length === 0)
     message = query ? 'No tasks match your search.' : 'No tasks with this status.'
-  ui.jarvisStatus.textContent = message
+  ui.jarvisStatus.replaceChildren()
   ui.jarvisStatus.hidden = !message
   ui.jarvisStatus.classList.toggle('notice', jarvisError != null)
+  if (jarvisError) {
+    const text = document.createElement('span')
+    text.className = 'notice-body'
+    const line = document.createElement('strong')
+    line.textContent = message
+    text.append(line)
+    ui.jarvisStatus.append(icon('i-info', 'notice-ico'), text)
+  } else if (message) {
+    ui.jarvisStatus.textContent = message
+  }
 
   ui.jarvisList.replaceChildren()
   for (const task of visible) ui.jarvisList.append(jarvisRow(task))
