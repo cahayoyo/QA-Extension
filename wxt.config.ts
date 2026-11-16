@@ -4,7 +4,7 @@ export default defineConfig({
   manifest: {
     name: 'Linkreator Extension',
     description: 'colak colek anak monrek',
-    version: '1.0.0',
+    version: '1.0.1',
     permissions: [
       'storage',
       'unlimitedStorage',
