@@ -687,27 +687,35 @@ button:focus-visible {
 }
 
 .env-btn.staging {
-  border-color: rgba(251, 191, 36, 0.45);
-  background: linear-gradient(180deg, #2b2314, #1c1810);
-  color: #fcd34d;
+  border-color: rgba(167, 139, 250, 0.38);
+  background:
+    radial-gradient(120% 180% at 50% 132%, rgba(125, 125, 255, 0.2), transparent 70%),
+    #141829;
+  color: #cfc8ff;
 }
 
 .env-btn.staging:hover {
-  border-color: #fbbf24;
-  background: linear-gradient(180deg, #352b18, #221c11);
-  color: #fde68a;
+  border-color: #a78bfa;
+  background:
+    radial-gradient(120% 180% at 50% 132%, rgba(125, 125, 255, 0.3), transparent 70%),
+    #1a1f37;
+  color: #ffffff;
 }
 
 .env-btn.production {
-  border-color: #34d399;
-  background: linear-gradient(180deg, #069a6e, #047857);
+  border-color: #b9a6ff;
+  background:
+    radial-gradient(120% 160% at 50% -20%, rgba(255, 255, 255, 0.35), transparent 55%),
+    linear-gradient(180deg, #a78bfa, #6d28d9);
   color: #ffffff;
-  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.22);
+  box-shadow: 0 6px 18px rgba(124, 58, 237, 0.35);
 }
 
 .env-btn.production:hover {
-  border-color: #6ee7b7;
-  background: linear-gradient(180deg, #0bb37f, #059669);
+  border-color: #d6caff;
+  background:
+    radial-gradient(120% 160% at 50% -20%, rgba(255, 255, 255, 0.45), transparent 55%),
+    linear-gradient(180deg, #b39dff, #7c3aed);
 }
 
 .meta > .actions {
