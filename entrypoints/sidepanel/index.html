@@ -164,6 +164,33 @@
       <img class="partner" src="../../assets/LogoLinkreator.png" alt="Linkreator" />
     </header>
 
+    <div class="brand-switch" role="group" aria-label="Panel scope">
+      <button id="brand-tab-linkreator" class="brand-tab linkreator is-active" type="button" aria-pressed="true">
+        <img src="../../assets/LogoLinkreator.png" alt="Linkreator" />
+      </button>
+      <button id="brand-tab-jarvis" class="brand-tab jarvis" type="button" aria-pressed="false">
+        <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
+          <defs>
+            <linearGradient id="brand-jarvis-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#FB923C" />
+              <stop offset="1" stop-color="#EA580C" />
+            </linearGradient>
+          </defs>
+          <g fill="url(#brand-jarvis-grad)">
+            <circle cx="22" cy="3.3" r="2.1" />
+            <rect x="2.4" y="15" width="5.4" height="10.6" rx="2.7" />
+            <rect x="11" y="10.6" width="5.4" height="15" rx="2.7" />
+            <rect x="19.6" y="6" width="5.4" height="19.6" rx="2.7" />
+          </g>
+        </svg>
+        <span class="brand-word">
+          <strong>Jarvis</strong>
+          <small>IT MEA</small>
+        </span>
+      </button>
+    </div>
+
+    <div id="brand-linkreator" class="brand-group">
     <details id="user-meta" class="meta">
       <summary>
         <span class="summary-title">
@@ -452,6 +479,196 @@
         <span id="auto-withdrawal-min-amount">-</span>
       </div>
     </details>
+
+    <div class="actions center">
+      <button id="gen-open" class="primary" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m12 2 9 5-9 5-9-5z" />
+          <path d="m3 12 9 5 9-5" />
+          <path d="m3 17 9 5 9-5" />
+        </svg>
+        Generate Products
+      </button>
+    </div>
+    </div>
+
+    <div id="brand-jarvis" class="brand-group" hidden>
+    <details id="jarvis-ticket" class="ticket jarvis-ticket">
+      <summary>
+        <span class="summary-title">
+          <svg class="hdr-ico" aria-hidden="true"><use href="#i-layers" /></svg>
+          <span>Jarvis Task</span>
+        </span>
+        <span class="summary-side">
+          <span id="jarvis-count" class="jarvis-count">
+            <svg class="jarvis-count-ico" aria-hidden="true"><use href="#i-tasks" /></svg>
+            <span id="jarvis-count-label"></span>
+          </span>
+          <button id="jarvis-refresh" class="header-btn primary" type="button">
+            <svg class="jarvis-refresh-ico" aria-hidden="true"><use href="#i-refresh" /></svg>
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Get Data</span>
+          </button>
+          <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
+        </span>
+      </summary>
+
+      <p id="jarvis-status" class="jarvis-status"></p>
+      <div class="actions">
+        <button id="jarvis-open" class="primary" type="button" hidden>Open Jarvis</button>
+      </div>
+
+      <div id="jarvis-user" class="jarvis-user" hidden>
+        <span id="jarvis-role" class="jarvis-role"></span>
+        <span id="jarvis-user-name" class="jarvis-user-name"></span>
+        <span id="jarvis-user-tag" class="jarvis-user-tag" hidden>
+          <svg class="jarvis-tag-ico" aria-hidden="true"><use href="#i-rocket" /></svg>
+          <span id="jarvis-user-tag-label"></span>
+        </span>
+      </div>
+
+      <div id="jarvis-progress" class="jarvis-progress" hidden>
+        <div class="jarvis-progress-head">
+          <span>Progress</span>
+          <span id="jarvis-progress-label">0%</span>
+        </div>
+        <div
+          id="jarvis-progress-track"
+          class="jarvis-progress-track"
+          role="progressbar"
+          aria-label="Progress task"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <div id="jarvis-progress-bar" class="jarvis-progress-bar"></div>
+        </div>
+      </div>
+
+      <div id="jarvis-stats" class="jarvis-stats" hidden>
+        <button class="jarvis-stat" type="button" data-tone="total" data-filter="total">
+          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-layers" /></svg>
+          <strong data-stat="total">0</strong>
+          <span>Total</span>
+        </button>
+        <button class="jarvis-stat" type="button" data-tone="waiting" data-filter="waiting">
+          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-clock" /></svg>
+          <strong data-stat="waiting">0</strong>
+          <span>Waiting</span>
+        </button>
+        <button class="jarvis-stat" type="button" data-tone="ongoing" data-filter="ongoing">
+          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-play" /></svg>
+          <strong data-stat="ongoing">0</strong>
+          <span>Ongoing</span>
+        </button>
+        <button class="jarvis-stat" type="button" data-tone="done" data-filter="done">
+          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-check" /></svg>
+          <strong data-stat="done">0</strong>
+          <span>Done</span>
+        </button>
+      </div>
+
+      <input
+        id="jarvis-search"
+        class="jarvis-search"
+        type="search"
+        placeholder="Search key or ticket title"
+        aria-label="Cari task Jarvis"
+        autocomplete="off"
+        hidden
+      />
+
+      <div id="jarvis-list" class="jarvis-list"></div>
+    </details>
+
+    <details id="jarvis-form" class="ticket">
+      <summary>
+        <span class="summary-title">
+          <svg class="hdr-ico" aria-hidden="true"><use href="#i-ticket" /></svg>
+          <span>Jarvis Ticket</span>
+        </span>
+        <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
+      </summary>
+
+      <form>
+        <label>
+          Ticket Title
+          <input id="title" type="text" />
+        </label>
+        <label>
+          Summary
+          <textarea id="summary" rows="2"></textarea>
+        </label>
+
+        <h2 class="steps-head">
+          <span>Step to Reproduce (<span id="step-count">0</span>)</span>
+          <button id="steps-clear" class="link-btn" type="button">Remove all</button>
+        </h2>
+
+        <div class="actions">
+          <button id="start" class="primary" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="6 3 20 12 6 21 6 3" />
+            </svg>
+            Start
+          </button>
+          <button id="stop" class="danger" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="6" y="6" width="12" height="12" rx="1" />
+            </svg>
+            Stop
+          </button>
+        </div>
+
+        <ol id="steps"></ol>
+
+        <label>
+          Expected Result
+          <textarea id="expected" rows="2"></textarea>
+        </label>
+        <label>
+          Actual Result
+          <textarea id="actual" rows="2"></textarea>
+        </label>
+        <label>
+          Device
+          <select id="device">
+            <option>Desktop</option>
+            <option>Mobile</option>
+            <option>Both</option>
+          </select>
+        </label>
+        <label>
+          Additional Notes
+          <textarea id="notes" rows="2"></textarea>
+        </label>
+      </form>
+
+      <h2>Preview</h2>
+      <pre id="preview"></pre>
+
+      <div class="actions">
+        <button id="copy" class="primary" type="button">
+          <svg class="ico-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="12" height="12" rx="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+          <svg class="ico-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+          <span id="copy-label">Copy</span>
+        </button>
+        <button id="clear-form" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m7 21-4.3-4.3a2.4 2.4 0 0 1 0-3.4l9.6-9.6a2.4 2.4 0 0 1 3.4 0l5.6 5.6a2.4 2.4 0 0 1 0 3.4L13 21" />
+            <path d="M22 21H7" />
+            <path d="m5 11 9 9" />
+          </svg>
+          Clear
+        </button>
+      </div>
+    </details>
+    </div>
 
     <section id="gen-page" class="generator gen-page" hidden>
       <form>
@@ -967,17 +1184,6 @@
     <div class="divider section" role="separator"></div>
 
     <div class="actions center">
-      <button id="gen-open" class="primary" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m12 2 9 5-9 5-9-5z" />
-          <path d="m3 12 9 5 9-5" />
-          <path d="m3 17 9 5 9-5" />
-        </svg>
-        Generate Products
-      </button>
-    </div>
-
-    <div class="actions center">
       <button id="open-console" type="button">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m4 17 6-6-6-6" />
@@ -1126,185 +1332,7 @@
       </button>
     </div>
 
-    <div class="divider section" role="separator"></div>
-
-    <details id="jarvis-ticket" class="ticket jarvis-ticket">
-      <summary>
-        <span class="summary-title">
-          <svg class="hdr-ico" aria-hidden="true"><use href="#i-layers" /></svg>
-          <span>Jarvis Task</span>
-        </span>
-        <span class="summary-side">
-          <span id="jarvis-count" class="jarvis-count">
-            <svg class="jarvis-count-ico" aria-hidden="true"><use href="#i-tasks" /></svg>
-            <span id="jarvis-count-label"></span>
-          </span>
-          <button id="jarvis-refresh" class="header-btn primary" type="button">
-            <svg class="jarvis-refresh-ico" aria-hidden="true"><use href="#i-refresh" /></svg>
-            <span class="spinner" aria-hidden="true"></span>
-            <span>Get Data</span>
-          </button>
-          <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
-        </span>
-      </summary>
-
-      <p id="jarvis-status" class="jarvis-status"></p>
-      <div class="actions">
-        <button id="jarvis-open" class="primary" type="button" hidden>Open Jarvis</button>
-      </div>
-
-      <div id="jarvis-user" class="jarvis-user" hidden>
-        <span id="jarvis-role" class="jarvis-role"></span>
-        <span id="jarvis-user-name" class="jarvis-user-name"></span>
-        <span id="jarvis-user-tag" class="jarvis-user-tag" hidden>
-          <svg class="jarvis-tag-ico" aria-hidden="true"><use href="#i-rocket" /></svg>
-          <span id="jarvis-user-tag-label"></span>
-        </span>
-      </div>
-
-      <div id="jarvis-progress" class="jarvis-progress" hidden>
-        <div class="jarvis-progress-head">
-          <span>Progress</span>
-          <span id="jarvis-progress-label">0%</span>
-        </div>
-        <div
-          id="jarvis-progress-track"
-          class="jarvis-progress-track"
-          role="progressbar"
-          aria-label="Progress task"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          aria-valuenow="0"
-        >
-          <div id="jarvis-progress-bar" class="jarvis-progress-bar"></div>
-        </div>
-      </div>
-
-      <div id="jarvis-stats" class="jarvis-stats" hidden>
-        <button class="jarvis-stat" type="button" data-tone="total" data-filter="total">
-          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-layers" /></svg>
-          <strong data-stat="total">0</strong>
-          <span>Total</span>
-        </button>
-        <button class="jarvis-stat" type="button" data-tone="waiting" data-filter="waiting">
-          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-clock" /></svg>
-          <strong data-stat="waiting">0</strong>
-          <span>Waiting</span>
-        </button>
-        <button class="jarvis-stat" type="button" data-tone="ongoing" data-filter="ongoing">
-          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-play" /></svg>
-          <strong data-stat="ongoing">0</strong>
-          <span>Ongoing</span>
-        </button>
-        <button class="jarvis-stat" type="button" data-tone="done" data-filter="done">
-          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-check" /></svg>
-          <strong data-stat="done">0</strong>
-          <span>Done</span>
-        </button>
-      </div>
-
-      <input
-        id="jarvis-search"
-        class="jarvis-search"
-        type="search"
-        placeholder="Search key or ticket title"
-        aria-label="Cari task Jarvis"
-        autocomplete="off"
-        hidden
-      />
-
-      <div id="jarvis-list" class="jarvis-list"></div>
-    </details>
-
-    <details id="jarvis-form" class="ticket">
-      <summary>
-        <span class="summary-title">
-          <svg class="hdr-ico" aria-hidden="true"><use href="#i-ticket" /></svg>
-          <span>Jarvis Ticket</span>
-        </span>
-        <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
-      </summary>
-
-      <form>
-        <label>
-          Ticket Title
-          <input id="title" type="text" />
-        </label>
-        <label>
-          Summary
-          <textarea id="summary" rows="2"></textarea>
-        </label>
-
-        <h2 class="steps-head">
-          <span>Step to Reproduce (<span id="step-count">0</span>)</span>
-          <button id="steps-clear" class="link-btn" type="button">Remove all</button>
-        </h2>
-
-        <div class="actions">
-          <button id="start" class="primary" type="button">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polygon points="6 3 20 12 6 21 6 3" />
-            </svg>
-            Start
-          </button>
-          <button id="stop" class="danger" type="button">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="6" y="6" width="12" height="12" rx="1" />
-            </svg>
-            Stop
-          </button>
-        </div>
-
-        <ol id="steps"></ol>
-
-        <label>
-          Expected Result
-          <textarea id="expected" rows="2"></textarea>
-        </label>
-        <label>
-          Actual Result
-          <textarea id="actual" rows="2"></textarea>
-        </label>
-        <label>
-          Device
-          <select id="device">
-            <option>Desktop</option>
-            <option>Mobile</option>
-            <option>Both</option>
-          </select>
-        </label>
-        <label>
-          Additional Notes
-          <textarea id="notes" rows="2"></textarea>
-        </label>
-      </form>
-
-      <h2>Preview</h2>
-      <pre id="preview"></pre>
-
-      <div class="actions">
-        <button id="copy" class="primary" type="button">
-          <svg class="ico-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="9" y="9" width="12" height="12" rx="2" />
-            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-          </svg>
-          <svg class="ico-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20 6 9 17l-5-5" />
-          </svg>
-          <span id="copy-label">Copy</span>
-        </button>
-        <button id="clear-form" type="button">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m7 21-4.3-4.3a2.4 2.4 0 0 1 0-3.4l9.6-9.6a2.4 2.4 0 0 1 3.4 0l5.6 5.6a2.4 2.4 0 0 1 0 3.4L13 21" />
-            <path d="M22 21H7" />
-            <path d="m5 11 9 9" />
-          </svg>
-          Clear
-        </button>
-      </div>
-    </details>
-
-    <p id="app-version" class="app-version"></p>
+        <p id="app-version" class="app-version"></p>
 
     <section id="console-page" class="console-page" hidden>
       <iframe id="console-frame" title="Console and API requests" src="about:blank"></iframe>

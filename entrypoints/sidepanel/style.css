@@ -109,6 +109,97 @@ header::after {
   filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.55));
 }
 
+.brand-switch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.brand-tab {
+  min-width: 0;
+  height: 54px;
+  padding: 0 10px;
+  gap: 9px;
+  border: 1px solid #2b3150;
+  border-radius: 13px;
+  background: #0d1321;
+  color: var(--muted);
+  opacity: 0.45;
+  filter: saturate(0.3);
+  transition:
+    opacity 0.15s ease,
+    filter 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.brand-tab:not(.is-active):hover {
+  opacity: 0.75;
+  filter: saturate(0.7);
+}
+
+.brand-tab img {
+  display: block;
+  height: 17px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.brand-mark {
+  width: 23px;
+  height: 23px;
+  flex: none;
+}
+
+.brand-word {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.12;
+}
+
+.brand-word strong {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+}
+
+.brand-word small {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #fdba74;
+}
+
+.brand-tab.is-active {
+  opacity: 1;
+  filter: none;
+}
+
+.brand-tab.linkreator.is-active {
+  border-color: #7d7dff;
+  background:
+    radial-gradient(120% 190% at 50% 128%, rgba(125, 125, 255, 0.34), transparent 68%),
+    #0c111d;
+  box-shadow:
+    0 0 0 1px rgba(125, 125, 255, 0.32) inset,
+    0 6px 20px rgba(125, 125, 255, 0.25);
+}
+
+.brand-tab.jarvis.is-active {
+  border-color: #f97316;
+  background:
+    radial-gradient(120% 190% at 50% 128%, rgba(249, 115, 22, 0.32), transparent 68%),
+    #0c111d;
+  box-shadow:
+    0 0 0 1px rgba(249, 115, 22, 0.32) inset,
+    0 6px 20px rgba(249, 115, 22, 0.25);
+}
+
 summary {
   list-style: none;
   cursor: pointer;

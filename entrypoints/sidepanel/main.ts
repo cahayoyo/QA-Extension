@@ -299,9 +299,24 @@ const ui = {
   mailBody: el<HTMLPreElement>('mail-body'),
   mailClear: el<HTMLButtonElement>('mail-clear'),
   appVersion: el<HTMLParagraphElement>('app-version'),
+  brandTabLinkreator: el<HTMLButtonElement>('brand-tab-linkreator'),
+  brandTabJarvis: el<HTMLButtonElement>('brand-tab-jarvis'),
+  brandLinkreator: el<HTMLElement>('brand-linkreator'),
+  brandJarvis: el<HTMLElement>('brand-jarvis'),
 }
 
 ui.appVersion.textContent = `v${browser.runtime.getManifest().version}`
+
+// Brand switch: one data group visible at a time, QA tooling stays below both.
+function setBrand(next: 'linkreator' | 'jarvis'): void {
+  const isLinkreator = next === 'linkreator'
+  ui.brandTabLinkreator.classList.toggle('is-active', isLinkreator)
+  ui.brandTabJarvis.classList.toggle('is-active', !isLinkreator)
+  ui.brandTabLinkreator.setAttribute('aria-pressed', String(isLinkreator))
+  ui.brandTabJarvis.setAttribute('aria-pressed', String(!isLinkreator))
+  ui.brandLinkreator.hidden = !isLinkreator
+  ui.brandJarvis.hidden = isLinkreator
+}
 
 let current: CaptureData | null = null
 let captureTabId: number | null = null
@@ -2191,6 +2206,8 @@ ui.openProduction.addEventListener('click', () => {
 })
 ui.shot.addEventListener('click', () => void takeShot())
 ui.record.addEventListener('click', () => void toggleVideo())
+ui.brandTabLinkreator.addEventListener('click', () => setBrand('linkreator'))
+ui.brandTabJarvis.addEventListener('click', () => setBrand('jarvis'))
 ui.viewMobile.addEventListener('click', () => void setViewport('mobile'))
 ui.viewDesktop.addEventListener('click', () => void setViewport('desktop'))
 ui.openConsole.addEventListener('click', () => showConsole(true))
