@@ -56,28 +56,31 @@ header {
   z-index: 30;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin-bottom: 11px;
-  padding: 10px 13px;
+  padding: 12px;
   overflow: hidden;
-  border: 1px solid #2b3150;
-  border-radius: 11px;
+  border: 1px solid rgba(124, 98, 240, 0.38);
+  border-radius: 14px;
   background:
-    radial-gradient(70% 170% at 92% 45%, rgba(86, 62, 230, 0.5), transparent 62%),
-    radial-gradient(55% 130% at 62% 130%, rgba(110, 78, 240, 0.28), transparent 60%),
-    linear-gradient(100deg, #0c111d 0%, #0c111d 42%, #171031 100%);
-  box-shadow: 0 10px 26px rgba(3, 5, 12, 0.45);
+    radial-gradient(70% 150% at 88% 125%, rgba(112, 78, 245, 0.42), transparent 62%),
+    radial-gradient(48% 120% at 52% 132%, rgba(139, 108, 255, 0.22), transparent 66%),
+    linear-gradient(101deg, #0a0e1c 0%, #0b1022 38%, #120f2e 72%, #1a1340 100%);
+  box-shadow:
+    0 10px 26px rgba(3, 5, 12, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
+/* Soft light sweep along the bottom edge, right of centre. */
 header::after {
   content: "";
   position: absolute;
-  right: -46px;
-  top: -78px;
-  width: 200px;
-  height: 200px;
+  left: 28%;
+  right: -12%;
+  bottom: -64px;
+  height: 130px;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 50%, rgba(104, 76, 255, 0.32), transparent 66%);
+  background: radial-gradient(closest-side, rgba(126, 92, 255, 0.34), transparent 72%);
   pointer-events: none;
 }
 
@@ -85,7 +88,8 @@ header::after {
   position: relative;
   z-index: 1;
   display: block;
-  height: 26px;
+  margin-left: 7px;
+  height: clamp(20px, 6.4vw, 27px);
   width: auto;
   flex: none;
 }
@@ -94,19 +98,68 @@ header::after {
   position: relative;
   z-index: 1;
   width: 1px;
-  height: 30px;
-  margin-left: auto;
+  height: clamp(24px, 6.8vw, 34px);
+  margin-left: 6px;
   flex: none;
-  background: linear-gradient(180deg, transparent, #495273, transparent);
+  background: linear-gradient(180deg, transparent, #525a76, transparent);
 }
 
-.partner {
+.hdr-tool {
   position: relative;
   z-index: 1;
-  display: block;
-  height: 16px;
-  width: auto;
-  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.55));
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.hdr-tool-ico {
+  width: clamp(14px, 4vw, 17px);
+  height: clamp(14px, 4vw, 17px);
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--accent);
+}
+
+.hdr-tool-name {
+  margin-left: 3px;
+  font-size: clamp(13.5px, 4.1vw, 17px);
+  font-weight: 700;
+  letter-spacing: 0;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hdr-tool-name em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+.hdr-ver {
+  margin-left: 3px;
+  padding: 3px 10px;
+  border: 1px solid rgba(141, 118, 255, 0.5);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #3a2c78, #2b2060);
+  color: #f4f0ff;
+  font-size: clamp(10px, 2.8vw, 12px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* Narrow panels: drop the hairline so the larger wordmark still fits. */
+@media (max-width: 350px) {
+  .hdr-sep {
+    display: none;
+  }
 }
 
 .brand-switch {
@@ -638,12 +691,34 @@ button:focus-visible {
   background: linear-gradient(90deg, transparent, var(--line), transparent);
 }
 
-/* Section breaks: solid instead of a fading hairline. */
+/* Section breaks: hairline that fades in from the edges and brightens at the centre. */
 .divider.section {
-  height: 3px;
-  margin: 8px 0 18px;
+  position: relative;
+  height: 1px;
+  margin: 14px 0 18px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.65);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--line) 18%,
+    rgba(167, 139, 250, 0.55) 50%,
+    var(--line) 82%,
+    transparent
+  );
+}
+
+/* Small diamond node marks the section break. */
+.divider.section::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border-radius: 1.5px;
+  background: linear-gradient(135deg, #c4b5fd, #7c5cf0);
+  box-shadow: 0 0 10px rgba(167, 139, 250, 0.45);
 }
 
 .actions.center {
@@ -2718,10 +2793,10 @@ li {
   border-radius: 7px;
 }
 
-.app-version {
-  margin: 18px 0 0;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-align: center;
-  color: #ffffff;
+/* Sub-views keep the back arrow + product name; the logo would crowd 320px. */
+body.gen-open header .brand,
+body.gen-open header .hdr-sep,
+body.console-open header .brand,
+body.console-open header .hdr-sep {
+  display: none;
 }

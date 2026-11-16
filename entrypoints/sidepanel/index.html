@@ -165,7 +165,11 @@
       </button>
       <img class="brand" src="../../assets/logo-mea-dark.png" alt="MEA Digital Marketing" />
       <span class="hdr-sep" aria-hidden="true"></span>
-      <img class="partner" src="../../assets/LogoLinkreator.png" alt="Linkreator" />
+      <div class="hdr-tool">
+        <svg class="hdr-tool-ico" aria-hidden="true"><use href="#i-rocket" /></svg>
+        <span class="hdr-tool-name"><strong>MEA</strong> <em>Toolkit</em></span>
+        <span id="app-version" class="hdr-ver"></span>
+      </div>
     </header>
 
     <div class="brand-switch" role="group" aria-label="Panel scope">
@@ -1212,8 +1216,6 @@
       </button>
     </div>
 
-    <div class="divider section" role="separator"></div>
-
     <div class="actions center">
       <button id="shot" type="button">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1350,8 +1352,6 @@
         Mobile View
       </button>
     </div>
-
-        <p id="app-version" class="app-version"></p>
 
     <section id="console-page" class="console-page" hidden>
       <iframe id="console-frame" title="Console and API requests" src="about:blank"></iframe>

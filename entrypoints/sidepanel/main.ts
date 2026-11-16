@@ -298,7 +298,7 @@ const ui = {
   mailCodes: el<HTMLDivElement>('mail-codes'),
   mailBody: el<HTMLPreElement>('mail-body'),
   mailClear: el<HTMLButtonElement>('mail-clear'),
-  appVersion: el<HTMLParagraphElement>('app-version'),
+  appVersion: el<HTMLSpanElement>('app-version'),
   tokenCount: el<HTMLSpanElement>('token-count'),
   transactionCount: el<HTMLSpanElement>('transaction-count'),
   withdrawalCount: el<HTMLSpanElement>('withdrawal-count'),
