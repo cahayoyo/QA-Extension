@@ -1591,13 +1591,16 @@ async function takeShot(): Promise<void> {
   ui.shot.disabled = true
   try {
     const response = (await browser.runtime.sendMessage({ type: 'qa:screenshot' })) as ScreenshotResponse
-    if (!response?.ok) return
+    if (!response?.ok) {
+      alert(response?.error ?? 'The screenshot could not be taken')
+      return
+    }
     shotDataUrl = response.dataUrl
     ui.shotPreview.src = response.dataUrl
     ui.shotCard.hidden = false
     updatePreview()
-  } catch {
-    // screenshot stays as-is on failure
+  } catch (error) {
+    alert(error instanceof Error ? error.message : String(error))
   } finally {
     ui.shot.disabled = false
   }

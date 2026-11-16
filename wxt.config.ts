@@ -19,6 +19,7 @@ export default defineConfig({
       'system.display',
     ],
     host_permissions: [
+      '<all_urls>',
       'https://linkreator.id/*',
       'https://staging.linkreator.id/*',
       'https://api-sebari.linkreator.id/*',

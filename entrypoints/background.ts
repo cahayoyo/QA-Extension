@@ -167,10 +167,10 @@ async function activeTabId(): Promise<number | null> {
 // always matched without the "tabs" permission, so filter the list here.
 async function linkreatorTabId(): Promise<number | null> {
   const tabs = await browser.tabs.query({})
-  const found = tabs.find(
+  const links = tabs.filter(
     (tab) => tab.id != null && /^https:\/\/(staging\.)?linkreator\.id\//.test(tab.url ?? ''),
   )
-  return found?.id ?? null
+  return (links.find((tab) => tab.active) ?? links[0])?.id ?? null
 }
 
 // Screenshot and tabCapture only reach the page the user is on, and chrome://
