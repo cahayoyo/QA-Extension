@@ -43,7 +43,7 @@ import {
   clearNetwork,
   listNetwork,
 } from '../utils/network-log'
-import { pickJarvisTasks } from '../utils/jarvis'
+import { JARVIS_BASE, pickJarvisTasks } from '../utils/jarvis'
 import { fitWindowBounds, type ViewportSnapshot } from '../utils/viewport'
 
 // Steps are small, so keep enough of them that API groups from the start of a
@@ -58,6 +58,14 @@ const VIEWPORT_KEY = 'qa:viewport'
 const JARVIS_TASKS_KEY = 'qa:jarvis-tasks'
 const JARVIS_TTL_MS = 5 * 60 * 1000
 const MOBILE_VIEWPORT = { width: 425, height: 765 }
+// Get Data no longer needs an open tab. It opens a hidden tab, waits for the
+// content script, then closes it again, the same way the Yopmail reader works.
+const AUTO_TAB_ATTEMPTS = 30
+const AUTO_TAB_POLL_MS = 500
+const LINKREACTOR_FETCH_TARGETS = [
+  { url: 'https://staging.linkreator.id/', prefix: 'https://staging.linkreator.id/' },
+  { url: 'https://linkreator.id/', prefix: 'https://linkreator.id/' },
+] as const
 const API_FILTER = {
   urls: [
     'https://linkreator.id/api/*',
@@ -82,6 +90,10 @@ const queues = new Map<number, Promise<unknown>>()
 // unit of work, so cancelling closes it and stops the polling loop.
 type YopmailRun = { requestId: string; tabId: number | null; cancelled: boolean }
 let yopmailRun: YopmailRun | null = null
+
+// Hidden tabs opened just to read data. They must not feed the panel as the
+// current tab, and capture/record must skip them.
+const hiddenFetchTabs = new Set<number>()
 
 function stateKey(tabId: number): string {
   return `${STATE_PREFIX}${tabId}`
@@ -174,7 +186,21 @@ async function activeTabId(): Promise<number | null> {
 async function linkreatorTabId(): Promise<number | null> {
   const tabs = await browser.tabs.query({})
   const links = tabs.filter(
-    (tab) => tab.id != null && /^https:\/\/(staging\.)?linkreator\.id\//.test(tab.url ?? ''),
+    (tab) =>
+      tab.id != null &&
+      !hiddenFetchTabs.has(tab.id) &&
+      /^https:\/\/(staging\.)?linkreator\.id\//.test(tab.url ?? ''),
+  )
+  return (links.find((tab) => tab.active) ?? links[0])?.id ?? null
+}
+
+async function linkreatorTabIdFor(prefix: string): Promise<number | null> {
+  const tabs = await browser.tabs.query({})
+  const links = tabs.filter(
+    (tab) =>
+      tab.id != null &&
+      !hiddenFetchTabs.has(tab.id) &&
+      (tab.url ?? '').startsWith(prefix),
   )
   return (links.find((tab) => tab.active) ?? links[0])?.id ?? null
 }
@@ -318,6 +344,97 @@ async function requestJarvis(tabId: number): Promise<JarvisFetchResponse> {
   }
 }
 
+async function readJarvisInBackgroundTab(): Promise<JarvisFetchResponse> {
+  let tabId: number | null = null
+  try {
+    const tab = await browser.tabs.create({ url: JARVIS_BASE, active: false })
+    tabId = tab.id ?? null
+    if (tabId == null) {
+      return { ok: false, status: 0, step: 'me', error: 'Could not open a Jarvis tab.' }
+    }
+    hiddenFetchTabs.add(tabId)
+
+    for (let attempt = 0; attempt < AUTO_TAB_ATTEMPTS; attempt++) {
+      // The tab may still be on its initial document; asking then would hit the
+      // wrong origin and look like a network error.
+      const current = await browser.tabs.get(tabId).catch(() => null)
+      if (current?.url?.startsWith(JARVIS_BASE)) {
+        try {
+          const fetched = await requestJarvis(tabId)
+          // status 0 means the request never reached Jarvis, so keep waiting.
+          if (fetched && (fetched.ok || fetched.status > 0)) return fetched
+        } catch {
+          // the content script is not ready yet
+        }
+      }
+      await new Promise((resolve) => setTimeout(resolve, AUTO_TAB_POLL_MS))
+    }
+    return { ok: false, status: 0, step: 'me', error: 'Jarvis did not respond.' }
+  } catch (error) {
+    return { ok: false, status: 0, step: 'me', error: String(error) }
+  } finally {
+    if (tabId != null) {
+      hiddenFetchTabs.delete(tabId)
+      await browser.tabs.remove(tabId).catch(() => undefined)
+    }
+  }
+}
+
+async function readLinkreatorInBackgroundTab(
+  url: string,
+  prefix: string,
+): Promise<PageInfo | null> {
+  let tabId: number | null = null
+  try {
+    const tab = await browser.tabs.create({ url, active: false })
+    tabId = tab.id ?? null
+    if (tabId == null) return null
+    hiddenFetchTabs.add(tabId)
+
+    for (let attempt = 0; attempt < AUTO_TAB_ATTEMPTS; attempt++) {
+      // Ignore a page that still belongs to a previous document while the new
+      // navigation commits; only trust an answer from the requested site.
+      const current = await browser.tabs.get(tabId).catch(() => null)
+      if (current?.url?.startsWith(prefix)) {
+        const page = await refreshTabPage(tabId)
+        if (page?.url.startsWith(prefix)) return page
+      }
+      await new Promise((resolve) => setTimeout(resolve, AUTO_TAB_POLL_MS))
+    }
+    return null
+  } catch {
+    return null
+  } finally {
+    if (tabId != null) {
+      hiddenFetchTabs.delete(tabId)
+      await browser.tabs.remove(tabId).catch(() => undefined)
+    }
+  }
+}
+
+// Staging is the default QA environment, so check it before production. A tab
+// that answered without a user is proof that environment is logged out, which
+// saves opening a hidden tab for it later.
+async function loadLinkreatorMeta(): Promise<MetaResponse> {
+  const checkedOut = new Set<string>()
+
+  for (const target of LINKREACTOR_FETCH_TARGETS) {
+    const tabId = await linkreatorTabIdFor(target.prefix)
+    if (tabId == null) continue
+    const page = await refreshTabPage(tabId)
+    if (page?.user) return { ok: true, data: page }
+    if (page) checkedOut.add(target.prefix)
+  }
+
+  for (const target of LINKREACTOR_FETCH_TARGETS) {
+    if (checkedOut.has(target.prefix)) continue
+    const page = await readLinkreatorInBackgroundTab(target.url, target.prefix)
+    if (page?.user) return { ok: true, data: page }
+  }
+
+  return { ok: true, data: null }
+}
+
 async function readYopmail(payload: {
   login: string
   mailId?: string
@@ -391,25 +508,26 @@ async function loadJarvisTasks(force: boolean): Promise<JarvisTasksResponse> {
 
   const tabs = await browser.tabs.query({ url: 'https://jarvis.smarketing.id/*' })
   const tab =
-    tabs.find((item) => item.id != null && item.status === 'complete' && !item.discarded) ??
-    tabs.find((item) => item.id != null && !item.discarded)
-  if (tab?.id == null) {
-    return {
-      ok: false,
-      reason: 'no-tab',
-      error: 'Open a logged-in Jarvis tab, then click Get Data.',
-    }
-  }
+    tabs.find(
+      (item) =>
+        item.id != null && !hiddenFetchTabs.has(item.id) && item.status === 'complete' && !item.discarded,
+    ) ??
+    tabs.find((item) => item.id != null && !hiddenFetchTabs.has(item.id) && !item.discarded)
 
   let fetched: JarvisFetchResponse
-  try {
-    fetched = await requestJarvis(tab.id)
-  } catch (error) {
-    return {
-      ok: false,
-      reason: 'network',
-      error: `Failed to reach the Jarvis tab: ${String(error)}`,
+  if (tab?.id != null) {
+    try {
+      fetched = await requestJarvis(tab.id)
+    } catch (error) {
+      return {
+        ok: false,
+        reason: 'network',
+        error: `Failed to reach the Jarvis tab: ${String(error)}`,
+      }
     }
+  } else {
+    // No Jarvis tab is open: read it from a hidden tab that closes itself.
+    fetched = await readJarvisInBackgroundTab()
   }
 
   if (!fetched?.ok) {
@@ -417,13 +535,16 @@ async function loadJarvisTasks(force: boolean): Promise<JarvisTasksResponse> {
       return {
         ok: false,
         reason: 'unauthorized',
-        error: 'Jarvis session expired. Log in again in the Jarvis tab, then click Get Data.',
+        error: 'Not signed in to Jarvis. Log in, then click Get Data again.',
       }
     }
     return {
       ok: false,
-      reason: 'network',
-      error: `Jarvis returned an error (${fetched?.error ?? 'unknown'}).`,
+      reason: tab?.id == null ? 'no-tab' : 'network',
+      error:
+        tab?.id == null
+          ? `Could not read Jarvis (${fetched?.error ?? 'unknown'}). Open Jarvis, log in, then try again.`
+          : `Jarvis returned an error (${fetched?.error ?? 'unknown'}).`,
     }
   }
 
@@ -448,6 +569,8 @@ async function handle(
         await mutate(senderTabId, (state) => {
           state.page = message.payload
         })
+        // Hidden Get Data tabs are transient; do not replace the panel's page.
+        if (hiddenFetchTabs.has(senderTabId)) return { ok: true }
       }
       // keep an open panel in sync with route, user, and viewport changes
       void browser.runtime
@@ -540,10 +663,9 @@ async function handle(
       return { ok: true, tabId }
     }
     case 'qa:meta': {
-      // Any open Linkreator tab will do, not only the focused one.
-      const tabId = (await linkreatorTabId()) ?? (await activeTabId())
-      if (tabId == null) return { ok: true, data: null }
-      return { ok: true, data: await refreshTabPage(tabId) }
+      // No open Linkreator tab is required; staging then production are checked,
+      // opening hidden tabs when necessary.
+      return await loadLinkreatorMeta()
     }
     case 'qa:capture': {
       const tabId = message.payload?.tabId ?? (await activeTabId())

@@ -628,7 +628,8 @@ function jarvisRow(task: JarvisTaskItem): HTMLAnchorElement {
 function renderJarvis(): void {
   ui.jarvisRefresh.disabled = jarvisLoading
   ui.jarvisRefresh.classList.toggle('loading', jarvisLoading)
-  ui.jarvisOpen.hidden = jarvisError?.reason !== 'no-tab'
+  ui.jarvisOpen.hidden =
+    jarvisError?.reason !== 'no-tab' && jarvisError?.reason !== 'unauthorized'
 
   const all = jarvis?.tasks ?? []
   const query = jarvisQuery.trim().toLowerCase()
