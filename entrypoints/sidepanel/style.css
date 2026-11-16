@@ -1876,7 +1876,6 @@ li {
 }
 
 #jarvis-refresh,
-#jarvis-open,
 #start,
 #copy {
   background: linear-gradient(180deg, #ee6a28, #e2560f);
@@ -1885,11 +1884,26 @@ li {
 }
 
 #jarvis-refresh:hover:not(:disabled),
-#jarvis-open:hover,
 #start:hover:not(:disabled),
 #copy:hover {
   background: linear-gradient(180deg, #f27a3c, #e8621f);
   border-color: #ee6a28;
+}
+
+#jarvis-open {
+  flex: 0 0 auto;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 10px;
+  border-color: #c2410c;
+  background: #ea580c;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+#jarvis-open:hover {
+  border-color: #f97316;
+  background: #f97316;
 }
 
 .jarvis-role {
