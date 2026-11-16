@@ -2,9 +2,9 @@ import { defineConfig } from 'wxt'
 
 export default defineConfig({
   manifest: {
-    name: 'QA Jarvis Extension',
-    description: 'colak colek moonraker',
-    version: '1.0.3',
+    name: 'MEA Toolkit',
+    description: 'QA toolkit for MEA: user data, mail, console, and bug reports.',
+    version: '1.0.4',
     permissions: [
       'storage',
       'unlimitedStorage',
@@ -27,7 +27,7 @@ export default defineConfig({
       'https://jarvis.smarketing.id/*',
     ],
     action: {
-      default_title: 'QA Jarvis Extension',
+      default_title: 'MEA Toolkit',
     },
   },
 })
