@@ -1,11 +1,11 @@
 import { browser } from 'wxt/browser'
+import { CAPTURE_LIMITS, startClip, type ClipSession, type RecordedClip } from '../../utils/recorder'
 import type { OffscreenMessage, OffscreenResponse, VideoClip } from '../../utils/types'
 
 const MAX_MS = 5 * 60 * 1000
 
 let stream: MediaStream | null = null
-let recorder: MediaRecorder | null = null
-let chunks: Blob[] = []
+let session: ClipSession | null = null
 let startedAt = 0
 let base = 'qa-recording'
 let capTimer: number | null = null
@@ -15,33 +15,25 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-function pickMimeType(): string {
-  const candidates = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
-  return candidates.find((type) => MediaRecorder.isTypeSupported(type)) ?? ''
-}
-
 function tabConstraints(streamId: string): MediaStreamConstraints {
-  const source = { mandatory: { chromeMediaSource: 'tab', chromeMediaSourceId: streamId } }
+  const source = {
+    mandatory: { chromeMediaSource: 'tab', chromeMediaSourceId: streamId, ...CAPTURE_LIMITS },
+  }
   return { audio: false, video: source } as unknown as MediaStreamConstraints
 }
 
 async function start(streamId: string, name: string): Promise<void> {
-  if (recorder && recorder.state !== 'inactive') return
+  if (session) return
 
   base = name
-  stream = await navigator.mediaDevices.getUserMedia(tabConstraints(streamId))
-
-  chunks = []
-  const mimeType = pickMimeType()
-  recorder = new MediaRecorder(stream, {
-    ...(mimeType ? { mimeType } : {}),
-    videoBitsPerSecond: 2_500_000,
-  })
-  recorder.ondataavailable = (event) => {
-    if (event.data.size > 0) chunks.push(event.data)
+  const media = await navigator.mediaDevices.getUserMedia(tabConstraints(streamId))
+  try {
+    session = await startClip(media)
+  } catch (error) {
+    media.getTracks().forEach((track) => track.stop())
+    throw error
   }
-  recorder.start(1000)
-
+  stream = media
   startedAt = Date.now()
   capTimer = window.setTimeout(() => {
     void finish(true).catch(() => undefined)
@@ -56,31 +48,27 @@ function finish(notify: boolean): Promise<VideoClip> {
       clearTimeout(capTimer)
       capTimer = null
     }
-    const active = recorder
+    const active = session
     if (!active) throw new Error('No recording in progress')
 
     const durationMs = startedAt ? Date.now() - startedAt : 0
-    if (active.state !== 'inactive') {
-      await new Promise<void>((resolve) => {
-        active.onstop = () => resolve()
-        active.stop()
-      })
+    let recorded: RecordedClip
+    try {
+      recorded = await active.stop()
+    } finally {
+      stream?.getTracks().forEach((track) => track.stop())
+      session = null
+      stream = null
+      startedAt = 0
     }
-
-    const blob = new Blob(chunks, { type: 'video/webm' })
-    chunks = []
-    active.stream.getTracks().forEach((track) => track.stop())
-    recorder = null
-    stream = null
-    startedAt = 0
 
     // Offscreen documents only get the runtime API, so the panel downloads this
     // URL through the service worker. It stays valid until revoked or discarded.
     const clip: VideoClip = {
-      url: URL.createObjectURL(blob),
-      filename: `${base}.webm`,
+      url: URL.createObjectURL(recorded.blob),
+      filename: `${base}.${recorded.extension}`,
       durationMs,
-      bytes: blob.size,
+      bytes: recorded.blob.size,
     }
     if (notify) {
       void browser.runtime.sendMessage({ type: 'qa:video-finished', payload: clip }).catch(() => undefined)

@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser'
 import { envLabel } from '../../utils/env'
+import { CAPTURE_LIMITS, startClip, type ClipSession } from '../../utils/recorder'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
 import { formatIdr, parseIdr } from '../../utils/idr'
 import { JARVIS_BASE } from '../../utils/jarvis'
@@ -409,11 +410,10 @@ const DIGITAL_LINKS: Record<
 // shortcut: closing the panel ends a picked window recording, move it to a
 // hidden recorder tab once a recording must survive the panel.
 type LocalRecording = {
-  recorder: MediaRecorder
+  session: ClipSession
   stream: MediaStream
-  chunks: Blob[]
   startedAt: number
-  filename: string
+  base: string
   cap: number
 }
 
@@ -1871,9 +1871,9 @@ async function chooseScreen(): Promise<{ id?: string; cancelled: boolean }> {
   }
 }
 
-function pickMimeType(): string {
-  const candidates = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
-  return candidates.find((type) => MediaRecorder.isTypeSupported(type)) ?? ''
+function baseName(filename: string): string {
+  const dot = filename.lastIndexOf('.')
+  return dot > 0 ? filename.slice(0, dot) : filename
 }
 
 async function startLocal(desktopId: string): Promise<VideoState> {
@@ -1884,26 +1884,30 @@ async function startLocal(desktopId: string): Promise<VideoState> {
 
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: false,
-    video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: desktopId } },
+    video: {
+      mandatory: {
+        chromeMediaSource: 'desktop',
+        chromeMediaSourceId: desktopId,
+        ...CAPTURE_LIMITS,
+      },
+    },
   } as unknown as MediaStreamConstraints)
 
-  const mimeType = pickMimeType()
-  const recorder = new MediaRecorder(stream, {
-    ...(mimeType ? { mimeType } : {}),
-    videoBitsPerSecond: 2_500_000,
-  })
+  let session: ClipSession
+  try {
+    session = await startClip(stream)
+  } catch (error) {
+    stream.getTracks().forEach((track) => track.stop())
+    throw error
+  }
+
   const active: LocalRecording = {
-    recorder,
+    session,
     stream,
-    chunks: [],
     startedAt: source.state.startedAt,
-    filename: source.state.filename,
+    base: baseName(source.state.filename),
     cap: 0,
   }
-  recorder.ondataavailable = (event) => {
-    if (event.data.size > 0) active.chunks.push(event.data)
-  }
-  recorder.start(1000)
 
   local = active
   active.cap = window.setTimeout(() => void finishLocal(), MAX_MS)
@@ -1917,20 +1921,15 @@ async function stopLocal(): Promise<VideoClip> {
   if (active.cap) clearTimeout(active.cap)
 
   const durationMs = Date.now() - active.startedAt
-  if (active.recorder.state !== 'inactive') {
-    await new Promise<void>((resolve) => {
-      active.recorder.onstop = () => resolve()
-      active.recorder.stop()
-    })
-  }
+  const recorded = await active.session.stop().finally(() => {
+    active.stream.getTracks().forEach((track) => track.stop())
+  })
 
-  const blob = new Blob(active.chunks, { type: 'video/webm' })
-  active.stream.getTracks().forEach((track) => track.stop())
   return {
-    url: URL.createObjectURL(blob),
-    filename: active.filename,
+    url: URL.createObjectURL(recorded.blob),
+    filename: `${active.base}.${recorded.extension}`,
     durationMs,
-    bytes: blob.size,
+    bytes: recorded.blob.size,
   }
 }
 

@@ -701,7 +701,7 @@ async function handle(
           await closeOffscreen()
           return { ok: false, error: started?.error ?? 'The recorder did not start' }
         }
-        const video: VideoState = { tabId, startedAt: Date.now(), filename: `${base}.webm` }
+        const video: VideoState = { tabId, startedAt: Date.now(), filename: `${base}.mp4` }
         await browser.storage.session.set({ [VIDEO_KEY]: video })
         return { ok: true, state: video }
       } catch (error) {
@@ -718,7 +718,7 @@ async function handle(
       try {
         const state = await loadState(tabId)
         const base = videoFilename(state.page, tabId)
-        return { ok: true, state: { tabId, startedAt: Date.now(), filename: `${base}.webm` } }
+        return { ok: true, state: { tabId, startedAt: Date.now(), filename: `${base}.mp4` } }
       } catch (error) {
         return { ok: false, error: errorText(error) }
       }

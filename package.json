@@ -9,12 +9,15 @@
     "build": "wxt build",
     "zip": "wxt zip && node scripts/release-zip.mjs",
     "compile": "tsc --noEmit",
-    "test": "node tests/report.test.ts && node tests/network-groups.test.ts && node tests/network-log.test.ts && node tests/json-highlight.test.ts && node tests/curl.test.ts && node tests/search.test.ts && node tests/product.test.ts && node tests/idr.test.ts && node tests/product-names.test.ts && node tests/jarvis.test.ts && node tests/viewport.test.ts && node tests/yopmail.test.ts",
+    "test": "node tests/report.test.ts && node tests/recorder.test.ts && node tests/network-groups.test.ts && node tests/network-log.test.ts && node tests/json-highlight.test.ts && node tests/curl.test.ts && node tests/search.test.ts && node tests/product.test.ts && node tests/idr.test.ts && node tests/product-names.test.ts && node tests/jarvis.test.ts && node tests/viewport.test.ts && node tests/yopmail.test.ts",
     "postinstall": "wxt prepare"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
     "typescript": "^7.0.2",
     "wxt": "^0.21.5"
+  },
+  "dependencies": {
+    "mp4-muxer": "^5.2.2"
   }
 }
