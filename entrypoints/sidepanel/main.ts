@@ -794,7 +794,13 @@ function renderMailList(): void {
       const meta = document.createElement('span')
       meta.className = 'mail-item-meta'
       meta.textContent = mailMeta(mail)
-      button.append(subject, meta)
+      const body = document.createElement('span')
+      body.className = 'mail-item-text'
+      body.append(subject, meta)
+      const badge = document.createElement('span')
+      badge.className = 'mail-item-ico'
+      badge.append(icon('i-mail', 'mail-item-ico-svg'))
+      button.append(badge, body)
       return button
     }),
   )
@@ -824,11 +830,16 @@ function renderMailDetail(mail: YopmailMailBody | null): void {
   ui.mailBody.textContent = mail.text.slice(0, 8000)
 }
 
+const copyTimers = new WeakMap<HTMLButtonElement, number>()
+
 async function copyCode(button: HTMLButtonElement): Promise<void> {
   try {
     await navigator.clipboard.writeText(button.textContent ?? '')
-    button.classList.add('copied')
-    window.setTimeout(() => button.classList.remove('copied'), 1200)
+    const swap = (name: string, className = 'mail-code-ico') =>
+      button.querySelector('.mail-code-ico')?.replaceWith(icon(name, className))
+    swap('i-check', 'mail-code-ico copied')
+    window.clearTimeout(copyTimers.get(button))
+    copyTimers.set(button, window.setTimeout(() => swap('i-copy'), 1200))
   } catch {
     // clipboard may be unavailable
   }
