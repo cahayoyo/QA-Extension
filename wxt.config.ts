@@ -4,7 +4,7 @@ export default defineConfig({
   manifest: {
     name: 'QA Jarvis Extension',
     description: 'colak colek moonraker',
-    version: '1.0.2',
+    version: '1.0.3',
     permissions: [
       'storage',
       'unlimitedStorage',
