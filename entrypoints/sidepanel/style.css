@@ -1960,6 +1960,11 @@ li {
   gap: 6px;
 }
 
+/* The button row already sits above the card's own bottom padding. */
+.jarvis-ticket > .actions {
+  margin-bottom: 0;
+}
+
 #jarvis-ticket > summary,
 #jarvis-form > summary {
   border-bottom-color: color-mix(in srgb, #e2560f 45%, transparent);
