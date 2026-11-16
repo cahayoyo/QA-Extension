@@ -347,11 +347,11 @@ const MAX_MS = 5 * 60 * 1000
 
 const APPOINTMENT_ONLINE_LINKS: Record<
   AppointmentOnline,
-  { label: string; placeholder: string }
+  { label: string; placeholder: string; value: string }
 > = {
-  google_meet: { label: 'Google Meet Link', placeholder: 'meet.google.com' },
-  zoom: { label: 'Zoom Link', placeholder: 'zoom.us' },
-  other: { label: 'Link Lain', placeholder: 'https://...' },
+  google_meet: { label: 'Google Meet Link', placeholder: 'meet.google.com', value: 'meet.google.com' },
+  zoom: { label: 'Zoom Link', placeholder: 'zoom.us', value: 'zoom.us' },
+  other: { label: 'Link Lain', placeholder: 'https://...', value: 'linkreator.id' },
 }
 
 const TYPE_DEFAULT_NAME: Record<ProductType, string> = {
@@ -2197,7 +2197,10 @@ ui.autoAppointmentMode.addEventListener('click', (event) => {
   renderAppointmentMode()
 })
 ui.autoAppointmentOnsite.addEventListener('change', renderAppointmentMode)
-ui.autoAppointmentPlatform.addEventListener('change', renderAppointmentMode)
+ui.autoAppointmentPlatform.addEventListener('change', () => {
+  ui.autoAppointmentPoint.value = APPOINTMENT_ONLINE_LINKS[appointmentOnline()].value
+  renderAppointmentMode()
+})
 ui.autoPlatform.addEventListener('click', (event) => {
   if (!(event.target instanceof Element)) return
   const button = event.target.closest<HTMLButtonElement>('[data-platform]')
