@@ -3,7 +3,7 @@ import { envLabel } from '../../utils/env'
 import { CAPTURE_LIMITS, startClip, type ClipSession } from '../../utils/recorder'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
 import { formatIdr, parseIdr } from '../../utils/idr'
-import { JARVIS_BASE } from '../../utils/jarvis'
+import { JARVIS_BASE, jarvisTaskCopy } from '../../utils/jarvis'
 import { cleanLogin, findCodes, inboxUrl, loginValid } from '../../utils/yopmail'
 import {
   appointmentError,
@@ -560,6 +560,12 @@ const JARVIS_TYPE_ICON: Record<string, string> = {
   defect: 'i-alert',
 }
 
+// Long Jarvis status names crowd the card rail, so the pill shortens them.
+const JARVIS_STATUS_LABEL: Record<string, string> = {
+  waiting_for_acceptance: 'WFA',
+  waiting_for_deployment: 'WFD',
+}
+
 function jarvisTypeChip(task: JarvisTaskItem): HTMLSpanElement | null {
   const code = task.taskType.toLowerCase()
   if (!code) return null
@@ -580,10 +586,37 @@ function jarvisAssigneeChip(task: JarvisTaskItem): HTMLSpanElement {
   return chip
 }
 
-function jarvisRow(task: JarvisTaskItem): HTMLAnchorElement {
+function jarvisCopyButton(task: JarvisTaskItem): HTMLButtonElement {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'jarvis-copy'
+  button.title = 'Copy key, title, and link'
+  button.setAttribute('aria-label', `Copy ${task.key}`)
+  button.append(icon('i-copy', 'jarvis-copy-ico'))
+  button.addEventListener('click', () => {
+    void (async () => {
+      try {
+        await navigator.clipboard.writeText(jarvisTaskCopy(task))
+      } catch {
+        return // clipboard may be unavailable
+      }
+      const swap = (name: string, className: string) =>
+        button.querySelector('.jarvis-copy-ico')?.replaceWith(icon(name, className))
+      swap('i-check', 'jarvis-copy-ico is-done')
+      window.clearTimeout(copyTimers.get(button))
+      copyTimers.set(button, window.setTimeout(() => swap('i-copy', 'jarvis-copy-ico'), 1200))
+    })()
+  })
+  return button
+}
+
+function jarvisRow(task: JarvisTaskItem): HTMLDivElement {
+  const card = document.createElement('div')
+  card.className = 'jarvis-task'
+  card.dataset.status = task.statusCode
+
   const link = document.createElement('a')
-  link.className = 'jarvis-task'
-  link.dataset.status = task.statusCode
+  link.className = 'jarvis-task-link'
   link.href = task.url
   link.target = '_blank'
   link.rel = 'noreferrer'
@@ -627,25 +660,29 @@ function jarvisRow(task: JarvisTaskItem): HTMLAnchorElement {
     const label = document.createElement('span')
     label.textContent = metaText
     meta.append(icon('i-layers', 'jarvis-meta-ico'), label)
-    if (task.parentKey && task.parentTitle) meta.title = `Parent: ${task.parentKey} ${task.parentTitle}`
+    if (task.parentKey && task.parentTitle) link.title = `Parent: ${task.parentKey} ${task.parentTitle}`
     body.append(meta)
   }
+  link.append(body)
 
   const rail = document.createElement('div')
   rail.className = 'jarvis-rail'
+  rail.append(jarvisCopyButton(task))
   if (task.statusName) {
     const status = document.createElement('span')
     status.className = 'pill jarvis-pill'
     status.dataset.status = task.statusCode
-    status.append(icon(JARVIS_STATUS_ICON[task.statusCode] ?? 'i-circle', 'jarvis-pico'), task.statusName)
+    const label = JARVIS_STATUS_LABEL[task.statusCode] ?? task.statusName
+    status.title = label === task.statusName ? '' : task.statusName
+    status.append(icon(JARVIS_STATUS_ICON[task.statusCode] ?? 'i-circle', 'jarvis-pico'), label)
     rail.append(status)
   }
   const arrow = document.createElement('span')
   arrow.className = 'jarvis-chev'
   arrow.textContent = '>'
 
-  link.append(body, rail, arrow)
-  return link
+  card.append(link, rail, arrow)
+  return card
 }
 
 function renderJarvis(): void {

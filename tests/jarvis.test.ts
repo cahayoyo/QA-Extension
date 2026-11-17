@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { JARVIS_BASE, pickJarvisTasks } from '../utils/jarvis.ts'
+import { JARVIS_BASE, jarvisTaskCopy, pickJarvisTasks } from '../utils/jarvis.ts'
 
 const me = { id: 6, name: 'Anugerah Cahaya Utama', job_role: 'te' }
 
@@ -131,5 +131,15 @@ assert.equal(handoff.tasks[0]?.assignedToMe, false)
 assert.equal(handoff.tasks[0]?.assigneeName, 'Silvi Prisillia Louismono')
 assert.equal(handoff.tasks[1]?.assignedToMe, true)
 assert.equal(handoff.tasks[2]?.assigneeName, '')
+
+// Copy text: role, key, title, link on one line.
+assert.equal(
+  jarvisTaskCopy(result.tasks[0]!),
+  `TE MEA-101 Mine sub ${JARVIS_BASE}/projects/1/tasks/MEA-101`,
+)
+assert.equal(
+  jarvisTaskCopy({ ...result.tasks[0]!, workCategory: null }),
+  `MEA-101 Mine sub ${JARVIS_BASE}/projects/1/tasks/MEA-101`,
+)
 
 console.log('jarvis.test: ok')

@@ -24,6 +24,11 @@ function priorityRank(priority: string): number {
   return match ? Number(match[1]) : 99
 }
 
+// One-line paste for bug reports: role, key, title, link.
+export function jarvisTaskCopy(task: JarvisTaskItem): string {
+  return [task.workCategory, task.key, task.title, task.url].filter(Boolean).join(' ')
+}
+
 export function pickJarvisTasks(me: unknown, sprint: unknown, now = Date.now()): JarvisMyTasks {
   const user = record(me)
   const userId = Number(user.id)
