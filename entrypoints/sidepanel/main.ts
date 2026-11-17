@@ -615,11 +615,14 @@ function jarvisRow(task: JarvisTaskItem): HTMLDivElement {
   card.className = 'jarvis-task'
   card.dataset.status = task.statusCode
 
+  // Empty overlay link: the card stays one clickable link while the copy
+  // button is a real sibling button, not a button inside an anchor.
   const link = document.createElement('a')
   link.className = 'jarvis-task-link'
   link.href = task.url
   link.target = '_blank'
   link.rel = 'noreferrer'
+  link.setAttribute('aria-label', `${task.key} ${task.title}`)
 
   const body = document.createElement('div')
   body.className = 'jarvis-body'
@@ -643,6 +646,7 @@ function jarvisRow(task: JarvisTaskItem): HTMLDivElement {
   for (const chip of [jarvisTypeChip(task), jarvisChip(task.workCategory)]) {
     if (chip) top.append(chip)
   }
+  top.append(jarvisCopyButton(task))
   // Tasks you created for someone else still show up; label the handoff.
   if (!task.assignedToMe) top.append(jarvisAssigneeChip(task))
 
@@ -663,11 +667,9 @@ function jarvisRow(task: JarvisTaskItem): HTMLDivElement {
     if (task.parentKey && task.parentTitle) link.title = `Parent: ${task.parentKey} ${task.parentTitle}`
     body.append(meta)
   }
-  link.append(body)
 
   const rail = document.createElement('div')
   rail.className = 'jarvis-rail'
-  rail.append(jarvisCopyButton(task))
   if (task.statusName) {
     const status = document.createElement('span')
     status.className = 'pill jarvis-pill'
@@ -681,7 +683,7 @@ function jarvisRow(task: JarvisTaskItem): HTMLDivElement {
   arrow.className = 'jarvis-chev'
   arrow.textContent = '>'
 
-  card.append(link, rail, arrow)
+  card.append(link, body, rail, arrow)
   return card
 }
 
