@@ -2159,6 +2159,7 @@ li {
 .jarvis-subfilters {
   display: flex;
   flex-wrap: nowrap;
+  justify-content: safe center;
   gap: 6px;
   margin-top: 8px;
   padding-bottom: 2px;
@@ -2170,12 +2171,6 @@ li {
   height: auto;
   padding: 3px 9px;
   font-size: 11px;
-}
-
-/* Short groups keep the row centered; Waiting fills the width instead. */
-.jarvis-subfilters[data-group="ongoing"],
-.jarvis-subfilters[data-group="done"] {
-  justify-content: safe center;
 }
 
 .jarvis-subfilters .pill:hover,

@@ -357,8 +357,8 @@ let jarvisError: { message: string; reason?: 'no-tab' | 'unauthorized' | 'networ
 const JARVIS_FILTERS: Record<string, string[]> = {
   total: [],
   ongoing: ['in_progress', 'qa_testing'],
-  done: ['waiting_for_deployment', 'done', 'closed'],
-  waiting: ['to_do', 'code_review', 'ready_qa', 'waiting_for_acceptance'],
+  done: ['waiting_for_acceptance', 'waiting_for_deployment', 'done', 'closed'],
+  waiting: ['to_do', 'code_review', 'ready_qa'],
 }
 let jarvisFilter = 'total'
 // Second-level filter that only applies while the Waiting card is active.
