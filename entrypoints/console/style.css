@@ -681,6 +681,66 @@ li {
   font-family: var(--mono);
 }
 
+.net-split {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.net-split.open #network {
+  flex: 0 0 clamp(240px, 46%, 400px);
+  border-right: 1px solid var(--line);
+}
+
+/* Once the list shares the pane with the details, the endpoint name matters more
+   than the timestamp/duration (both are in the detail pane). */
+.net-split.open .req-row .at,
+.net-split.open .req-row .dur {
+  display: none;
+}
+
+.net-detail {
+  flex: 1 1 0;
+  min-width: 0;
+  background: rgba(8, 10, 22, 0.94);
+  overflow: auto;
+  container: detail / inline-size;
+}
+
+.net-detail .detail {
+  margin: 10px 12px 14px;
+}
+
+.net-detail-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 8px 7px 14px;
+  border-bottom: 1px solid var(--line);
+  background: #0a0c1b;
+}
+
+.net-detail-head span {
+  color: #c3c8e6;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@container detail (max-width: 560px) {
+  .detail-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
 .log-filters {
   position: relative;
   z-index: 1;
@@ -880,6 +940,7 @@ li.group {
 }
 
 .group-head .at,
+.req-row .at,
 details.request .at {
   color: #a3a8c8;
   font: 12px/1 var(--mono);
@@ -934,6 +995,7 @@ details[open] > summary .chev {
   transform: rotate(90deg);
 }
 
+/* Narrow pane: a request expands inline below its row, as before. */
 details.request > summary {
   display: flex;
   align-items: center;
@@ -951,6 +1013,46 @@ details.request .chev {
   height: 22px;
   border: 0;
   color: #8f92b3;
+}
+
+.req-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 12px 5px 8px;
+  border: 0;
+  border-left: 2px solid transparent;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.req-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.req-row.selected {
+  border-left-color: #7c5cff;
+  background: rgba(124, 92, 255, 0.22);
+}
+
+.req-row:focus-visible {
+  outline: 2px solid rgba(124, 92, 255, 0.75);
+  outline-offset: -2px;
+}
+
+.req-row .chev {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  color: #8f92b3;
+}
+
+.req-row.selected .chev {
+  color: #c4b5fd;
 }
 
 .method {

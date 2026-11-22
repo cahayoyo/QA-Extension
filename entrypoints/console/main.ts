@@ -1,7 +1,7 @@
 import { browser } from 'wxt/browser'
 import { jsonTokens, prettyJson, type JsonToken } from '../../utils/json-highlight'
 import { toCurl, toCurlBundle } from '../../utils/curl'
-import { groupNetwork } from '../../utils/network-groups'
+import { groupNetwork, type NetworkGroup } from '../../utils/network-groups'
 import {
   consoleMatches,
   networkMatches,
@@ -56,6 +56,8 @@ const ui = {
   networkEmptyText: el<HTMLParagraphElement>('network-empty-text'),
   networkPane: el<HTMLElement>('network-pane'),
   networkBody: el<HTMLElement>('network-body'),
+  networkSplit: el<HTMLElement>('network-split'),
+  networkDetail: el<HTMLElement>('network-detail'),
   toggleNetwork: el<HTMLButtonElement>('toggle-network'),
   clearNetwork: el<HTMLButtonElement>('clear-network'),
 }
@@ -64,6 +66,13 @@ let rendered = ''
 let latest: { data: CaptureData; network: NetworkLogEntry[] } | null = null
 let query = ''
 let levelFilter: ConsoleEntry['level'] | 'all' = 'all'
+// The request whose details fill the right-hand pane. Kept across list rebuilds.
+let selectedId: number | null = null
+let detailKey = ''
+// The pane shows details beside the list only when there is room; below this
+// width a request expands inline below its row instead.
+const SPLIT_MIN_WIDTH = 620
+let wide = ui.networkBody.clientWidth >= SPLIT_MIN_WIDTH
 
 // Network rows live in IndexedDB (unlimited), not in the 1 s capture payload.
 // Load once per tab and patch from the background's live broadcasts.
@@ -136,6 +145,18 @@ function swapContent(list: HTMLUListElement, nodes: Node[]): void {
 
 trackScroll(ui.consoleList)
 trackScroll(ui.networkList)
+
+// Rebuild when the pane crosses the split threshold so the layout follows the
+// pane size, not the window size.
+new ResizeObserver((entries) => {
+  const entry = entries[0]
+  if (!entry) return
+  const next = entry.contentRect.width >= SPLIT_MIN_WIDTH
+  if (next === wide) return
+  wide = next
+  rendered = ''
+  if (latest) render(latest.data, latest.network)
+}).observe(ui.networkBody)
 
 function stamp(at: number): string {
   return new Date(at).toLocaleTimeString('en-GB', { hour12: false })
@@ -356,32 +377,30 @@ function nameOf(url: string): string {
   }
 }
 
-function networkItem(entry: NetworkEntry, open: boolean): HTMLLIElement {
-  const li = document.createElement('li')
-  const details = document.createElement('details')
-  details.className = 'request'
-  details.dataset.at = String(entry.at)
-  details.open = open
-  if (entry.status >= 400 || entry.status === 0) details.classList.add('failed')
-  const summary = document.createElement('summary')
-  summary.title = entry.url
-  const time = document.createElement('span')
-  time.className = 'at'
-  time.textContent = stamp(entry.at)
-  const method = document.createElement('span')
-  method.className = `method ${entry.method.toLowerCase()}`
-  method.textContent = entry.method
-  const name = document.createElement('span')
-  name.className = 'req-name'
-  name.textContent = nameOf(entry.url)
-  const code = document.createElement('span')
-  code.className = `code ${entry.status >= 400 || entry.status === 0 ? 'bad' : 'ok'}`
-  code.textContent = String(entry.status || 'ERR')
-  const dur = document.createElement('span')
-  dur.className = 'dur'
-  dur.textContent = `${entry.durationMs} ms`
-  summary.append(chevronBox(), time, method, name, code, dur)
-  details.append(summary)
+function closeButton(): HTMLButtonElement {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'copy detail-close'
+  button.title = 'Close details'
+  button.setAttribute('aria-label', 'Close request details')
+  button.append(svgIcon(['M18 6 6 18', 'm6 6 12 12']))
+  button.addEventListener('click', () => closeDetail())
+  return button
+}
+
+function detailHead(): HTMLElement {
+  const head = document.createElement('div')
+  head.className = 'net-detail-head'
+  const title = document.createElement('span')
+  title.textContent = 'Request details'
+  head.append(title, closeButton())
+  return head
+}
+
+// The detail pane content; the list only carries a row per request.
+function requestDetail(entry: NetworkEntry): HTMLElement {
+  const detail = document.createElement('div')
+  detail.className = 'detail'
 
   const overview = document.createElement('div')
   overview.className = 'detail-body'
@@ -464,11 +483,58 @@ function networkItem(entry: NetworkEntry, open: boolean): HTMLLIElement {
   if (entry.requestBody) overview.append(dataCard('Request Payload', entry.requestBody))
   overview.append(dataCard('Response Body', entry.responseBody))
 
-  const detail = document.createElement('div')
-  detail.className = 'detail'
   detail.append(overview)
-  details.append(detail)
+  return detail
+}
 
+function rowParts(entry: NetworkLogEntry): HTMLElement[] {
+  const time = document.createElement('span')
+  time.className = 'at'
+  time.textContent = stamp(entry.at)
+  const method = document.createElement('span')
+  method.className = `method ${entry.method.toLowerCase()}`
+  method.textContent = entry.method
+  const name = document.createElement('span')
+  name.className = 'req-name'
+  name.textContent = nameOf(entry.url)
+  const code = document.createElement('span')
+  code.className = `code ${entry.status >= 400 || entry.status === 0 ? 'bad' : 'ok'}`
+  code.textContent = String(entry.status || 'ERR')
+  const dur = document.createElement('span')
+  dur.className = 'dur'
+  dur.textContent = `${entry.durationMs} ms`
+  return [time, method, name, code, dur]
+}
+
+// Wide pane: the row only selects the request; details render on the right.
+function networkItem(entry: NetworkLogEntry, selected: boolean): HTMLLIElement {
+  const li = document.createElement('li')
+  const row = document.createElement('button')
+  row.type = 'button'
+  row.className = selected ? 'req-row selected' : 'req-row'
+  row.dataset.id = String(entry.id)
+  row.title = entry.url
+  if (selected) row.setAttribute('aria-current', 'true')
+  row.append(chevronBox(), ...rowParts(entry))
+  row.addEventListener('click', () => selectRequest(entry.id))
+  li.append(row)
+  return li
+}
+
+// Narrow pane: keep the original accordion so the request expands below itself.
+function networkItemInline(entry: NetworkLogEntry, open: boolean): HTMLLIElement {
+  const li = document.createElement('li')
+  const details = document.createElement('details')
+  details.className = 'request'
+  details.dataset.id = String(entry.id)
+  details.open = open
+  const summary = document.createElement('summary')
+  summary.title = entry.url
+  summary.append(chevronBox(), ...rowParts(entry))
+  details.append(summary, requestDetail(entry))
+  details.addEventListener('toggle', () => {
+    if (details.open) selectedId = entry.id
+  })
   li.append(details)
   return li
 }
@@ -492,7 +558,7 @@ function item(at: number, text: string, level: ConsoleEntry['level']): HTMLLIEle
   return li
 }
 
-function groupHead(group: ReturnType<typeof groupNetwork>[number]): HTMLElement {
+function groupHead(group: NetworkGroup): HTMLElement {
   const head = document.createElement('summary')
   head.className = 'group-head'
   const time = document.createElement('span')
@@ -517,7 +583,7 @@ function networkTools(): HTMLLIElement {
 }
 
 function groupItem(
-  group: ReturnType<typeof groupNetwork>[number],
+  group: NetworkGroup<NetworkLogEntry>,
   openGroups: Set<string>,
   openRequests: Set<string>,
 ): HTMLLIElement {
@@ -530,19 +596,72 @@ function groupItem(
   const list = document.createElement('ul')
   list.className = 'group-list'
   list.replaceChildren(
-    ...group.entries.map((entry) => networkItem(entry, openRequests.has(String(entry.at)))),
+    ...group.entries.map((entry) =>
+      wide
+        ? networkItem(entry, entry.id === selectedId)
+        : networkItemInline(entry, openRequests.has(String(entry.id))),
+    ),
   )
   details.append(groupHead(group), list)
   li.append(details)
   return li
 }
 
-function openKeys(selector: string): Set<string> {
+function openKeys(selector: string, key: 'at' | 'id' = 'at'): Set<string> {
   return new Set(
     [...ui.networkList.querySelectorAll<HTMLDetailsElement>(selector)]
       .filter((node) => node.open)
-      .map((node) => node.dataset.at ?? ''),
+      .map((node) => node.dataset[key] ?? ''),
   )
+}
+
+function markSelected(): void {
+  for (const row of ui.networkList.querySelectorAll<HTMLButtonElement>('.req-row')) {
+    const active = row.dataset.id === String(selectedId)
+    row.classList.toggle('selected', active)
+    if (active) row.setAttribute('aria-current', 'true')
+    else row.removeAttribute('aria-current')
+  }
+}
+
+// Rebuild the side pane only when the shown request (or the search) changes, so
+// a polling refresh does not reset the reader's scroll position.
+function renderDetail(): void {
+  if (!wide) {
+    detailKey = ''
+    ui.networkSplit.classList.remove('open')
+    ui.networkDetail.hidden = true
+    ui.networkDetail.replaceChildren()
+    return
+  }
+  const entry = selectedId === null ? null : latest?.network.find((item) => item.id === selectedId)
+  if (!entry) selectedId = null
+  const key = entry ? `${entry.id}:${entry.rev}:${query}` : ''
+  if (key === detailKey) return
+  detailKey = key
+  ui.networkSplit.classList.toggle('open', Boolean(entry))
+  ui.networkDetail.hidden = !entry
+  if (!entry) {
+    ui.networkDetail.replaceChildren()
+    return
+  }
+  ui.networkDetail.replaceChildren(detailHead(), requestDetail(entry))
+  ui.networkDetail.scrollTop = 0
+  if (query) highlight(ui.networkDetail, query.toLowerCase())
+}
+
+function selectRequest(id: number): void {
+  selectedId = id
+  detailKey = ''
+  markSelected()
+  renderDetail()
+}
+
+function closeDetail(): void {
+  selectedId = null
+  // Keep detailKey so renderDetail() sees the change and hides the pane.
+  markSelected()
+  renderDetail()
 }
 
 // Wrap every match inside the rendered lists so the result is visible in place.
@@ -660,8 +779,9 @@ function render(data: CaptureData, network: NetworkLogEntry[]): void {
   ui.networkCount.textContent = String(networkItems.length)
   ui.clearNetwork.hidden = networkData.length === 0
   ui.networkList.hidden = networkItems.length === 0
+  ui.networkSplit.hidden = networkItems.length === 0
   const openGroups = openKeys('details.group-details')
-  const openRequests = openKeys('details.request')
+  const openRequests = wide ? new Set<string>() : openKeys('details.request', 'id')
   swapContent(
     ui.networkList,
     [
@@ -671,12 +791,15 @@ function render(data: CaptureData, network: NetworkLogEntry[]): void {
       ),
     ],
   )
+  renderDetail()
   if (searching) highlight(ui.networkList, needle)
   emptyMessage('network', networkData.length, networkItems.length, searching)
 }
 
 async function loadNetwork(tab: number): Promise<void> {
   networkLog.clear()
+  selectedId = null
+  detailKey = ''
   networkTab = tab
   rendered = ''
   try {
@@ -749,6 +872,8 @@ function clearAll(): void {
   if (!Number.isFinite(tabId)) return
   const payload = { tabId }
   networkLog.clear()
+  selectedId = null
+  detailKey = ''
   rendered = ''
   void Promise.all([
     browser.runtime.sendMessage({ type: 'qa:console-clear', payload }),
@@ -781,17 +906,27 @@ function setLogs(active: boolean): void {
     .catch(() => undefined)
 }
 
-// First press folds the open requests inside a group, the next press folds the
-// action groups themselves.
+// First press folds the open requests (or closes the side details), the next
+// press folds the action groups themselves.
 function collapseAll(): void {
-  const openRequests = [...ui.networkList.querySelectorAll<HTMLDetailsElement>('details.request')].filter(
-    (node) => node.open && node.closest<HTMLDetailsElement>('details.group-details')?.open,
-  )
-  const targets = openRequests.length
-    ? openRequests
-    : [...ui.networkList.querySelectorAll<HTMLDetailsElement>('details.group-details')].filter(
-        (node) => node.open,
-      )
+  if (wide) {
+    if (selectedId !== null) {
+      closeDetail()
+      return
+    }
+  } else {
+    const open = [
+      ...ui.networkList.querySelectorAll<HTMLDetailsElement>('details.request'),
+    ].filter((node) => node.open)
+    if (open.length) {
+      selectedId = null
+      for (const node of open) node.open = false
+      return
+    }
+  }
+  const targets = [
+    ...ui.networkList.querySelectorAll<HTMLDetailsElement>('details.group-details'),
+  ].filter((node) => node.open)
   for (const node of targets) node.open = false
 }
 
@@ -860,11 +995,15 @@ browser.runtime.onMessage.addListener((message) => {
   }
   if (msg?.type === 'qa:network-cleared' && msg.payload.tabId === networkTab) {
     networkLog.clear()
+    selectedId = null
+    detailKey = ''
     rendered = ''
     return
   }
   if (msg?.type === 'qa:network-reset') {
     networkLog.clear()
+    selectedId = null
+    detailKey = ''
     // reload the empty store on the next refresh instead of trusting memory
     networkTab = -1
     rendered = ''
