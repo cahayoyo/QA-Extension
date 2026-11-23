@@ -1,5 +1,14 @@
 const MATCHES = ['https://linkreator.id/*', 'https://staging.linkreator.id/*']
 const SOURCE = 'qa-linkreator'
+// Chrome records console.error calls made by content script code as extension
+// runtime errors, even when the message came from page code. These globals let
+// the wrapper hand the native console call to a page-owned function instead, so
+// chrome://extensions blames the page and not this extension.
+const CONSOLE_EMITTER = '__qaLinkreatorConsole'
+const HOOK_INSTALLED = '__qaLinkreatorPageHook'
+
+type ConsoleLevel = 'log' | 'info' | 'warn' | 'error'
+type ConsoleEmitter = (level: ConsoleLevel, args: unknown[]) => void
 
 function stringify(value: unknown): string {
   if (value instanceof Error) return value.stack || value.message
@@ -55,6 +64,35 @@ function readHeaders(text: string): [string, string][] {
 }
 
 type Post = (type: string, payload: unknown) => void
+
+// An inline script runs as page code, so console calls it makes are attributed
+// to the page. Keep the native methods here; by the time the wrapper replaces
+// console[level], this function still calls the original browser console.
+function installConsoleEmitter(): ConsoleEmitter | null {
+  const script = document.createElement('script')
+  script.textContent = `(() => {
+    const native = {}
+    for (const level of ['log', 'info', 'warn', 'error']) native[level] = console[level].bind(console)
+    Object.defineProperty(window, ${JSON.stringify(CONSOLE_EMITTER)}, {
+      value: (level, args) => {
+        const method = native[level]
+        if (method) method(...args)
+      },
+    })
+  })()`
+
+  try {
+    ;(document.documentElement || document.head).append(script)
+  } catch {
+    // A strict CSP can reject inline scripts. The wrapper then falls back to
+    // calling the native console directly.
+  } finally {
+    script.remove()
+  }
+
+  const emitter = (window as unknown as Record<string, unknown>)[CONSOLE_EMITTER]
+  return typeof emitter === 'function' ? (emitter as ConsoleEmitter) : null
+}
 
 function hookHttp(post: Post): void {
   const originalFetch = window.fetch
@@ -181,11 +219,24 @@ export default defineContentScript({
   runAt: 'document_start',
 
   main() {
+    const globals = window as unknown as Record<string, unknown>
+    if (globals[HOOK_INSTALLED]) return
+    try {
+      // Keep the flag non-configurable so a second injection (extension reload,
+      // duplicated registration) does not wrap fetch, XHR, history, or console
+      // twice and post every entry twice.
+      Object.defineProperty(window, HOOK_INSTALLED, { value: true })
+    } catch {
+      if (globals[HOOK_INSTALLED]) return
+    }
+
     const post = (type: string, payload: unknown): void => {
       window.postMessage({ source: SOURCE, type, payload }, location.origin)
     }
 
-    const wrap = (level: 'log' | 'info' | 'warn' | 'error'): void => {
+    const emit = installConsoleEmitter()
+
+    const wrap = (level: ConsoleLevel): void => {
       const original = console[level].bind(console)
       console[level] = (...args: unknown[]): void => {
         try {
@@ -197,7 +248,12 @@ export default defineContentScript({
         } catch {
           // never break the page if recording fails
         }
-        original(...args)
+        try {
+          if (emit) emit(level, args)
+          else original(...args)
+        } catch {
+          original(...args)
+        }
       }
     }
 
