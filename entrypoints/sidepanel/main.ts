@@ -1,4 +1,5 @@
 import { browser } from 'wxt/browser'
+import { clipboardHtml, clipboardText } from '../../utils/clipboard'
 import { envLabel } from '../../utils/env'
 import { CAPTURE_LIMITS, startClip, type ClipSession } from '../../utils/recorder'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
@@ -259,6 +260,8 @@ const ui = {
   actual: el<HTMLTextAreaElement>('actual'),
   notes: el<HTMLTextAreaElement>('notes'),
   quickNotes: el<HTMLTextAreaElement>('quick-notes'),
+  copyNotes: el<HTMLButtonElement>('copy-notes'),
+  copyNotesLabel: el<HTMLSpanElement>('copy-notes-label'),
   copy: el<HTMLButtonElement>('copy'),
   copyLabel: el<HTMLSpanElement>('copy-label'),
   clearForm: el<HTMLButtonElement>('clear-form'),
@@ -2112,12 +2115,58 @@ async function removeVideo(): Promise<void> {
   }
 }
 
-async function copyReport(): Promise<void> {
+async function copyRichText(text: string): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(ui.preview.textContent ?? '')
+    await navigator.clipboard.write([
+      new ClipboardItem({
+        'text/plain': new Blob([clipboardText(text)], { type: 'text/plain' }),
+        'text/html': new Blob([clipboardHtml(text)], { type: 'text/html' }),
+      }),
+    ])
+    return true
   } catch {
-    return // clipboard may be unavailable
+    try {
+      await navigator.clipboard.writeText(clipboardText(text))
+      return true
+    } catch {
+      return false // clipboard may be unavailable
+    }
   }
+}
+
+async function copyNotes(): Promise<void> {
+  const selected = ui.quickNotes.value.slice(
+    ui.quickNotes.selectionStart ?? 0,
+    ui.quickNotes.selectionEnd ?? 0,
+  )
+  const text = selected || ui.quickNotes.value
+  if (!text || !(await copyRichText(text))) return
+  ui.copyNotes.classList.add('done')
+  ui.copyNotesLabel.textContent = 'Copied'
+  window.setTimeout(() => {
+    ui.copyNotes.classList.remove('done')
+    ui.copyNotesLabel.textContent = 'Copy notes'
+  }, 1500)
+}
+
+// Native copies from a textarea omit HTML, which some editors require. Pasting
+// through Windows Notes adds an HTML flavour, so do the same before the
+// browser writes the selection.
+function addRichCopy(area: HTMLTextAreaElement): void {
+  area.addEventListener('copy', (event) => {
+    const clipboard = event.clipboardData
+    if (!clipboard) return
+    const text = area.value.slice(area.selectionStart ?? 0, area.selectionEnd ?? 0)
+    if (!text) return
+    clipboard.setData('text/plain', clipboardText(text))
+    clipboard.setData('text/html', clipboardHtml(text))
+    // The default action would replace the data with plain text only.
+    event.preventDefault()
+  })
+}
+
+async function copyReport(): Promise<void> {
+  if (!(await copyRichText(ui.preview.textContent ?? ''))) return
   ui.copy.classList.add('done')
   ui.copyLabel.textContent = 'Copied'
   window.setTimeout(() => {
@@ -2544,6 +2593,7 @@ ui.expandVideo.addEventListener('click', () => void openFullscreenVideo())
 ui.downloadVideo.addEventListener('click', () => void downloadVideo())
 ui.removeVideo.addEventListener('click', () => void removeVideo())
 ui.copy.addEventListener('click', () => void copyReport())
+ui.copyNotes.addEventListener('click', () => void copyNotes())
 ui.clearForm.addEventListener('click', () => void clearForm())
 ui.start.addEventListener('click', () => void setRecording(true))
 ui.stop.addEventListener('click', () => void setRecording(false))
@@ -2605,6 +2655,7 @@ void browser.storage.local.get('qa:mail-login').then((stored) => {
 
 // Notes accordion: save on every edit so closing the side panel never loses drafts.
 let quickNotesDirty = false
+for (const area of [ui.notes, ui.quickNotes]) addRichCopy(area)
 ui.quickNotes.addEventListener('input', () => {
   quickNotesDirty = true
   void browser.storage.local.set({ 'qa:quick-notes': ui.quickNotes.value })

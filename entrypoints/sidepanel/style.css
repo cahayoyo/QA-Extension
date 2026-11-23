@@ -1556,6 +1556,10 @@ details > form {
   resize: vertical;
 }
 
+.notes > .actions {
+  margin: 6px 0 0;
+}
+
 details > form + .actions {
   margin-top: 10px;
 }
