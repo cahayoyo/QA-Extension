@@ -357,7 +357,6 @@ const ui = {
   aiAttachList: el<HTMLDivElement>('ai-attach-list'),
   aiFile: el<HTMLInputElement>('ai-file'),
   aiSend: el<HTMLButtonElement>('ai-send'),
-  aiStop: el<HTMLButtonElement>('ai-stop'),
   aiStatus: el<HTMLSpanElement>('ai-status'),
   aiContextTokens: el<HTMLSpanElement>('ai-context-tokens'),
   aiModelLabel: el<HTMLSpanElement>('ai-model-label'),
@@ -410,7 +409,7 @@ function setAiSettingsStatus(text: string, error = false): void {
 }
 
 function syncAiSend(): void {
-  ui.aiSend.disabled = aiStreaming || (!ui.aiInput.value.trim() && !aiAttachments.length)
+  ui.aiSend.disabled = !aiStreaming && !ui.aiInput.value.trim() && !aiAttachments.length
 }
 
 function renderAiAttachments(): void {
@@ -475,7 +474,12 @@ async function addAiFiles(files: FileList | null): Promise<void> {
 
 function setAiStreaming(streaming: boolean): void {
   aiStreaming = streaming
-  ui.aiStop.hidden = !streaming
+  ui.aiSend.classList.toggle('primary', !streaming)
+  ui.aiSend.classList.toggle('danger', streaming)
+  ui.aiSend.setAttribute('aria-label', streaming ? 'Stop' : 'Send')
+  ui.aiSend.innerHTML = streaming
+    ? '<svg aria-hidden="true"><use href="#i-stop" /></svg>Stop'
+    : '<svg aria-hidden="true"><use href="#i-send" /></svg>Send'
   syncAiSend()
 }
 
@@ -827,7 +831,6 @@ async function sendAi(): Promise<void> {
   ui.aiHistory.setAttribute('aria-expanded', 'false')
   aiMessages.push({ role: 'user', content: text, attachments: files.length ? files : undefined })
   renderAiMessages()
-  setAiStatus('Thinking...')
   setAiStreaming(true)
 
   const controller = new AbortController()
@@ -869,7 +872,6 @@ async function sendAi(): Promise<void> {
           continue
         }
         if (event.type === 'error') throw new Error(event.message)
-        if (!answer) setAiStatus('')
         answer += event.text
         if (bubble) bubble.textContent = answer
       }
@@ -3084,6 +3086,10 @@ ui.aiHistory.addEventListener('click', () => {
 })
 ui.aiForm.addEventListener('submit', (event) => {
   event.preventDefault()
+  if (aiStreaming) {
+    aiAbort?.abort()
+    return
+  }
   void sendAi()
 })
 ui.aiInput.addEventListener('input', syncAiSend)
@@ -3094,7 +3100,6 @@ ui.aiInput.addEventListener('keydown', (event) => {
   event.preventDefault()
   void sendAi()
 })
-ui.aiStop.addEventListener('click', () => aiAbort?.abort())
 ui.aiSave.addEventListener('click', () => void saveAiSettings())
 ui.aiModelsRefresh.addEventListener('click', () => void loadAiModels())
 ui.aiPlan.addEventListener('change', () => {

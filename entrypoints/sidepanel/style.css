@@ -1479,13 +1479,13 @@ body.ai-open {
   background: #2c3550;
 }
 
-.ai-input-bar .primary {
+.ai-input-bar #ai-send {
   height: 32px;
   margin-left: auto;
   padding: 0 13px;
 }
 
-.ai-input-bar .primary svg {
+.ai-input-bar #ai-send svg {
   width: 14px;
   height: 14px;
   flex: none;
