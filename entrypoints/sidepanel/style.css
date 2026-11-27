@@ -164,7 +164,7 @@ header::after {
 
 .brand-switch {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 10px;
 }
@@ -286,6 +286,10 @@ header::after {
     0 6px 20px rgba(249, 115, 22, 0.25);
 }
 
+.brand-tab.ai {
+  grid-column: 1 / -1;
+}
+
 .brand-tab.ai:not(.is-active) {
   border-color: rgba(192, 132, 252, 0.42);
   background: linear-gradient(180deg, #17132a, #100e1d);
@@ -330,7 +334,7 @@ header::after {
   stroke-linejoin: round;
 }
 
-/* Three brand tabs need tighter chrome on the narrowest floor. */
+/* Brand tabs need tighter chrome on the narrowest floor. */
 @media (max-width: 350px) {
   .brand-tab {
     gap: 6px;

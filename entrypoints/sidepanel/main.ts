@@ -334,7 +334,7 @@ const ui = {
   withdrawalCount: el<HTMLSpanElement>('withdrawal-count'),
   brandTabLinkreator: el<HTMLButtonElement>('brand-tab-linkreator'),
   brandTabJarvis: el<HTMLButtonElement>('brand-tab-jarvis'),
-  brandTabAi: el<HTMLButtonElement>('brand-tab-ai'),
+  openAi: el<HTMLButtonElement>('open-ai'),
   brandLinkreator: el<HTMLElement>('brand-linkreator'),
   brandJarvis: el<HTMLElement>('brand-jarvis'),
   aiPage: el<HTMLElement>('ai-page'),
@@ -553,10 +553,10 @@ function showAi(open: boolean): void {
   }
   ui.aiPage.hidden = !open
   ui.aiBack.hidden = !open
-  ui.brandTabAi.classList.toggle('is-active', open)
-  ui.brandTabAi.setAttribute('aria-pressed', String(open))
+  ui.openAi.classList.toggle('is-active', open)
+  ui.openAi.setAttribute('aria-pressed', String(open))
   document.body.classList.toggle('ai-open', open)
-  if (!open) ui.brandTabAi.focus({ preventScroll: true })
+  if (!open) ui.openAi.focus({ preventScroll: true })
 }
 
 async function aiHttpError(response: Response): Promise<string> {
@@ -2833,7 +2833,7 @@ ui.shot.addEventListener('click', () => void takeShot())
 ui.record.addEventListener('click', () => void toggleVideo())
 ui.brandTabLinkreator.addEventListener('click', () => setBrand('linkreator'))
 ui.brandTabJarvis.addEventListener('click', () => setBrand('jarvis'))
-ui.brandTabAi.addEventListener('click', () => showAi(true))
+ui.openAi.addEventListener('click', () => showAi(true))
 ui.aiBack.addEventListener('click', () => showAi(false))
 ui.aiNew.addEventListener('click', newAiChat)
 ui.aiForm.addEventListener('submit', (event) => {
