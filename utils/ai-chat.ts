@@ -7,7 +7,13 @@ export type AiContentPart =
   | { type: 'text'; text: string }
   | { type: 'image_url'; image_url: { url: string } }
 export type AiRequestMessage = { role: AiRole | 'system'; content: string | AiContentPart[] }
-export type AiChat = { session: string; messages: AiMessage[]; tokens: number; updatedAt: number }
+export type AiChat = {
+  session: string
+  messages: AiMessage[]
+  tokens: number
+  updatedAt: number
+  title?: string
+}
 
 export type AiStreamEvent =
   | { type: 'text'; text: string }
@@ -169,7 +175,10 @@ export function aiChatsFrom(value: unknown): AiChat[] {
     if (!messages.length) continue
     const tokens = typeof chat.tokens === 'number' && chat.tokens > 0 ? chat.tokens : 0
     const updatedAt = typeof chat.updatedAt === 'number' ? chat.updatedAt : 0
-    chats.push({ session: chat.session, messages, tokens, updatedAt })
+    const title = typeof chat.title === 'string' && chat.title.trim() ? chat.title.trim().slice(0, 80) : ''
+    const entry: AiChat = { session: chat.session, messages, tokens, updatedAt }
+    if (title) entry.title = title
+    chats.push(entry)
   }
   return chats.slice(0, AI_MAX_CHATS)
 }

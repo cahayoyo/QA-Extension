@@ -516,6 +516,10 @@ function renderAiContext(): void {
   ui.aiContextTokens.textContent = `${aiTokens.toLocaleString('en-US')} tokens`
 }
 
+function aiChatTitle(chat: AiChat): string {
+  return chat.title?.trim() || chat.messages.find((message) => message.role === 'user')?.content || 'Chat'
+}
+
 function renderAiHistory(): void {
   ui.aiHistoryList.replaceChildren()
   if (!aiChats.length) {
@@ -526,12 +530,14 @@ function renderAiHistory(): void {
     return
   }
   for (const chat of aiChats) {
-    const item = document.createElement('button')
-    item.type = 'button'
+    const item = document.createElement('div')
     item.className = 'ai-history-item'
+    const open = document.createElement('button')
+    open.type = 'button'
+    open.className = 'ai-history-open'
     const title = document.createElement('span')
     title.className = 'ai-history-title'
-    title.textContent = chat.messages.find((message) => message.role === 'user')?.content ?? 'Chat'
+    title.textContent = aiChatTitle(chat)
     const meta = document.createElement('span')
     meta.className = 'ai-history-meta'
     const date = chat.updatedAt
@@ -545,8 +551,61 @@ function renderAiHistory(): void {
     meta.textContent = [date, `${chat.tokens.toLocaleString('en-US')} tokens`]
       .filter(Boolean)
       .join(' · ')
-    item.append(title, meta)
-    item.addEventListener('click', () => loadAiChat(chat.session))
+    open.append(title, meta)
+    open.addEventListener('click', () => loadAiChat(chat.session))
+
+    const actions = document.createElement('div')
+    actions.className = 'ai-history-actions'
+    const rename = document.createElement('button')
+    rename.type = 'button'
+    rename.className = 'ai-history-act'
+    rename.title = 'Rename'
+    rename.setAttribute('aria-label', `Rename ${aiChatTitle(chat)}`)
+    rename.innerHTML = '<svg aria-hidden="true"><use href="#i-pencil" /></svg>'
+    rename.addEventListener('click', () => {
+      const input = document.createElement('input')
+      input.className = 'ai-history-input'
+      input.value = aiChatTitle(chat)
+      input.maxLength = 80
+      const commit = (): void => {
+        const next = input.value.trim()
+        if (next && next !== aiChatTitle(chat)) {
+          chat.title = next
+          void saveAi()
+        }
+        renderAiHistory()
+      }
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          input.blur()
+        }
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          input.value = aiChatTitle(chat)
+          input.blur()
+        }
+      })
+      input.addEventListener('blur', commit)
+      open.replaceWith(input)
+      input.focus()
+      input.select()
+    })
+    const remove = document.createElement('button')
+    remove.type = 'button'
+    remove.className = 'ai-history-act'
+    remove.title = 'Delete'
+    remove.setAttribute('aria-label', `Delete ${aiChatTitle(chat)}`)
+    remove.innerHTML = '<svg aria-hidden="true"><use href="#i-trash" /></svg>'
+    remove.addEventListener('click', () => {
+      if (!confirm(`Delete "${aiChatTitle(chat)}"?`)) return
+      aiChats = aiChats.filter((entry) => entry.session !== chat.session)
+      renderAiHistory()
+      void saveAi()
+    })
+    actions.append(rename, remove)
+
+    item.append(open, actions)
     ui.aiHistoryList.append(item)
   }
 }

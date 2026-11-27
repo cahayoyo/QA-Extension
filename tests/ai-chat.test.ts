@@ -116,11 +116,11 @@ assert.deepEqual(
     { session: 's1', messages: [{ role: 'user', content: 'hi' }], tokens: 10, updatedAt: 1 },
     { session: 's1', messages: [] },
     { session: '', messages: [{ role: 'user', content: 'x' }] },
-    { session: 's2', messages: [{ role: 'assistant', content: 'yo' }], tokens: -5, updatedAt: 'x' },
+    { session: 's2', messages: [{ role: 'assistant', content: 'yo' }], tokens: -5, updatedAt: 'x', title: '  Named  ' },
   ]),
   [
     { session: 's1', messages: [{ role: 'user', content: 'hi' }], tokens: 10, updatedAt: 1 },
-    { session: 's2', messages: [{ role: 'assistant', content: 'yo' }], tokens: 0, updatedAt: 0 },
+    { session: 's2', messages: [{ role: 'assistant', content: 'yo' }], tokens: 0, updatedAt: 0, title: 'Named' },
   ],
 )
 assert.deepEqual(aiChatsFrom('nope'), [])
