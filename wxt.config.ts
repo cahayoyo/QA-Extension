@@ -4,7 +4,7 @@ export default defineConfig({
   manifest: {
     name: 'MEA Toolkit',
     description: 'colak colek anak monrek',
-    version: '1.0.9',
+    version: '1.0.10',
     permissions: [
       'storage',
       'unlimitedStorage',
