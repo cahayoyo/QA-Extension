@@ -1,0 +1,116 @@
+export type AiPlan = 'go' | 'payg'
+export type AiRole = 'user' | 'assistant'
+export type AiMessage = { role: AiRole; content: string }
+export type AiRequestMessage = { role: AiRole | 'system'; content: string }
+
+export type AiStreamEvent =
+  | { type: 'text'; text: string }
+  | { type: 'error'; message: string }
+  | { type: 'done' }
+
+export const AI_STORE_KEY = 'qa:ai-chat'
+export const AI_GO_BASE = 'https://opencode.ai/inference/go'
+export const AI_PAYG_BASE = 'https://opencode.ai/inference'
+export const AI_DEFAULT_MODEL = 'deepseek-v4.1-flash'
+export const AI_MAX_MESSAGES = 40
+export const AI_SYSTEM_PROMPT =
+  "You are the AI assistant inside MEA Toolkit, a QA helper for Linkreator. Be concise and practical. Answer in the user's language."
+
+export function aiBaseUrl(plan: AiPlan): string {
+  return plan === 'payg' ? AI_PAYG_BASE : AI_GO_BASE
+}
+
+export function aiChatUrl(plan: AiPlan): string {
+  return `${aiBaseUrl(plan)}/openai/v1/chat/completions`
+}
+
+export function aiModelsUrl(plan: AiPlan): string {
+  return `${aiBaseUrl(plan)}/v1/models`
+}
+
+export function newAiSession(): string {
+  return `ses_${crypto.randomUUID().replace(/-/g, '').slice(0, 24)}`
+}
+
+function record(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' ? (value as Record<string, unknown>) : null
+}
+
+// SSE frames are blank-line separated and may arrive split across reads.
+export function parseSseChunk(buffer: string, chunk: string): { events: string[]; rest: string } {
+  const text = (buffer + chunk).replace(/\r\n?/g, '\n')
+  const parts = text.split('\n\n')
+  const rest = parts.pop() ?? ''
+  const events: string[] = []
+  for (const part of parts) {
+    const data = part
+      .split('\n')
+      .filter((line) => line.startsWith('data:'))
+      .map((line) => line.slice(5).trimStart())
+    if (data.length) events.push(data.join('\n'))
+  }
+  return { events, rest }
+}
+
+export function parseSseEvent(data: string): AiStreamEvent | null {
+  const trimmed = data.trim()
+  if (!trimmed) return null
+  if (trimmed === '[DONE]') return { type: 'done' }
+
+  let payload: unknown
+  try {
+    payload = JSON.parse(trimmed)
+  } catch {
+    return null
+  }
+
+  const body = record(payload)
+  const error = record(body?.error)
+  if (error) {
+    return {
+      type: 'error',
+      message: typeof error.message === 'string' ? error.message : 'Request failed.',
+    }
+  }
+
+  const choices = body?.choices
+  if (!Array.isArray(choices)) return null
+  const first = record(choices[0])
+  const delta = record(first?.delta)
+  const content = delta?.content
+  if (typeof content === 'string' && content) return { type: 'text', text: content }
+  return null
+}
+
+export function chatModelIds(payload: unknown): string[] {
+  const data = record(payload)?.data
+  if (!Array.isArray(data)) return []
+  const ids: string[] = []
+  for (const item of data) {
+    const model = record(item)
+    if (!model || model.type !== 'chat' || typeof model.id !== 'string') continue
+    if (!ids.includes(model.id)) ids.push(model.id)
+  }
+  return ids
+}
+
+export function aiMessagesFrom(value: unknown): AiMessage[] {
+  if (!Array.isArray(value)) return []
+  const out: AiMessage[] = []
+  for (const item of value) {
+    const message = record(item)
+    const role = message?.role
+    const content = message?.content
+    if ((role === 'user' || role === 'assistant') && typeof content === 'string' && content) {
+      out.push({ role, content })
+    }
+  }
+  return out.slice(-AI_MAX_MESSAGES)
+}
+
+export function aiRequestMessages(messages: AiMessage[]): AiRequestMessage[] {
+  return [
+    { role: 'system', content: AI_SYSTEM_PROMPT },
+    ...messages.slice(-AI_MAX_MESSAGES),
+  ]
+}

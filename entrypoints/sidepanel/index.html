@@ -160,6 +160,16 @@
         <path d="M10.3 3.9 1.9 18a2 2 0 0 0 1.7 3h16.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
         <path d="M12 9v4M12 17h.01" />
       </symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24">
+        <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14" />
+      </symbol>
+      <symbol id="i-send" viewBox="0 0 24 24">
+        <path d="m22 2-7 20-4-9-9-4z" />
+        <path d="M22 2 11 13" />
+      </symbol>
     </svg>
 
     <header>
@@ -169,6 +179,11 @@
         </svg>
       </button>
       <button id="gen-back" class="icon-btn hdr-back" type="button" aria-label="Back to dashboard" title="Back to dashboard" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+      </button>
+      <button id="ai-back" class="icon-btn hdr-back" type="button" aria-label="Back from AI chat" title="Back from AI chat" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="m15 18-6-6 6-6" />
         </svg>
@@ -204,6 +219,15 @@
         <span class="brand-word">
           <strong>Jarvis</strong>
           <small>IT MEA</small>
+        </span>
+      </button>
+      <button id="brand-tab-ai" class="brand-tab ai" type="button" aria-pressed="false">
+        <svg class="brand-mark ai-mark" viewBox="0 0 24 24" aria-hidden="true">
+          <use href="#i-sparkles" />
+        </svg>
+        <span class="brand-word">
+          <strong>AI</strong>
+          <small>CHAT</small>
         </span>
       </button>
     </div>
@@ -741,6 +765,66 @@
       </div>
     </details>
     </div>
+
+    <section id="ai-page" class="ai-page" aria-label="AI chat" hidden>
+      <div class="ai-top">
+        <span class="ai-title">
+          <svg class="ai-title-ico" aria-hidden="true"><use href="#i-sparkles" /></svg>
+          Ask AI
+        </span>
+        <span id="ai-model-label" class="ai-model-label"></span>
+        <button id="ai-new" class="icon-btn" type="button" aria-label="New chat" title="New chat">
+          <svg aria-hidden="true"><use href="#i-plus" /></svg>
+        </button>
+      </div>
+
+      <details id="ai-settings" class="ai-settings">
+        <summary>
+          <span class="summary-title">
+            <svg class="hdr-ico" aria-hidden="true"><use href="#i-sliders" /></svg>
+            <span>API key &amp; model</span>
+          </span>
+          <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
+        </summary>
+        <div class="ai-settings-body">
+          <label>
+            Plan
+            <select id="ai-plan">
+              <option value="go">OpenCode Go</option>
+              <option value="payg">Pay-as-you-go</option>
+            </select>
+          </label>
+          <label>
+            API Key
+            <input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="oc_sk_..." />
+          </label>
+          <label>
+            Model
+            <select id="ai-model"></select>
+          </label>
+          <div class="actions">
+            <button id="ai-save" class="primary" type="button">Save</button>
+            <button id="ai-refresh-models" type="button">Refresh models</button>
+          </div>
+          <div id="ai-settings-status" class="hint" hidden></div>
+          <p class="ai-note">Key is stored locally on this device only.</p>
+        </div>
+      </details>
+
+      <div id="ai-messages" class="ai-messages" role="log"></div>
+
+      <form id="ai-form" class="ai-composer">
+        <textarea id="ai-input" rows="2" placeholder="Ask anything..." aria-label="Message"></textarea>
+        <div class="ai-composer-bar">
+          <span id="ai-status" class="ai-status" role="status"></span>
+          <button id="ai-stop" class="danger" type="button" hidden>Stop</button>
+          <button id="ai-send" class="primary" type="submit">
+            <svg aria-hidden="true"><use href="#i-send" /></svg>
+            Send
+          </button>
+        </div>
+      </form>
+    </section>
 
     <section id="gen-page" class="generator gen-page" hidden>
       <form>

@@ -1,4 +1,18 @@
 import { browser } from 'wxt/browser'
+import {
+  AI_DEFAULT_MODEL,
+  AI_MAX_MESSAGES,
+  AI_STORE_KEY,
+  aiChatUrl,
+  aiMessagesFrom,
+  aiModelsUrl,
+  aiRequestMessages,
+  chatModelIds,
+  newAiSession,
+  parseSseChunk,
+  parseSseEvent,
+} from '../../utils/ai-chat'
+import type { AiMessage, AiPlan } from '../../utils/ai-chat'
 import { clipboardHtml, clipboardText } from '../../utils/clipboard'
 import { envLabel } from '../../utils/env'
 import { SHOT_EDIT_KEY, type ShotEditPayload } from '../../utils/shot-edit'
@@ -320,8 +334,26 @@ const ui = {
   withdrawalCount: el<HTMLSpanElement>('withdrawal-count'),
   brandTabLinkreator: el<HTMLButtonElement>('brand-tab-linkreator'),
   brandTabJarvis: el<HTMLButtonElement>('brand-tab-jarvis'),
+  brandTabAi: el<HTMLButtonElement>('brand-tab-ai'),
   brandLinkreator: el<HTMLElement>('brand-linkreator'),
   brandJarvis: el<HTMLElement>('brand-jarvis'),
+  aiPage: el<HTMLElement>('ai-page'),
+  aiBack: el<HTMLButtonElement>('ai-back'),
+  aiSettings: el<HTMLDetailsElement>('ai-settings'),
+  aiSettingsStatus: el<HTMLDivElement>('ai-settings-status'),
+  aiPlan: el<HTMLSelectElement>('ai-plan'),
+  aiKey: el<HTMLInputElement>('ai-key'),
+  aiModel: el<HTMLSelectElement>('ai-model'),
+  aiSave: el<HTMLButtonElement>('ai-save'),
+  aiModelsRefresh: el<HTMLButtonElement>('ai-refresh-models'),
+  aiMessages: el<HTMLDivElement>('ai-messages'),
+  aiForm: el<HTMLFormElement>('ai-form'),
+  aiInput: el<HTMLTextAreaElement>('ai-input'),
+  aiSend: el<HTMLButtonElement>('ai-send'),
+  aiStop: el<HTMLButtonElement>('ai-stop'),
+  aiStatus: el<HTMLSpanElement>('ai-status'),
+  aiModelLabel: el<HTMLSpanElement>('ai-model-label'),
+  aiNew: el<HTMLButtonElement>('ai-new'),
 }
 
 ui.appVersion.textContent = `v${browser.runtime.getManifest().version}`
@@ -335,6 +367,324 @@ function setBrand(next: 'linkreator' | 'jarvis'): void {
   ui.brandTabJarvis.setAttribute('aria-pressed', String(!isLinkreator))
   ui.brandLinkreator.hidden = !isLinkreator
   ui.brandJarvis.hidden = isLinkreator
+}
+
+let aiPlan: AiPlan = 'go'
+let aiKey = ''
+let aiModel = AI_DEFAULT_MODEL
+let aiMessages: AiMessage[] = []
+let aiSession = newAiSession()
+let aiModels: string[] = []
+let aiModelsLoaded = false
+let aiOpen = false
+let aiStreaming = false
+let aiAbort: AbortController | null = null
+let aiRun = 0
+
+function aiErrorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+function setAiStatus(text: string, error = false): void {
+  ui.aiStatus.textContent = text
+  ui.aiStatus.classList.toggle('error', error)
+}
+
+function setAiSettingsStatus(text: string, error = false): void {
+  ui.aiSettingsStatus.textContent = text
+  ui.aiSettingsStatus.classList.toggle('error', error)
+  ui.aiSettingsStatus.hidden = !text
+}
+
+function syncAiSend(): void {
+  ui.aiSend.disabled = aiStreaming || !ui.aiInput.value.trim()
+}
+
+function setAiStreaming(streaming: boolean): void {
+  aiStreaming = streaming
+  ui.aiStop.hidden = !streaming
+  syncAiSend()
+}
+
+function renderAiMessages(): void {
+  ui.aiMessages.replaceChildren()
+  if (!aiMessages.length) {
+    const empty = document.createElement('div')
+    empty.className = 'ai-empty'
+    empty.textContent = 'Ask anything. Chat history is kept on this device.'
+    ui.aiMessages.append(empty)
+    return
+  }
+  for (const message of aiMessages) {
+    const bubble = document.createElement('div')
+    bubble.className = `ai-msg ${message.role}`
+    bubble.textContent = message.content
+    ui.aiMessages.append(bubble)
+  }
+  ui.aiMessages.scrollTop = ui.aiMessages.scrollHeight
+}
+
+function appendAiBubble(role: AiMessage['role'], text: string): HTMLDivElement {
+  const bubble = document.createElement('div')
+  bubble.className = `ai-msg ${role}`
+  bubble.textContent = text
+  ui.aiMessages.append(bubble)
+  ui.aiMessages.scrollTop = ui.aiMessages.scrollHeight
+  return bubble
+}
+
+function renderAiModels(): void {
+  const ids = aiModels.length ? aiModels : [aiModel]
+  ui.aiModel.replaceChildren()
+  for (const id of ids) {
+    const option = document.createElement('option')
+    option.value = id
+    option.textContent = id
+    ui.aiModel.append(option)
+  }
+  if (!ids.includes(aiModel)) aiModel = ids[0] ?? aiModel
+  ui.aiModel.value = aiModel
+  ui.aiModelLabel.textContent = aiModel
+}
+
+async function saveAi(): Promise<boolean> {
+  try {
+    await browser.storage.local.set({
+      [AI_STORE_KEY]: {
+        plan: aiPlan,
+        key: aiKey,
+        model: aiModel,
+        messages: aiMessages.slice(-AI_MAX_MESSAGES),
+        session: aiSession,
+      },
+    })
+    return true
+  } catch {
+    setAiSettingsStatus('Could not save settings.', true)
+    return false
+  }
+}
+
+async function loadAi(): Promise<void> {
+  try {
+    const stored = (await browser.storage.local.get(AI_STORE_KEY))[AI_STORE_KEY] as unknown
+    const data = stored && typeof stored === 'object' ? (stored as Record<string, unknown>) : {}
+    aiPlan = data.plan === 'payg' ? 'payg' : 'go'
+    if (typeof data.key === 'string') aiKey = data.key
+    if (typeof data.model === 'string' && data.model) aiModel = data.model
+    aiMessages = aiMessagesFrom(data.messages)
+    if (typeof data.session === 'string' && data.session) aiSession = data.session
+  } catch {
+    // A fresh profile can have no storage yet; defaults are fine.
+  }
+  ui.aiPlan.value = aiPlan
+  ui.aiKey.value = aiKey
+  renderAiModels()
+  renderAiMessages()
+  syncAiSend()
+}
+
+async function loadAiModels(): Promise<void> {
+  try {
+    const url = aiModelsUrl(aiPlan)
+    const headers: Record<string, string> = { 'x-opencode-session': aiSession }
+    // The list is public; only send the key if a future gate asks for it.
+    let response = await fetch(url, { headers })
+    if (!response.ok && aiKey && (response.status === 401 || response.status === 403)) {
+      response = await fetch(url, { headers: { ...headers, Authorization: `Bearer ${aiKey}` } })
+    }
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    const ids = chatModelIds(await response.json())
+    if (!ids.length) throw new Error('No chat models returned.')
+    aiModels = ids
+    aiModelsLoaded = true
+    if (!ids.includes(aiModel))
+      aiModel = ids.includes(AI_DEFAULT_MODEL) ? AI_DEFAULT_MODEL : (ids[0] ?? AI_DEFAULT_MODEL)
+    renderAiModels()
+    setAiSettingsStatus(`${ids.length} chat models loaded.`)
+  } catch (error) {
+    aiModelsLoaded = false
+    aiModels = []
+    renderAiModels()
+    setAiSettingsStatus(`Could not load models: ${aiErrorText(error)}`, true)
+  }
+}
+
+async function saveAiSettings(): Promise<void> {
+  aiPlan = ui.aiPlan.value === 'payg' ? 'payg' : 'go'
+  aiKey = ui.aiKey.value.trim()
+  aiModel = ui.aiModel.value || AI_DEFAULT_MODEL
+  ui.aiModelLabel.textContent = aiModel
+  if (await saveAi()) {
+    ui.aiSettings.open = false
+    setAiSettingsStatus('Saved.')
+  }
+  if (!aiModelsLoaded) void loadAiModels()
+  if (aiKey) ui.aiInput.focus()
+}
+
+function newAiChat(): void {
+  aiRun++
+  aiAbort?.abort()
+  aiAbort = null
+  aiMessages = []
+  aiSession = newAiSession()
+  setAiStreaming(false)
+  renderAiMessages()
+  setAiStatus('')
+  void saveAi()
+  ui.aiInput.focus()
+}
+
+function showAi(open: boolean): void {
+  if (open === aiOpen) return
+  aiOpen = open
+  if (open) {
+    const header = document.querySelector('header')
+    if (header) ui.aiPage.style.top = `${header.getBoundingClientRect().bottom}px`
+    if (!aiModelsLoaded) void loadAiModels()
+    if (!aiKey) {
+      ui.aiSettings.open = true
+      setAiSettingsStatus('Paste your OpenCode Console API key to start.')
+    }
+    // A live stream keeps its bubble while the panel is closed.
+    if (!aiStreaming) renderAiMessages()
+    requestAnimationFrame(() => (aiKey ? ui.aiInput : ui.aiKey).focus())
+  }
+  ui.aiPage.hidden = !open
+  ui.aiBack.hidden = !open
+  ui.brandTabAi.classList.toggle('is-active', open)
+  ui.brandTabAi.setAttribute('aria-pressed', String(open))
+  document.body.classList.toggle('ai-open', open)
+  if (!open) ui.brandTabAi.focus({ preventScroll: true })
+}
+
+async function aiHttpError(response: Response): Promise<string> {
+  let detail = ''
+  try {
+    const body = (await response.json()) as { error?: { message?: string } }
+    if (typeof body?.error?.message === 'string') detail = body.error.message
+  } catch {
+    // Some errors have no JSON body.
+  }
+  if (response.status === 401) return 'API key rejected (401). Check your Console key.'
+  if (response.status === 403)
+    return detail || 'This key cannot use that model (403). Go or credits required.'
+  if (response.status === 429) return 'Usage limit reached (429). Check Console usage.'
+  return detail || `Request failed (${response.status}).`
+}
+
+async function sendAi(): Promise<void> {
+  const text = ui.aiInput.value.trim()
+  if (!text || aiStreaming) return
+  if (!aiKey) {
+    ui.aiSettings.open = true
+    setAiSettingsStatus('API key is required.', true)
+    ui.aiKey.focus()
+    return
+  }
+  if (!aiModel) {
+    ui.aiSettings.open = true
+    setAiSettingsStatus('Pick a model first.', true)
+    return
+  }
+
+  const run = ++aiRun
+  ui.aiInput.value = ''
+  syncAiSend()
+  ui.aiSettings.open = false
+  aiMessages.push({ role: 'user', content: text })
+  renderAiMessages()
+  setAiStatus('Thinking...')
+  setAiStreaming(true)
+
+  const controller = new AbortController()
+  aiAbort = controller
+  let answer = ''
+  let bubble: HTMLDivElement | null = null
+
+  try {
+    const response = await fetch(aiChatUrl(aiPlan), {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${aiKey}`,
+        'Content-Type': 'application/json',
+        'x-opencode-session': aiSession,
+      },
+      body: JSON.stringify({
+        model: aiModel,
+        stream: true,
+        stream_options: { include_usage: true },
+        messages: aiRequestMessages(aiMessages),
+      }),
+      signal: controller.signal,
+    })
+    if (!response.ok) throw new Error(await aiHttpError(response))
+    if (!response.body) throw new Error('The response had no body.')
+
+    bubble = appendAiBubble('assistant', '')
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    const consume = (events: string[]): boolean => {
+      for (const data of events) {
+        const event = parseSseEvent(data)
+        if (!event) continue
+        if (event.type === 'done') return true
+        if (event.type === 'error') throw new Error(event.message)
+        if (!answer) setAiStatus('')
+        answer += event.text
+        if (bubble) bubble.textContent = answer
+      }
+      return false
+    }
+
+    while (true) {
+      const read = await reader.read()
+      if (read.done) break
+      const parsed = parseSseChunk(buffer, decoder.decode(read.value, { stream: true }))
+      buffer = parsed.rest
+      if (consume(parsed.events)) break
+      ui.aiMessages.scrollTop = ui.aiMessages.scrollHeight
+    }
+
+    const tail = decoder.decode()
+    if (tail) {
+      const parsed = parseSseChunk(buffer, tail)
+      consume(parsed.events)
+    }
+
+    if (!answer.trim()) throw new Error('The model returned an empty response.')
+    aiMessages.push({ role: 'assistant', content: answer })
+    setAiStatus('')
+  } catch (error) {
+    if (run !== aiRun) return
+    if (controller.signal.aborted) {
+      if (answer.trim()) {
+        aiMessages.push({ role: 'assistant', content: answer })
+      } else {
+        bubble?.remove()
+      }
+      setAiStatus('Stopped.')
+    } else {
+      if (answer.trim()) {
+        aiMessages.push({ role: 'assistant', content: answer })
+      } else {
+        bubble?.remove()
+        aiMessages.pop()
+        ui.aiInput.value = text
+        renderAiMessages()
+      }
+      setAiStatus(aiErrorText(error), true)
+    }
+  } finally {
+    if (run === aiRun) {
+      aiAbort = null
+      setAiStreaming(false)
+      await saveAi()
+      ui.aiInput.focus()
+    }
+  }
 }
 
 let current: CaptureData | null = null
@@ -2483,6 +2833,33 @@ ui.shot.addEventListener('click', () => void takeShot())
 ui.record.addEventListener('click', () => void toggleVideo())
 ui.brandTabLinkreator.addEventListener('click', () => setBrand('linkreator'))
 ui.brandTabJarvis.addEventListener('click', () => setBrand('jarvis'))
+ui.brandTabAi.addEventListener('click', () => showAi(true))
+ui.aiBack.addEventListener('click', () => showAi(false))
+ui.aiNew.addEventListener('click', newAiChat)
+ui.aiForm.addEventListener('submit', (event) => {
+  event.preventDefault()
+  void sendAi()
+})
+ui.aiInput.addEventListener('input', syncAiSend)
+ui.aiInput.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return
+  event.preventDefault()
+  void sendAi()
+})
+ui.aiStop.addEventListener('click', () => aiAbort?.abort())
+ui.aiSave.addEventListener('click', () => void saveAiSettings())
+ui.aiModelsRefresh.addEventListener('click', () => void loadAiModels())
+ui.aiPlan.addEventListener('change', () => {
+  aiPlan = ui.aiPlan.value === 'payg' ? 'payg' : 'go'
+  aiModelsLoaded = false
+  void saveAi()
+  void loadAiModels()
+})
+ui.aiModel.addEventListener('change', () => {
+  aiModel = ui.aiModel.value || AI_DEFAULT_MODEL
+  ui.aiModelLabel.textContent = aiModel
+  void saveAi()
+})
 ui.viewMobile.addEventListener('click', () => void setViewport('mobile'))
 ui.viewDesktop.addEventListener('click', () => void setViewport('desktop'))
 ui.openConsole.addEventListener('click', () => showConsole(true))
@@ -2767,6 +3144,7 @@ addTipRow()
 renderDonationKind()
 renderPreset()
 void loadJarvisTasks()
+void loadAi()
 void browser.storage.local.get('qa:mail-login').then((stored) => {
   const saved = stored['qa:mail-login']
   if (typeof saved === 'string' && saved) ui.mailLogin.value = saved
