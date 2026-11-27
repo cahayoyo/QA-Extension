@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {
   AI_DEFAULT_MODEL,
   aiChatUrl,
+  aiChatsFrom,
   aiMessagesFrom,
   aiModelsUrl,
   aiRequestMessages,
@@ -49,6 +50,10 @@ assert.deepEqual(parseSseEvent('{"error":{"message":"nope"}}'), {
 })
 assert.equal(parseSseEvent('{"choices":[{"delta":{}}]}'), null)
 assert.equal(parseSseEvent('not json'), null)
+assert.deepEqual(parseSseEvent('{"choices":[],"usage":{"total_tokens":54820}}'), {
+  type: 'usage',
+  tokens: 54820,
+})
 
 assert.deepEqual(
   chatModelIds({
@@ -79,5 +84,45 @@ assert.deepEqual(
 const request = aiRequestMessages([{ role: 'user', content: 'hi' }])
 assert.equal(request[0]?.role, 'system')
 assert.equal(request.at(-1)?.content, 'hi')
+
+const withFiles = aiMessagesFrom([
+  {
+    role: 'user',
+    content: '',
+    attachments: [{ name: 'shot.png', image: true, data: 'data:image/png;base64,AA' }],
+  },
+  { role: 'user', content: '', attachments: [] },
+])
+assert.equal(withFiles.length, 1)
+assert.deepEqual(aiRequestMessages(withFiles)[1]?.content, [
+  { type: 'image_url', image_url: { url: 'data:image/png;base64,AA' } },
+])
+assert.deepEqual(
+  aiRequestMessages([
+    {
+      role: 'user',
+      content: 'summarize',
+      attachments: [{ name: 'notes.txt', image: false, data: 'hello' }],
+    },
+  ])[1]?.content,
+  [
+    { type: 'text', text: 'summarize' },
+    { type: 'text', text: 'File notes.txt:\nhello' },
+  ],
+)
+
+assert.deepEqual(
+  aiChatsFrom([
+    { session: 's1', messages: [{ role: 'user', content: 'hi' }], tokens: 10, updatedAt: 1 },
+    { session: 's1', messages: [] },
+    { session: '', messages: [{ role: 'user', content: 'x' }] },
+    { session: 's2', messages: [{ role: 'assistant', content: 'yo' }], tokens: -5, updatedAt: 'x' },
+  ]),
+  [
+    { session: 's1', messages: [{ role: 'user', content: 'hi' }], tokens: 10, updatedAt: 1 },
+    { session: 's2', messages: [{ role: 'assistant', content: 'yo' }], tokens: 0, updatedAt: 0 },
+  ],
+)
+assert.deepEqual(aiChatsFrom('nope'), [])
 
 console.log('ai-chat: ok')

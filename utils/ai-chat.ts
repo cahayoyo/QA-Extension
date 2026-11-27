@@ -1,10 +1,17 @@
 export type AiPlan = 'go' | 'payg'
 export type AiRole = 'user' | 'assistant'
-export type AiMessage = { role: AiRole; content: string }
-export type AiRequestMessage = { role: AiRole | 'system'; content: string }
+// image attachments hold a data URL; text attachments hold the file text.
+export type AiAttachment = { name: string; image: boolean; data: string }
+export type AiMessage = { role: AiRole; content: string; attachments?: AiAttachment[] }
+export type AiContentPart =
+  | { type: 'text'; text: string }
+  | { type: 'image_url'; image_url: { url: string } }
+export type AiRequestMessage = { role: AiRole | 'system'; content: string | AiContentPart[] }
+export type AiChat = { session: string; messages: AiMessage[]; tokens: number; updatedAt: number }
 
 export type AiStreamEvent =
   | { type: 'text'; text: string }
+  | { type: 'usage'; tokens: number }
   | { type: 'error'; message: string }
   | { type: 'done' }
 
@@ -13,6 +20,9 @@ export const AI_GO_BASE = 'https://opencode.ai/inference/go'
 export const AI_PAYG_BASE = 'https://opencode.ai/inference'
 export const AI_DEFAULT_MODEL = 'deepseek-v4.1-flash'
 export const AI_MAX_MESSAGES = 40
+export const AI_MAX_CHATS = 20
+export const AI_MAX_ATTACHMENTS = 3
+export const AI_MAX_ATTACHMENT_BYTES = 1_000_000
 export const AI_SYSTEM_PROMPT =
   "You are the AI assistant inside MEA Toolkit, a QA helper for Linkreator. Be concise and practical. Answer in the user's language."
 
@@ -74,11 +84,15 @@ export function parseSseEvent(data: string): AiStreamEvent | null {
   }
 
   const choices = body?.choices
-  if (!Array.isArray(choices)) return null
-  const first = record(choices[0])
-  const delta = record(first?.delta)
-  const content = delta?.content
-  if (typeof content === 'string' && content) return { type: 'text', text: content }
+  if (Array.isArray(choices)) {
+    const first = record(choices[0])
+    const delta = record(first?.delta)
+    const content = delta?.content
+    if (typeof content === 'string' && content) return { type: 'text', text: content }
+  }
+
+  const usage = record(body?.usage)
+  if (typeof usage?.total_tokens === 'number') return { type: 'usage', tokens: usage.total_tokens }
   return null
 }
 
@@ -94,6 +108,17 @@ export function chatModelIds(payload: unknown): string[] {
   return ids
 }
 
+export function aiAttachmentsFrom(value: unknown): AiAttachment[] {
+  if (!Array.isArray(value)) return []
+  const out: AiAttachment[] = []
+  for (const item of value.slice(0, AI_MAX_ATTACHMENTS)) {
+    const file = record(item)
+    if (!file || typeof file.name !== 'string' || typeof file.data !== 'string') continue
+    out.push({ name: file.name, image: file.image === true, data: file.data })
+  }
+  return out
+}
+
 export function aiMessagesFrom(value: unknown): AiMessage[] {
   if (!Array.isArray(value)) return []
   const out: AiMessage[] = []
@@ -101,16 +126,50 @@ export function aiMessagesFrom(value: unknown): AiMessage[] {
     const message = record(item)
     const role = message?.role
     const content = message?.content
-    if ((role === 'user' || role === 'assistant') && typeof content === 'string' && content) {
-      out.push({ role, content })
-    }
+    if ((role !== 'user' && role !== 'assistant') || typeof content !== 'string') continue
+    const attachments = aiAttachmentsFrom(message?.attachments)
+    if (!content && !attachments.length) continue
+    out.push(attachments.length ? { role, content, attachments } : { role, content })
   }
   return out.slice(-AI_MAX_MESSAGES)
+}
+
+function aiMessageContent(message: AiMessage): string | AiContentPart[] {
+  if (!message.attachments?.length) return message.content
+  const parts: AiContentPart[] = []
+  if (message.content) parts.push({ type: 'text', text: message.content })
+  for (const attachment of message.attachments) {
+    if (attachment.image) {
+      parts.push({ type: 'image_url', image_url: { url: attachment.data } })
+    } else {
+      parts.push({ type: 'text', text: `File ${attachment.name}:\n${attachment.data}` })
+    }
+  }
+  return parts
 }
 
 export function aiRequestMessages(messages: AiMessage[]): AiRequestMessage[] {
   return [
     { role: 'system', content: AI_SYSTEM_PROMPT },
-    ...messages.slice(-AI_MAX_MESSAGES),
+    ...messages.slice(-AI_MAX_MESSAGES).map((message) => ({
+      role: message.role,
+      content: aiMessageContent(message),
+    })),
   ]
+}
+
+export function aiChatsFrom(value: unknown): AiChat[] {
+  if (!Array.isArray(value)) return []
+  const chats: AiChat[] = []
+  for (const item of value) {
+    const chat = record(item)
+    if (!chat || typeof chat.session !== 'string' || !chat.session) continue
+    if (chats.some((known) => known.session === chat.session)) continue
+    const messages = aiMessagesFrom(chat.messages)
+    if (!messages.length) continue
+    const tokens = typeof chat.tokens === 'number' && chat.tokens > 0 ? chat.tokens : 0
+    const updatedAt = typeof chat.updatedAt === 'number' ? chat.updatedAt : 0
+    chats.push({ session: chat.session, messages, tokens, updatedAt })
+  }
+  return chats.slice(0, AI_MAX_CHATS)
 }

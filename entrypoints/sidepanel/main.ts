@@ -1,9 +1,13 @@
 import { browser } from 'wxt/browser'
 import {
   AI_DEFAULT_MODEL,
+  AI_MAX_ATTACHMENTS,
+  AI_MAX_ATTACHMENT_BYTES,
+  AI_MAX_CHATS,
   AI_MAX_MESSAGES,
   AI_STORE_KEY,
   aiChatUrl,
+  aiChatsFrom,
   aiMessagesFrom,
   aiModelsUrl,
   aiRequestMessages,
@@ -12,7 +16,7 @@ import {
   parseSseChunk,
   parseSseEvent,
 } from '../../utils/ai-chat'
-import type { AiMessage, AiPlan } from '../../utils/ai-chat'
+import type { AiAttachment, AiChat, AiMessage, AiPlan } from '../../utils/ai-chat'
 import { clipboardHtml, clipboardText } from '../../utils/clipboard'
 import { envLabel } from '../../utils/env'
 import { SHOT_EDIT_KEY, type ShotEditPayload } from '../../utils/shot-edit'
@@ -349,11 +353,17 @@ const ui = {
   aiMessages: el<HTMLDivElement>('ai-messages'),
   aiForm: el<HTMLFormElement>('ai-form'),
   aiInput: el<HTMLTextAreaElement>('ai-input'),
+  aiAttach: el<HTMLButtonElement>('ai-attach'),
+  aiAttachList: el<HTMLDivElement>('ai-attach-list'),
+  aiFile: el<HTMLInputElement>('ai-file'),
   aiSend: el<HTMLButtonElement>('ai-send'),
   aiStop: el<HTMLButtonElement>('ai-stop'),
   aiStatus: el<HTMLSpanElement>('ai-status'),
+  aiContextTokens: el<HTMLSpanElement>('ai-context-tokens'),
   aiModelLabel: el<HTMLSpanElement>('ai-model-label'),
   aiNew: el<HTMLButtonElement>('ai-new'),
+  aiHistory: el<HTMLButtonElement>('ai-history'),
+  aiHistoryList: el<HTMLDivElement>('ai-history-list'),
 }
 
 ui.appVersion.textContent = `v${browser.runtime.getManifest().version}`
@@ -373,9 +383,12 @@ let aiPlan: AiPlan = 'go'
 let aiKey = ''
 let aiModel = AI_DEFAULT_MODEL
 let aiMessages: AiMessage[] = []
+let aiChats: AiChat[] = []
+let aiAttachments: AiAttachment[] = []
 let aiSession = newAiSession()
 let aiModels: string[] = []
 let aiModelsLoaded = false
+let aiTokens = 0
 let aiOpen = false
 let aiStreaming = false
 let aiAbort: AbortController | null = null
@@ -397,7 +410,67 @@ function setAiSettingsStatus(text: string, error = false): void {
 }
 
 function syncAiSend(): void {
-  ui.aiSend.disabled = aiStreaming || !ui.aiInput.value.trim()
+  ui.aiSend.disabled = aiStreaming || (!ui.aiInput.value.trim() && !aiAttachments.length)
+}
+
+function renderAiAttachments(): void {
+  ui.aiAttachList.replaceChildren()
+  ui.aiAttachList.hidden = !aiAttachments.length
+  aiAttachments.forEach((attachment, index) => {
+    const chip = document.createElement('span')
+    chip.className = 'ai-attach'
+    const name = document.createElement('span')
+    name.className = 'ai-attach-name'
+    name.textContent = attachment.name
+    const remove = document.createElement('button')
+    remove.type = 'button'
+    remove.className = 'ai-attach-remove'
+    remove.setAttribute('aria-label', `Remove ${attachment.name}`)
+    remove.textContent = '×'
+    remove.addEventListener('click', () => {
+      aiAttachments.splice(index, 1)
+      renderAiAttachments()
+      syncAiSend()
+    })
+    chip.append(name, remove)
+    ui.aiAttachList.append(chip)
+  })
+}
+
+function readFileData(file: File): Promise<string> {
+  if (!file.type.startsWith('image/')) return file.text()
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result ?? ''))
+    reader.onerror = () => reject(reader.error ?? new Error(`Could not read ${file.name}.`))
+    reader.readAsDataURL(file)
+  })
+}
+
+async function addAiFiles(files: FileList | null): Promise<void> {
+  if (!files) return
+  for (const file of Array.from(files)) {
+    if (aiAttachments.length >= AI_MAX_ATTACHMENTS) {
+      setAiStatus(`Up to ${AI_MAX_ATTACHMENTS} files per message.`, true)
+      break
+    }
+    if (file.size > AI_MAX_ATTACHMENT_BYTES) {
+      setAiStatus(`${file.name} is over the 1 MB limit.`, true)
+      continue
+    }
+    try {
+      aiAttachments.push({
+        name: file.name,
+        image: file.type.startsWith('image/'),
+        data: await readFileData(file),
+      })
+    } catch (error) {
+      setAiStatus(aiErrorText(error), true)
+    }
+  }
+  ui.aiFile.value = ''
+  renderAiAttachments()
+  syncAiSend()
 }
 
 function setAiStreaming(streaming: boolean): void {
@@ -419,6 +492,12 @@ function renderAiMessages(): void {
     const bubble = document.createElement('div')
     bubble.className = `ai-msg ${message.role}`
     bubble.textContent = message.content
+    if (message.attachments?.length) {
+      const files = document.createElement('div')
+      files.className = 'ai-msg-files'
+      files.textContent = message.attachments.map((file) => file.name).join('\n')
+      bubble.append(files)
+    }
     ui.aiMessages.append(bubble)
   }
   ui.aiMessages.scrollTop = ui.aiMessages.scrollHeight
@@ -433,6 +512,82 @@ function appendAiBubble(role: AiMessage['role'], text: string): HTMLDivElement {
   return bubble
 }
 
+function renderAiContext(): void {
+  ui.aiContextTokens.textContent = `${aiTokens.toLocaleString('en-US')} tokens`
+}
+
+function renderAiHistory(): void {
+  ui.aiHistoryList.replaceChildren()
+  if (!aiChats.length) {
+    const empty = document.createElement('div')
+    empty.className = 'ai-history-empty'
+    empty.textContent = 'No previous chats yet.'
+    ui.aiHistoryList.append(empty)
+    return
+  }
+  for (const chat of aiChats) {
+    const item = document.createElement('button')
+    item.type = 'button'
+    item.className = 'ai-history-item'
+    const title = document.createElement('span')
+    title.className = 'ai-history-title'
+    title.textContent = chat.messages.find((message) => message.role === 'user')?.content ?? 'Chat'
+    const meta = document.createElement('span')
+    meta.className = 'ai-history-meta'
+    const date = chat.updatedAt
+      ? new Date(chat.updatedAt).toLocaleString('id-ID', {
+          day: 'numeric',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      : ''
+    meta.textContent = [date, `${chat.tokens.toLocaleString('en-US')} tokens`]
+      .filter(Boolean)
+      .join(' · ')
+    item.append(title, meta)
+    item.addEventListener('click', () => loadAiChat(chat.session))
+    ui.aiHistoryList.append(item)
+  }
+}
+
+function stashAiChat(): void {
+  if (!aiMessages.length) return
+  aiChats = [
+    {
+      session: aiSession,
+      messages: aiMessages.slice(-AI_MAX_MESSAGES),
+      tokens: aiTokens,
+      updatedAt: Date.now(),
+    },
+    ...aiChats.filter((chat) => chat.session !== aiSession),
+  ].slice(0, AI_MAX_CHATS)
+}
+
+function loadAiChat(session: string): void {
+  const chat = aiChats.find((entry) => entry.session === session)
+  if (!chat) return
+  stashAiChat()
+  aiChats = aiChats.filter((entry) => entry.session !== session)
+  aiRun++
+  aiAbort?.abort()
+  aiAbort = null
+  aiSession = chat.session
+  aiMessages = chat.messages.slice(-AI_MAX_MESSAGES)
+  aiTokens = chat.tokens
+  aiAttachments = []
+  setAiStreaming(false)
+  renderAiMessages()
+  renderAiContext()
+  renderAiHistory()
+  renderAiAttachments()
+  setAiStatus('')
+  ui.aiHistoryList.hidden = true
+  ui.aiHistory.setAttribute('aria-expanded', 'false')
+  void saveAi()
+  ui.aiInput.focus()
+}
+
 function renderAiModels(): void {
   const ids = aiModels.length ? aiModels : [aiModel]
   ui.aiModel.replaceChildren()
@@ -445,6 +600,7 @@ function renderAiModels(): void {
   if (!ids.includes(aiModel)) aiModel = ids[0] ?? aiModel
   ui.aiModel.value = aiModel
   ui.aiModelLabel.textContent = aiModel
+  renderAiContext()
 }
 
 async function saveAi(): Promise<boolean> {
@@ -456,6 +612,8 @@ async function saveAi(): Promise<boolean> {
         model: aiModel,
         messages: aiMessages.slice(-AI_MAX_MESSAGES),
         session: aiSession,
+        tokens: aiTokens,
+        chats: aiChats,
       },
     })
     return true
@@ -473,7 +631,9 @@ async function loadAi(): Promise<void> {
     if (typeof data.key === 'string') aiKey = data.key
     if (typeof data.model === 'string' && data.model) aiModel = data.model
     aiMessages = aiMessagesFrom(data.messages)
+    aiChats = aiChatsFrom(data.chats)
     if (typeof data.session === 'string' && data.session) aiSession = data.session
+    if (typeof data.tokens === 'number') aiTokens = data.tokens
   } catch {
     // A fresh profile can have no storage yet; defaults are fine.
   }
@@ -527,11 +687,19 @@ function newAiChat(): void {
   aiRun++
   aiAbort?.abort()
   aiAbort = null
+  stashAiChat()
   aiMessages = []
   aiSession = newAiSession()
+  aiTokens = 0
+  aiAttachments = []
   setAiStreaming(false)
   renderAiMessages()
+  renderAiContext()
+  renderAiHistory()
+  renderAiAttachments()
   setAiStatus('')
+  ui.aiHistoryList.hidden = true
+  ui.aiHistory.setAttribute('aria-expanded', 'false')
   void saveAi()
   ui.aiInput.focus()
 }
@@ -576,7 +744,7 @@ async function aiHttpError(response: Response): Promise<string> {
 
 async function sendAi(): Promise<void> {
   const text = ui.aiInput.value.trim()
-  if (!text || aiStreaming) return
+  if ((!text && !aiAttachments.length) || aiStreaming) return
   if (!aiKey) {
     ui.aiSettings.open = true
     setAiSettingsStatus('API key is required.', true)
@@ -590,10 +758,15 @@ async function sendAi(): Promise<void> {
   }
 
   const run = ++aiRun
+  const files = aiAttachments
   ui.aiInput.value = ''
+  aiAttachments = []
+  renderAiAttachments()
   syncAiSend()
   ui.aiSettings.open = false
-  aiMessages.push({ role: 'user', content: text })
+  ui.aiHistoryList.hidden = true
+  ui.aiHistory.setAttribute('aria-expanded', 'false')
+  aiMessages.push({ role: 'user', content: text, attachments: files.length ? files : undefined })
   renderAiMessages()
   setAiStatus('Thinking...')
   setAiStreaming(true)
@@ -631,6 +804,11 @@ async function sendAi(): Promise<void> {
         const event = parseSseEvent(data)
         if (!event) continue
         if (event.type === 'done') return true
+        if (event.type === 'usage') {
+          aiTokens = event.tokens
+          renderAiContext()
+          continue
+        }
         if (event.type === 'error') throw new Error(event.message)
         if (!answer) setAiStatus('')
         answer += event.text
@@ -673,6 +851,9 @@ async function sendAi(): Promise<void> {
         bubble?.remove()
         aiMessages.pop()
         ui.aiInput.value = text
+        aiAttachments = files
+        renderAiAttachments()
+        syncAiSend()
         renderAiMessages()
       }
       setAiStatus(aiErrorText(error), true)
@@ -2836,11 +3017,19 @@ ui.brandTabJarvis.addEventListener('click', () => setBrand('jarvis'))
 ui.openAi.addEventListener('click', () => showAi(true))
 ui.aiBack.addEventListener('click', () => showAi(false))
 ui.aiNew.addEventListener('click', newAiChat)
+ui.aiHistory.addEventListener('click', () => {
+  const open = ui.aiHistoryList.hidden
+  if (open) renderAiHistory()
+  ui.aiHistoryList.hidden = !open
+  ui.aiHistory.setAttribute('aria-expanded', String(open))
+})
 ui.aiForm.addEventListener('submit', (event) => {
   event.preventDefault()
   void sendAi()
 })
 ui.aiInput.addEventListener('input', syncAiSend)
+ui.aiAttach.addEventListener('click', () => ui.aiFile.click())
+ui.aiFile.addEventListener('change', () => void addAiFiles(ui.aiFile.files))
 ui.aiInput.addEventListener('keydown', (event) => {
   if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return
   event.preventDefault()
