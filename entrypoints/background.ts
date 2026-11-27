@@ -46,6 +46,7 @@ import {
 } from '../utils/network-log'
 import { JARVIS_BASE, pickJarvisTasks } from '../utils/jarvis'
 import { fitWindowBounds, type ViewportSnapshot } from '../utils/viewport'
+import { QA_MENUS, qaMenuId, qaMenuLabel, qaValue, type QaMenuGroup } from '../utils/qa-data'
 
 // Steps are small, so keep enough of them that API groups from the start of a
 // long session still show the action they belong to.
@@ -75,6 +76,7 @@ const API_FILTER = {
     'https://api-sebari.staging.linkreator.id/*',
   ],
 }
+const QA_MENU_URLS = ['https://linkreator.id/*', 'https://staging.linkreator.id/*']
 
 type TabState = {
   page: PageInfo | null
@@ -1199,6 +1201,61 @@ async function handle(
   }
 }
 
+async function createQaMenuGroup(group: QaMenuGroup, parentPath: string[]): Promise<void> {
+  const path = [...parentPath, group.id]
+  const groupId = qaMenuId(path)
+  const values = group.values ?? []
+  // One value means the item itself inserts it, no extra submenu.
+  const clickable = !group.groups?.length && values.length === 1
+  await browser.contextMenus.create({
+    id: groupId,
+    parentId: qaMenuId(parentPath),
+    title: group.title,
+    contexts: ['editable'],
+  })
+  if (clickable) return
+  for (const child of group.groups ?? []) await createQaMenuGroup(child, path)
+  for (const [index, value] of values.entries()) {
+    await browser.contextMenus.create({
+      id: qaMenuId(path, index),
+      parentId: groupId,
+      title: qaMenuLabel(value),
+      contexts: ['editable'],
+    })
+  }
+}
+
+async function sendQaValue(tabId: number, frameId: number, value: string): Promise<boolean> {
+  const message = { type: 'qa:insert-value' as const, payload: { value } }
+  const response = (await browser.tabs
+    .sendMessage(tabId, message, { frameId })
+    .catch(() => null)) as { ok?: boolean } | null
+  return response?.ok === true
+}
+
+// A tab opened before the menu feature keeps an old content script, so inject
+// the current one when the message is not handled.
+async function insertQaValue(tabId: number, frameId: number, value: string): Promise<void> {
+  if (await sendQaValue(tabId, frameId, value)) return
+  await browser.scripting
+    .executeScript({ target: { tabId }, files: ['content-scripts/content.js'] as never })
+    .catch(() => undefined)
+  await sendQaValue(tabId, frameId, value)
+}
+
+async function registerQaMenus(): Promise<void> {
+  // The API is missing on dev builds loaded before the permission was added.
+  if (!browser.contextMenus) return
+  await browser.contextMenus.removeAll()
+  await browser.contextMenus.create({
+    id: qaMenuId([]),
+    title: 'MEA Toolkit',
+    contexts: ['editable'],
+    documentUrlPatterns: QA_MENU_URLS,
+  })
+  for (const category of QA_MENUS) await createQaMenuGroup(category, [])
+}
+
 export default defineBackground(() => {
   // Open from the action click so activeTab is granted for screenshots.
   browser.action.onClicked.addListener((tab) => {
@@ -1218,10 +1275,19 @@ export default defineBackground(() => {
   // before a reused tab id can mix two sessions together.
   browser.runtime.onStartup.addListener(() => {
     void clearAllNetwork().catch(() => undefined)
+    void registerQaMenus().catch(() => undefined)
   })
   browser.runtime.onInstalled.addListener(() => {
     void clearAllNetwork().catch(() => undefined)
     void browser.storage.session.remove(JARVIS_TASKS_KEY).catch(() => undefined)
+    void registerQaMenus().catch(() => undefined)
+  })
+
+  browser.contextMenus?.onClicked.addListener((info, tab) => {
+    if (!tab?.id || typeof info.menuItemId !== 'string') return
+    const value = qaValue(info.menuItemId)
+    if (value === null) return
+    void insertQaValue(tab.id, info.frameId ?? 0, value)
   })
 
   browser.webRequest.onBeforeRequest.addListener((details) => {

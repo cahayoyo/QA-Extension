@@ -4,12 +4,13 @@ export default defineConfig({
   manifest: {
     name: 'MEA Toolkit',
     description: 'QA toolkit for Linkreator: capture, generate, and report bugs.',
-    version: '1.0.12',
+    version: '1.0.13',
     permissions: [
       'storage',
       'unlimitedStorage',
       'activeTab',
       'sidePanel',
+      'contextMenus',
       'webRequest',
       'scripting',
       'tabCapture',

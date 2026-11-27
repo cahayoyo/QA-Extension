@@ -9,6 +9,7 @@ import type {
   StepEvent,
 } from '../utils/types'
 import { envOf } from '../utils/env'
+import { appendQaValue } from '../utils/qa-insert'
 import { autoName, AUTO_PROTOCOL, productPayload } from '../utils/product'
 
 const MATCHES = ['https://linkreator.id/*', 'https://staging.linkreator.id/*']
@@ -20,6 +21,7 @@ let cachedAt = 0
 let cachedStats: PageStats | null = null
 let statsCachedAt = 0
 let autoStop = false
+let qaField: HTMLElement | null = null
 
 function pick(source: Record<string, unknown>, keys: string[]): string {
   for (const key of keys) {
@@ -628,6 +630,33 @@ async function runAutoCreate(configs: AutoConfig[]): Promise<void> {
   void sendPage()
 }
 
+function insertQaValue(value: string): boolean {
+  const field = qaField
+  if (!field?.isConnected) return false
+  field.focus()
+
+  if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+    if (field.disabled || field.readOnly) return false
+    const text =
+      field instanceof HTMLInputElement && field.type === 'number'
+        ? value.replace(/[^\d.-]/g, '')
+        : value
+    const next = appendQaValue(field.value, text)
+    // Native setter so React/Vue controlled inputs see the change.
+    const proto =
+      field instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype
+    Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(field, next)
+  } else if (field.isContentEditable) {
+    field.textContent = appendQaValue(field.textContent ?? '', value)
+  } else {
+    return false
+  }
+
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  field.dispatchEvent(new Event('change', { bubbles: true }))
+  return true
+}
+
 export default defineContentScript({
   matches: MATCHES,
   runAt: 'document_idle',
@@ -653,6 +682,11 @@ export default defineContentScript({
         sendResponse({ ok: true })
         return
       }
+      if (type === 'qa:insert-value') {
+        const value = (message as { payload?: { value?: unknown } }).payload?.value
+        sendResponse({ ok: typeof value === 'string' && insertQaValue(value) })
+        return
+      }
       if (type !== 'qa:refresh') return
       void refreshPage().then(sendResponse)
       return true
@@ -664,6 +698,18 @@ export default defineContentScript({
       clearTimeout(resizeTimer)
       resizeTimer = window.setTimeout(() => void sendPage(), 300)
     })
+
+    document.addEventListener(
+      'contextmenu',
+      (event) => {
+        const target = event.target instanceof Element ? event.target : null
+        qaField =
+          target?.closest<HTMLElement>(
+            'input, textarea, [contenteditable]:not([contenteditable="false"])',
+          ) ?? null
+      },
+      true,
+    )
 
     document.addEventListener(
       'click',

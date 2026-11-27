@@ -256,6 +256,7 @@ export type RuntimeMessage =
   | { type: 'qa:jarvis-tasks'; payload?: { force?: boolean } }
   | { type: 'qa:yopmail'; payload: { login: string; mailId?: string; requestId: string } }
   | { type: 'qa:yopmail-cancel'; payload: { requestId: string } }
+  | { type: 'qa:insert-value'; payload: { value: string } }
 
 export type YopmailMail = {
   id: string
