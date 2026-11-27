@@ -14,6 +14,8 @@ import {
   eventError,
   groupChatError,
   physicalError,
+  PRODUCT_TYPE_NAMES,
+  presetConfigs,
 } from '../../utils/product'
 import {
   APPOINTMENT_NAMES,
@@ -28,6 +30,7 @@ import type {
   ActionResponse,
   AppointmentMode,
   AppointmentOnline,
+  AutoConfig,
   AutoJob,
   AutoResponse,
   AutoUpdatedMessage,
@@ -140,6 +143,11 @@ const ui = {
   consoleFrame: el<HTMLIFrameElement>('console-frame'),
   consoleBack: el<HTMLButtonElement>('console-back'),
   autoType: el<HTMLDivElement>('auto-type'),
+  autoPreset: el<HTMLDivElement>('auto-preset'),
+  genPresetInfo: el<HTMLElement>('gen-preset-info'),
+  genTypeSection: el<HTMLElement>('gen-type-section'),
+  genCountSection: el<HTMLElement>('gen-count-section'),
+  genNameSection: el<HTMLElement>('gen-name-section'),
   autoCount: el<HTMLDivElement>('auto-count'),
   autoMode: el<HTMLDivElement>('auto-mode'),
   autoRefresh: el<HTMLButtonElement>('auto-refresh'),
@@ -333,6 +341,8 @@ let video: VideoState | null = null
 let clip: VideoClip | null = null
 let autoJob: AutoJob | null = null
 let productType: ProductType = 'digital'
+let presetMode = false
+let presetImage = ''
 let eventPlatform: EventPlatform = 'onsite'
 let ticketOrientation: TicketOrientation = 'landscape'
 let appointmentMode: AppointmentMode = 'static-online'
@@ -386,15 +396,7 @@ const APPOINTMENT_ONLINE_LINKS: Record<
   other: { label: 'Link Lain', placeholder: 'https://...', value: 'linkreator.id' },
 }
 
-const TYPE_DEFAULT_NAME: Record<ProductType, string> = {
-  digital: 'Produk Digital',
-  group_chat: 'Group Chat',
-  event: 'Event',
-  physical: 'Produk Fisik',
-  appointment: 'Appointment',
-  course: 'Kelas Online',
-  donation: 'Donasi',
-}
+const TYPE_DEFAULT_NAME = PRODUCT_TYPE_NAMES
 
 const DIGITAL_LINKS: Record<
   'gdrive' | 'others',
@@ -1136,20 +1138,40 @@ function renderProductType(): void {
       : productType === 'physical'
         ? 'Product Image (required)'
         : 'Image (optional)'
-  ui.autoImageSection.hidden = productType === 'course' || productType === 'donation'
-  ui.autoEventSection.hidden = productType !== 'event'
-  ui.autoPhysicalSection.hidden = productType !== 'physical'
-  ui.autoAppointmentSection.hidden = productType !== 'appointment'
-  ui.autoDigitalSection.hidden = productType !== 'digital'
-  ui.autoGroupSection.hidden = productType !== 'group_chat'
-  ui.autoCourseSection.hidden = productType !== 'course'
-  ui.autoDonationSection.hidden = productType !== 'donation'
+  ui.autoImageSection.hidden =
+    presetMode || productType === 'course' || productType === 'donation'
+  ui.autoEventSection.hidden = presetMode || productType !== 'event'
+  ui.autoPhysicalSection.hidden = presetMode || productType !== 'physical'
+  ui.autoAppointmentSection.hidden = presetMode || productType !== 'appointment'
+  ui.autoDigitalSection.hidden = presetMode || productType !== 'digital'
+  ui.autoGroupSection.hidden = presetMode || productType !== 'group_chat'
+  ui.autoCourseSection.hidden = presetMode || productType !== 'course'
+  ui.autoDonationSection.hidden = presetMode || productType !== 'donation'
   // Donation amounts replace the product price and image.
-  ui.autoPriceSection.hidden = productType === 'donation'
+  ui.autoPriceSection.hidden = !presetMode && productType === 'donation'
   // Physical products cannot be free.
   if (productType === 'physical' && priceMode === 'free') setPriceMode('fixed')
   renderPriceMode()
   renderDonationKind()
+}
+
+function renderPreset(): void {
+  for (const button of ui.autoPreset.querySelectorAll<HTMLButtonElement>('[data-preset]')) {
+    const active = (button.dataset.preset === 'all') === presetMode
+    button.classList.toggle('active', active)
+    button.setAttribute('aria-pressed', String(active))
+  }
+  ui.genPresetInfo.hidden = !presetMode
+  ui.genTypeSection.hidden = presetMode
+  ui.genCountSection.hidden = presetMode
+  ui.genNameSection.hidden = presetMode
+  renderProductType()
+}
+
+function setPreset(next: boolean): void {
+  if (next === presetMode) return
+  presetMode = next
+  renderPreset()
 }
 
 function renderDigitalSource(): void {
@@ -1462,6 +1484,24 @@ function renderAuto(): void {
   )
 }
 
+const PRESET_IMAGE = '/preset/logo-persib.jpg'
+
+// The site only accepts uploads from its own storage, so hand the bundled image
+// to the content script as a data URL and let it upload like a picked file.
+async function loadPresetImage(): Promise<string> {
+  if (presetImage) return presetImage
+  const response = await fetch(browser.runtime.getURL(PRESET_IMAGE))
+  if (!response.ok) throw new Error(`Preset image not found: ${PRESET_IMAGE}`)
+  const blob = await response.blob()
+  presetImage = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result ?? ''))
+    reader.onerror = () => reject(reader.error ?? new Error('Could not read preset image'))
+    reader.readAsDataURL(blob)
+  })
+  return presetImage
+}
+
 async function startAuto(): Promise<void> {
   if (current?.page?.env === 'production' && !window.confirm('This is a PRODUCTION page. Generate products anyway?')) {
     return
@@ -1472,7 +1512,8 @@ async function startAuto(): Promise<void> {
   const length = Number(ui.autoLength.value)
   const width = Number(ui.autoWidth.value)
   const height = Number(ui.autoHeight.value)
-  if (productType === 'event') {
+  // The preset builds every type, so the background validates each config.
+  if (!presetMode && productType === 'event') {
     const error = eventError({
       imageUrl,
       platform: eventPlatform,
@@ -1482,11 +1523,11 @@ async function startAuto(): Promise<void> {
     })
     if (error) return autoError(error)
   }
-  if (productType === 'physical') {
+  if (!presetMode && productType === 'physical') {
     const error = physicalError({ imageUrl, stock, weight, length, width, height })
     if (error) return autoError(error)
   }
-  if (productType === 'appointment') {
+  if (!presetMode && productType === 'appointment') {
     const error = appointmentError({
       appointmentMode,
       appointmentDay: ui.autoAppointmentDay.value,
@@ -1499,11 +1540,11 @@ async function startAuto(): Promise<void> {
     })
     if (error) return autoError(error)
   }
-  if (productType === 'digital') {
+  if (!presetMode && productType === 'digital') {
     const error = digitalError({ digitalSource, digitalLink: digitalLink() })
     if (error) return autoError(error)
   }
-  if (productType === 'course') {
+  if (!presetMode && productType === 'course') {
     const error = courseError({
       imageUrl,
       instructorName: ui.autoCourseInstructor.value,
@@ -1518,13 +1559,13 @@ async function startAuto(): Promise<void> {
     if (error) return autoError(error)
   }
   const groupDuration = Number(ui.autoGroupDuration.value)
-  if (productType === 'group_chat') {
+  if (!presetMode && productType === 'group_chat') {
     const error = groupChatError({ groupMembership, groupDuration })
     if (error) return autoError(error)
   }
   const donationOptions = donationAmounts()
   const tipItems = tipItemValues()
-  if (productType === 'donation') {
+  if (!presetMode && productType === 'donation') {
     const error = donationError({
       donationKind,
       donationOptions,
@@ -1533,7 +1574,7 @@ async function startAuto(): Promise<void> {
     })
     if (error) return autoError(error)
   }
-  const payload = {
+  const payload: AutoConfig = {
     type: productType,
     count: autoCount,
     prefix: ui.autoPrefix.value,
@@ -1551,9 +1592,9 @@ async function startAuto(): Promise<void> {
     groupDuration,
     platform: eventPlatform,
     ticketOrientation,
-    location: productType === 'event' ? ui.autoLocation.value : '',
-    linkEvent: productType === 'event' ? ui.autoLinkEvent.value : '',
-    startEvent: productType === 'event' ? eventStart() : '',
+    location: ui.autoLocation.value,
+    linkEvent: ui.autoLinkEvent.value,
+    startEvent: eventStart(),
     appointmentMode,
     appointmentDay: ui.autoAppointmentDay.value,
     appointmentStart: ui.autoAppointmentStart.value,
@@ -1576,11 +1617,19 @@ async function startAuto(): Promise<void> {
     tipItems,
     instructorId: 0,
   }
+  let configs: AutoConfig[] = [payload]
+  if (presetMode) {
+    try {
+      configs = presetConfigs(payload, await loadPresetImage())
+    } catch (error) {
+      return autoError(error instanceof Error ? error.message : String(error))
+    }
+  }
   ui.autoStart.disabled = true
   try {
     const response = (await browser.runtime.sendMessage({
       type: 'qa:auto-start',
-      payload,
+      payload: { configs },
     })) as AutoResponse
     if (!response.ok) {
       autoError(response.error)
@@ -2377,6 +2426,12 @@ ui.genBack.addEventListener('click', () => showGenerator(false))
 ui.autoStart.addEventListener('click', () => void startAuto())
 ui.autoStop.addEventListener('click', () => void stopAuto())
 ui.autoClear.addEventListener('click', () => void clearAuto())
+ui.autoPreset.addEventListener('click', (event) => {
+  if (!(event.target instanceof Element)) return
+  const button = event.target.closest<HTMLButtonElement>('[data-preset]')
+  if (!button) return
+  setPreset(button.dataset.preset === 'all')
+})
 ui.autoType.addEventListener('click', (event) => {
   if (!(event.target instanceof Element)) return
   const button = event.target.closest<HTMLButtonElement>('[data-type]')
@@ -2647,6 +2702,7 @@ renderGroupMembership()
 addDonationRow('5.000')
 addTipRow()
 renderDonationKind()
+renderPreset()
 void loadJarvisTasks()
 void browser.storage.local.get('qa:mail-login').then((stored) => {
   const saved = stored['qa:mail-login']

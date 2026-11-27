@@ -486,11 +486,12 @@ async function uploadDigitalFile(config: AutoConfig): Promise<string> {
   return uploadFile(config.digitalLink, config.digitalFileName || 'file', DIGITAL_FILE_STORAGE)
 }
 
-// Product images (including the event logo and group chat photo) must live in
-// the site's storage. The create API rejects the picked data URL with 400, so
-// upload it first and send the returned URL.
+// Product images (including the event logo, group chat photo, and donation
+// cover) must live in the site's storage. The create API rejects the picked
+// data URL with 400, so upload it first and send the returned URL. Courses
+// upload their image inside prepareCourse.
 async function prepareImage(config: AutoConfig): Promise<AutoConfig> {
-  if (config.type === 'course' || config.type === 'donation') return config
+  if (config.type === 'course') return config
   if (!config.imageUrl.startsWith('data:image/')) return config
   const imageUrl = await uploadFile(config.imageUrl, 'product-image', PRODUCT_IMAGE_STORAGE)
   return { ...config, imageUrl }
@@ -575,45 +576,51 @@ async function createProduct(
   }
 }
 
-async function runAutoCreate(config: AutoConfig): Promise<void> {
+async function runAutoCreate(configs: AutoConfig[]): Promise<void> {
   autoStop = false
   const user = await fetchUser()
   const userId = user?.id ?? ''
   let error: string | undefined
+  let running = 1
 
   if (!userId) {
     error = 'Not signed in to Linkreator.'
   } else {
-    try {
-      config = { ...config, digitalLink: await uploadDigitalFile(config) }
-      config = await prepareImage(config)
-    } catch (uploadError) {
-      error = uploadError instanceof Error ? uploadError.message : String(uploadError)
-    }
-  }
-
-  if (!error && config.type === 'course') {
-    try {
-      config = await prepareCourse(config)
-    } catch (courseFailure) {
-      error = courseFailure instanceof Error ? courseFailure.message : String(courseFailure)
-    }
-  }
-
-  if (!error) {
     const status = recordOf(await getJson('/api/user/dashboard/status'))
-    const startIndex = numberOf(status, 'total_product') + 1
-    for (let index = 1; index <= config.count; index++) {
-      if (autoStop) break
-      const name = autoName(config.prefix, startIndex + index - 1)
-      const item = await createProduct(userId, name, config, index)
-      await browser.runtime.sendMessage({ type: 'qa:auto-progress', payload: item })
-      if (!item.ok) {
-        error = `#${index}: ${item.error}`
-        break
-      }
-      if (index < config.count) await sleep(AUTO_DELAY_MS)
+    running = numberOf(status, 'total_product') + 1
+  }
+
+  for (const config of configs) {
+    if (error || autoStop) break
+    let prepared = config
+    try {
+      prepared = { ...config, digitalLink: await uploadDigitalFile(config) }
+      prepared = await prepareImage(prepared)
+      if (prepared.type === 'course') prepared = await prepareCourse(prepared)
+    } catch (uploadError) {
+      const name = autoName(config.prefix, running)
+      running += config.count
+      await browser.runtime.sendMessage({
+        type: 'qa:auto-progress',
+        payload: {
+          index: 1,
+          name,
+          ok: false,
+          error: uploadError instanceof Error ? uploadError.message : String(uploadError),
+        },
+      })
+      continue
     }
+
+    for (let index = 1; index <= prepared.count; index++) {
+      if (autoStop) break
+      const name = autoName(prepared.prefix, running++)
+      const item = await createProduct(userId, name, prepared, index)
+      await browser.runtime.sendMessage({ type: 'qa:auto-progress', payload: item })
+      if (!item.ok) break
+      if (index < prepared.count) await sleep(AUTO_DELAY_MS)
+    }
+    if (configs.length > 1) await sleep(AUTO_DELAY_MS)
   }
 
   statsCachedAt = 0
@@ -636,7 +643,8 @@ export default defineContentScript({
         return
       }
       if (type === 'qa:auto-run') {
-        void runAutoCreate((message as { payload: AutoConfig }).payload)
+        const configs = (message as { payload?: { configs?: AutoConfig[] } }).payload?.configs
+        void runAutoCreate(Array.isArray(configs) ? configs : [])
         sendResponse({ ok: true })
         return
       }

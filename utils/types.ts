@@ -246,7 +246,7 @@ export type RuntimeMessage =
   | { type: 'qa:video-discard' }
   | { type: 'qa:video-finished'; payload: VideoClip }
   | { type: 'qa:tab-capture'; payload: { tabId: number } }
-  | { type: 'qa:auto-start'; payload: AutoConfig }
+  | { type: 'qa:auto-start'; payload: { configs: AutoConfig[] } }
   | { type: 'qa:auto-stop' }
   | { type: 'qa:auto-clear' }
   | { type: 'qa:auto-state' }

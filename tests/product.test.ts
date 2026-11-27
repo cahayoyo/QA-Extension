@@ -17,6 +17,7 @@ import {
   groupChatPayload,
   physicalError,
   physicalPayload,
+  presetConfigs,
   productPayload,
 } from '../utils/product.ts'
 import type { AutoConfig } from '../utils/types.ts'
@@ -479,7 +480,9 @@ assert.equal(course.course.certificate_active, 1)
 assert.equal(course.course.certificate_title, 'Nama Kelas Sertifikat')
 assert.equal(course.course.organizer_name, 'Nama Penyelenggara')
 assert.equal(course.course.logo, 'https://x/certificate.webp')
-assert.deepEqual(course.course.file_detail_product, [])
+assert.deepEqual(course.course.file_detail_product, [
+  { link: 'https://x/certificate.webp', file_type: 'image', position: 1, source_link: 'upload' },
+])
 assert.deepEqual(JSON.parse(String(course.course.form_student)), [
   { label: 'Email Peserta', type: 'short_answer', required: true },
   { label: 'Nomor WhatsApp', type: 'short_answer', required: true },
@@ -553,6 +556,14 @@ assert.equal(donation.donation_product.checkout_type, 'direct')
 assert.equal(donation.donation_product.cta_text_button, 'Donasi Sekarang')
 assert.equal((productPayload('1', 'A', donationConfig) as { type: string }).type, 'donation')
 
+const donationWithImage = donationPayload('1', 'D', {
+  ...donationConfig,
+  imageUrl: 'https://x/donation.webp',
+}) as { donation_product: Record<string, unknown> }
+assert.deepEqual(donationWithImage.donation_product.file_detail_product, [
+  { link: 'https://x/donation.webp', file_type: 'image', position: 1, source_link: 'upload' },
+])
+
 const customDonation = donationPayload('1', 'D', {
   ...donationConfig,
   donationOptions: [],
@@ -604,5 +615,46 @@ assert.equal(
   donationError({ ...tipConfig, tipItems: [{ name: 'Tip', amount: 0 }] }),
   'Tip amount must be more than 0.',
 )
+
+const preset = presetConfigs(config, 'data:image/jpeg;base64,AAA')
+assert.deepEqual(
+  preset.map((item) => item.type),
+  ['digital', 'group_chat', 'event', 'physical', 'appointment', 'course', 'donation'],
+)
+assert.deepEqual(
+  preset.map((item) => item.prefix),
+  ['Produk Digital', 'Group Chat', 'Event', 'Produk Fisik', 'Appointment', 'Kelas Online', 'Donasi'],
+)
+assert.ok(preset.every((item) => item.count === 1))
+assert.ok(preset.every((item) => item.imageUrl === 'data:image/jpeg;base64,AAA'))
+assert.ok(preset.every((item) => item.instructorPhoto === 'data:image/jpeg;base64,AAA'))
+assert.ok(preset.every((item) => autoName(item.prefix, 1) !== autoName(item.prefix, 2)))
+
+const fallbackDigital = presetConfigs(
+  { ...config, digitalSource: 'upload', digitalLink: '' },
+  'https://x/y.jpg',
+).find((item) => item.type === 'digital')
+assert.equal(fallbackDigital?.digitalSource, 'gdrive')
+assert.equal(fallbackDigital?.digitalLink, 'https://drive.google.com')
+
+const autoAppointment = presetConfigs(
+  { ...config, appointmentMode: 'automatic' },
+  'https://x/y.jpg',
+).find((item) => item.type === 'appointment')
+assert.equal(autoAppointment?.appointmentMode, 'static-online')
+
+const emptyTip = presetConfigs(
+  { ...config, donationKind: 'tip', tipItems: [], donationOptions: [] },
+  'https://x/y.jpg',
+).find((item) => item.type === 'donation')
+assert.equal(emptyTip?.donationKind, 'donation')
+assert.deepEqual(emptyTip?.donationOptions, [5000])
+
+const customDonationPreset = presetConfigs(
+  { ...config, donationOptions: [], donationCustomAmount: true },
+  'https://x/y.jpg',
+).find((item) => item.type === 'donation')
+assert.deepEqual(customDonationPreset?.donationOptions, [])
+assert.equal(customDonationPreset?.donationCustomAmount, true)
 
 console.log('product.test: ok')

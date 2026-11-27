@@ -746,6 +746,24 @@
       <form>
         <section class="gen-section">
           <span class="gen-label">
+            <svg class="gen-ico" aria-hidden="true"><use href="#i-sparkles" /></svg>
+            Preset
+          </span>
+          <div id="auto-preset" class="segmented gen-mode" role="group" aria-label="Product preset">
+            <button type="button" data-preset="none" class="active" aria-pressed="true">
+              Single Type
+            </button>
+            <button type="button" data-preset="all" aria-pressed="false">
+              All Types (1 each)
+            </button>
+          </div>
+          <p id="gen-preset-info" class="hint" hidden>
+            Creates 7 products (1 per type) with preset/logo-persib.jpg for every required image.
+          </p>
+        </section>
+
+        <section id="gen-type-section" class="gen-section">
+          <span class="gen-label">
             <svg class="gen-ico" aria-hidden="true"><use href="#i-layers" /></svg>
             Product Type
           </span>
@@ -781,7 +799,7 @@
           </div>
         </section>
 
-        <section class="gen-section">
+        <section id="gen-count-section" class="gen-section">
           <span class="gen-label">
             <svg class="gen-ico" aria-hidden="true"><use href="#i-box" /></svg>
             Number of Products
@@ -795,7 +813,7 @@
           </div>
         </section>
 
-        <section class="gen-section">
+        <section id="gen-name-section" class="gen-section">
           <span class="gen-label">
             <span class="gen-letter" aria-hidden="true">A</span>
             Naming

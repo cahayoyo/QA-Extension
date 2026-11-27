@@ -1,6 +1,7 @@
 import { browser } from 'wxt/browser'
 import type {
   ActionResponse,
+  AutoConfig,
   AutoJob,
   AutoResponse,
   CaptureData,
@@ -158,6 +159,200 @@ async function runningJob(): Promise<AutoJob | null> {
     if (job?.running) return job
   }
   return null
+}
+
+// The panel is the only caller, but the payload still crosses a message
+// boundary, so re-check and normalize every config before it reaches the page.
+function normalizeAutoConfig(raw: AutoConfig): { config: AutoConfig } | { error: string } {
+  const count = Math.floor(Number(raw.count))
+  if (!Number.isFinite(count) || count < 1 || count > 5) {
+    return { error: 'Count must be between 1 and 5' }
+  }
+  const productType = raw.type
+  if (
+    productType !== 'digital' &&
+    productType !== 'group_chat' &&
+    productType !== 'event' &&
+    productType !== 'physical' &&
+    productType !== 'appointment' &&
+    productType !== 'course' &&
+    productType !== 'donation'
+  ) {
+    return {
+      error:
+        'Product type must be digital, group_chat, event, physical, appointment, course, or donation',
+    }
+  }
+  const prefix = String(raw.prefix ?? '').trim()
+  if (!prefix) return { error: 'Product name is required' }
+  const price = Math.floor(Number(raw.price))
+  if (!Number.isFinite(price) || price < 0) {
+    return { error: 'Price must be 0 or more' }
+  }
+  const imageUrl = String(raw.imageUrl ?? '').trim()
+  if (imageUrl && !/^(https:\/\/|data:image\/)/i.test(imageUrl)) {
+    return { error: 'Image must be an https:// URL or a picked image' }
+  }
+  const digitalSource =
+    raw.digitalSource === 'others' || raw.digitalSource === 'upload' || raw.digitalSource === 'notes'
+      ? raw.digitalSource
+      : 'gdrive'
+  const digitalLink = String(raw.digitalLink ?? '')
+  const digitalFileName = String(raw.digitalFileName ?? '').trim()
+  if (productType === 'digital') {
+    const error = digitalError({ digitalSource, digitalLink })
+    if (error) return { error }
+  }
+  const groupMembership = raw.groupMembership === 'monthly' ? 'monthly' : 'lifetime'
+  const groupDuration = Math.floor(Number(raw.groupDuration))
+  if (productType === 'group_chat') {
+    const error = groupChatError({ groupMembership, groupDuration })
+    if (error) return { error }
+  }
+  const donationKind = raw.donationKind === 'tip' ? 'tip' : 'donation'
+  const donationOptions = Array.isArray(raw.donationOptions)
+    ? raw.donationOptions.map((amount) => Math.floor(Number(amount)))
+    : []
+  const donationCustomAmount = raw.donationCustomAmount === true
+  const tipItems = Array.isArray(raw.tipItems)
+    ? raw.tipItems.map((item) => ({
+        name: String(item?.name ?? '').trim(),
+        amount: Math.floor(Number(item?.amount)),
+      }))
+    : []
+  if (productType === 'donation') {
+    const error = donationError({ donationKind, donationOptions, donationCustomAmount, tipItems })
+    if (error) return { error }
+  }
+  const location = String(raw.location ?? '').trim()
+  const linkEvent = String(raw.linkEvent ?? '').trim()
+  const platform = raw.platform === 'online' ? 'online' : 'onsite'
+  const ticketOrientation = raw.ticketOrientation === 'portrait' ? 'portrait' : 'landscape'
+  const startEvent = String(raw.startEvent ?? '').trim()
+  const stock = Number(raw.stock)
+  const weight = Number(raw.weight)
+  const length = Number(raw.length)
+  const width = Number(raw.width)
+  const height = Number(raw.height)
+  if (productType === 'event') {
+    const error = eventError({ imageUrl, location, linkEvent, platform, startEvent })
+    if (error) return { error }
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(startEvent)) {
+      return { error: 'Event start date is invalid' }
+    }
+  }
+  if (productType === 'physical') {
+    const error = physicalError({ imageUrl, stock, weight, length, width, height })
+    if (error) return { error }
+  }
+  const appointmentMode =
+    raw.appointmentMode === 'static-online' || raw.appointmentMode === 'static-onsite'
+      ? raw.appointmentMode
+      : 'automatic'
+  const appointmentDay = String(raw.appointmentDay ?? '').trim()
+  const appointmentStart = String(raw.appointmentStart ?? '').trim()
+  const appointmentEnd = String(raw.appointmentEnd ?? '').trim()
+  const appointmentPoint = String(raw.appointmentPoint ?? '').trim()
+  const appointmentOnline =
+    raw.appointmentOnline === 'zoom' || raw.appointmentOnline === 'other'
+      ? raw.appointmentOnline
+      : 'google_meet'
+  const appointmentOnsite = raw.appointmentOnsite === 'buyer' ? 'buyer' : 'seller'
+  const appointmentSeller = String(raw.appointmentSeller ?? '').trim()
+  const instructorName = String(raw.instructorName ?? '').trim()
+  const instructorBio = String(raw.instructorBio ?? '').trim()
+  const instructorPhoto = String(raw.instructorPhoto ?? '').trim()
+  const instructorRole = String(raw.instructorRole ?? '').trim()
+  const certificateTitle = String(raw.certificateTitle ?? '').trim()
+  const organizerName = String(raw.organizerName ?? '').trim()
+  const chapterTitle = String(raw.chapterTitle ?? '').trim()
+  const lessonTitle = String(raw.lessonTitle ?? '').trim()
+  if (productType === 'course') {
+    const error = courseError({
+      imageUrl,
+      instructorName,
+      instructorBio,
+      instructorPhoto,
+      instructorRole,
+      certificateTitle,
+      organizerName,
+      chapterTitle,
+      lessonTitle,
+    })
+    if (error) return { error }
+    if (!/^(https:\/\/|data:image\/)/i.test(instructorPhoto)) {
+      return { error: 'Instructor photo must be an https:// URL or a picked image' }
+    }
+  }
+  if (productType === 'appointment') {
+    if (
+      !['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].includes(
+        appointmentDay,
+      )
+    ) {
+      return { error: 'Appointment day is invalid' }
+    }
+    if (!/^\d{2}:\d{2}$/.test(appointmentStart) || !/^\d{2}:\d{2}$/.test(appointmentEnd)) {
+      return { error: 'Appointment schedule is invalid' }
+    }
+    const error = appointmentError({
+      appointmentMode,
+      appointmentDay,
+      appointmentStart,
+      appointmentEnd,
+      appointmentPoint,
+      appointmentOnline,
+      appointmentOnsite,
+      appointmentSeller,
+    })
+    if (error) return { error }
+  }
+
+  return {
+    config: {
+      type: productType,
+      count,
+      prefix,
+      price,
+      stock,
+      weight,
+      length,
+      width,
+      height,
+      imageUrl,
+      digitalSource,
+      digitalLink,
+      digitalFileName,
+      groupMembership,
+      groupDuration,
+      platform,
+      ticketOrientation,
+      location,
+      linkEvent,
+      startEvent,
+      appointmentMode,
+      appointmentDay,
+      appointmentStart,
+      appointmentEnd,
+      appointmentPoint,
+      appointmentOnline,
+      appointmentOnsite,
+      appointmentSeller,
+      instructorName,
+      instructorBio,
+      instructorPhoto,
+      instructorRole,
+      certificateTitle,
+      organizerName,
+      chapterTitle,
+      lessonTitle,
+      donationKind,
+      donationOptions,
+      donationCustomAmount,
+      tipItems,
+      instructorId: 0,
+    },
+  }
 }
 
 async function recordNetwork(tabId: number, entry: NetworkEntry): Promise<void> {
@@ -896,161 +1091,17 @@ async function handle(
       if (tabId == null) return { ok: false, error: 'No active tab to generate products' }
       if (await runningJob()) return { ok: false, error: 'A generation is already running' }
 
-      const count = Math.floor(Number(message.payload.count))
-      if (!Number.isFinite(count) || count < 1 || count > 5) {
-        return { ok: false, error: 'Count must be between 1 and 5' }
+      const requested = Array.isArray(message.payload.configs) ? message.payload.configs : []
+      if (requested.length === 0) return { ok: false, error: 'No product config to generate' }
+      if (requested.length > 7) return { ok: false, error: 'At most 7 product configs' }
+      const configs: AutoConfig[] = []
+      let total = 0
+      for (const item of requested) {
+        const parsed = normalizeAutoConfig(item)
+        if ('error' in parsed) return { ok: false, error: parsed.error }
+        configs.push(parsed.config)
+        total += parsed.config.count
       }
-      const productType = message.payload.type
-      if (
-        productType !== 'digital' &&
-        productType !== 'group_chat' &&
-        productType !== 'event' &&
-        productType !== 'physical' &&
-        productType !== 'appointment' &&
-        productType !== 'course' &&
-        productType !== 'donation'
-      ) {
-        return {
-          ok: false,
-          error:
-            'Product type must be digital, group_chat, event, physical, appointment, course, or donation',
-        }
-      }
-      const prefix = String(message.payload.prefix ?? '').trim()
-      if (!prefix) {
-        return { ok: false, error: 'Product name is required' }
-      }
-      const price = Math.floor(Number(message.payload.price))
-      if (!Number.isFinite(price) || price < 0) {
-        return { ok: false, error: 'Price must be 0 or more' }
-      }
-      const imageUrl = String(message.payload.imageUrl ?? '').trim()
-      if (imageUrl && !/^(https:\/\/|data:image\/)/i.test(imageUrl)) {
-        return { ok: false, error: 'Image must be an https:// URL or a picked image' }
-      }
-      const digitalSource =
-        message.payload.digitalSource === 'others' ||
-        message.payload.digitalSource === 'upload' ||
-        message.payload.digitalSource === 'notes'
-          ? message.payload.digitalSource
-          : 'gdrive'
-      const digitalLink = String(message.payload.digitalLink ?? '')
-      const digitalFileName = String(message.payload.digitalFileName ?? '').trim()
-      if (productType === 'digital') {
-        const error = digitalError({ digitalSource, digitalLink })
-        if (error) return { ok: false, error }
-      }
-      const groupMembership =
-        message.payload.groupMembership === 'monthly' ? 'monthly' : 'lifetime'
-      const groupDuration = Math.floor(Number(message.payload.groupDuration))
-      if (productType === 'group_chat') {
-        const error = groupChatError({ groupMembership, groupDuration })
-        if (error) return { ok: false, error }
-      }
-      const donationKind = message.payload.donationKind === 'tip' ? 'tip' : 'donation'
-      const donationOptions = Array.isArray(message.payload.donationOptions)
-        ? message.payload.donationOptions.map((amount) => Math.floor(Number(amount)))
-        : []
-      const donationCustomAmount = message.payload.donationCustomAmount === true
-      const tipItems = Array.isArray(message.payload.tipItems)
-        ? message.payload.tipItems.map((item) => ({
-            name: String(item?.name ?? '').trim(),
-            amount: Math.floor(Number(item?.amount)),
-          }))
-        : []
-      if (productType === 'donation') {
-        const error = donationError({
-          donationKind,
-          donationOptions,
-          donationCustomAmount,
-          tipItems,
-        })
-        if (error) return { ok: false, error }
-      }
-      const location = String(message.payload.location ?? '').trim()
-      const linkEvent = String(message.payload.linkEvent ?? '').trim()
-      const platform = message.payload.platform === 'online' ? 'online' : 'onsite'
-      const ticketOrientation =
-        message.payload.ticketOrientation === 'portrait' ? 'portrait' : 'landscape'
-      const startEvent = String(message.payload.startEvent ?? '').trim()
-      const stock = Number(message.payload.stock)
-      const weight = Number(message.payload.weight)
-      const length = Number(message.payload.length)
-      const width = Number(message.payload.width)
-      const height = Number(message.payload.height)
-      if (productType === 'event') {
-        const error = eventError({ imageUrl, location, linkEvent, platform, startEvent })
-        if (error) return { ok: false, error }
-        if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(startEvent)) {
-          return { ok: false, error: 'Event start date is invalid' }
-        }
-      }
-      if (productType === 'physical') {
-        const error = physicalError({ imageUrl, stock, weight, length, width, height })
-        if (error) return { ok: false, error }
-      }
-      const appointmentMode =
-        message.payload.appointmentMode === 'static-online' ||
-        message.payload.appointmentMode === 'static-onsite'
-          ? message.payload.appointmentMode
-          : 'automatic'
-      const appointmentDay = String(message.payload.appointmentDay ?? '').trim()
-      const appointmentStart = String(message.payload.appointmentStart ?? '').trim()
-      const appointmentEnd = String(message.payload.appointmentEnd ?? '').trim()
-      const appointmentPoint = String(message.payload.appointmentPoint ?? '').trim()
-      const appointmentOnline =
-        message.payload.appointmentOnline === 'zoom' ||
-        message.payload.appointmentOnline === 'other'
-          ? message.payload.appointmentOnline
-          : 'google_meet'
-      const appointmentOnsite =
-        message.payload.appointmentOnsite === 'buyer' ? 'buyer' : 'seller'
-      const appointmentSeller = String(message.payload.appointmentSeller ?? '').trim()
-      const instructorName = String(message.payload.instructorName ?? '').trim()
-      const instructorBio = String(message.payload.instructorBio ?? '').trim()
-      const instructorPhoto = String(message.payload.instructorPhoto ?? '').trim()
-      const instructorRole = String(message.payload.instructorRole ?? '').trim()
-      const certificateTitle = String(message.payload.certificateTitle ?? '').trim()
-      const organizerName = String(message.payload.organizerName ?? '').trim()
-      const chapterTitle = String(message.payload.chapterTitle ?? '').trim()
-      const lessonTitle = String(message.payload.lessonTitle ?? '').trim()
-      if (productType === 'course') {
-        const error = courseError({
-          imageUrl,
-          instructorName,
-          instructorBio,
-          instructorPhoto,
-          instructorRole,
-          certificateTitle,
-          organizerName,
-          chapterTitle,
-          lessonTitle,
-        })
-        if (error) return { ok: false, error }
-        if (!/^(https:\/\/|data:image\/)/i.test(instructorPhoto)) {
-          return { ok: false, error: 'Instructor photo must be an https:// URL or a picked image' }
-        }
-      }
-      if (productType === 'appointment') {
-        if (!['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].includes(appointmentDay)) {
-          return { ok: false, error: 'Appointment day is invalid' }
-        }
-        if (!/^\d{2}:\d{2}$/.test(appointmentStart) || !/^\d{2}:\d{2}$/.test(appointmentEnd)) {
-          return { ok: false, error: 'Appointment schedule is invalid' }
-        }
-        const error = appointmentError({
-          appointmentMode,
-          appointmentDay,
-          appointmentStart,
-          appointmentEnd,
-          appointmentPoint,
-          appointmentOnline,
-          appointmentOnsite,
-          appointmentSeller,
-        })
-        if (error) return { ok: false, error }
-      }
-
       // Refuse to run on a content script left over from an older extension build.
       const ping = (await browser.tabs
         .sendMessage(tabId, { type: 'qa:auto-ping' })
@@ -1059,55 +1110,13 @@ async function handle(
         return { ok: false, error: 'Reload the Linkreator page, then try again.' }
       }
 
-      const job: AutoJob = { tabId, running: true, done: 0, total: count, items: [] }
+      const job: AutoJob = { tabId, running: true, done: 0, total, items: [] }
       await saveJob(job)
       broadcastJob(job)
       try {
         await browser.tabs.sendMessage(tabId, {
           type: 'qa:auto-run',
-          payload: {
-            type: productType,
-            count,
-            prefix,
-            price,
-            stock,
-            weight,
-            length,
-            width,
-            height,
-            imageUrl,
-            digitalSource,
-            digitalLink,
-            digitalFileName,
-            groupMembership,
-            groupDuration,
-            platform,
-            ticketOrientation,
-            location,
-            linkEvent,
-            startEvent,
-            appointmentMode,
-            appointmentDay,
-            appointmentStart,
-            appointmentEnd,
-            appointmentPoint,
-            appointmentOnline,
-            appointmentOnsite,
-            appointmentSeller,
-            instructorName,
-            instructorBio,
-            instructorPhoto,
-            instructorRole,
-            certificateTitle,
-            organizerName,
-            chapterTitle,
-            lessonTitle,
-            donationKind,
-            donationOptions,
-            donationCustomAmount,
-            tipItems,
-            instructorId: 0,
-          },
+          payload: { configs },
         })
       } catch {
         job.running = false

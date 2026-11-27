@@ -1,8 +1,65 @@
-import type { AutoConfig } from './types'
+import type { AutoConfig, ProductType } from './types'
 
 // Bump when the content script's product generation contract changes, so the
 // panel refuses to run on a stale content script from an older build.
-export const AUTO_PROTOCOL = 15
+export const AUTO_PROTOCOL = 17
+
+// One-click preset: one product of every type, in this creation order.
+export const PRESET_TYPES: ProductType[] = [
+  'digital',
+  'group_chat',
+  'event',
+  'physical',
+  'appointment',
+  'course',
+  'donation',
+]
+
+export const PRODUCT_TYPE_NAMES: Record<ProductType, string> = {
+  digital: 'Produk Digital',
+  group_chat: 'Group Chat',
+  event: 'Event',
+  physical: 'Produk Fisik',
+  appointment: 'Appointment',
+  course: 'Kelas Online',
+  donation: 'Donasi',
+}
+
+// Names must stay unique per account, so callers keep numbering across types.
+export function presetConfigs(base: AutoConfig, imageUrl: string): AutoConfig[] {
+  return PRESET_TYPES.map((type) => {
+    const config: AutoConfig = {
+      ...base,
+      type,
+      count: 1,
+      prefix: PRODUCT_TYPE_NAMES[type],
+      imageUrl,
+      instructorPhoto: imageUrl,
+    }
+    if (type === 'digital' && digitalError(config)) {
+      config.digitalSource = 'gdrive'
+      config.digitalLink = 'https://drive.google.com'
+    }
+    if (type === 'appointment' && config.appointmentMode === 'automatic') {
+      // The site's automatic calendar link is not implemented yet.
+      config.appointmentMode = 'static-online'
+    }
+    if (type === 'donation') {
+      if (config.donationKind === 'tip' && config.tipItems.length === 0) {
+        config.donationKind = 'donation'
+        config.donationCustomAmount = false
+      }
+      if (
+        config.donationKind === 'donation' &&
+        config.donationOptions.length === 0 &&
+        !config.donationCustomAmount
+      ) {
+        config.donationOptions = [5000]
+      }
+    }
+    return config
+  })
+}
 
 const FORM = '[{"label":"Email","required":true}]'
 const FORM_STUDENT =
@@ -289,7 +346,7 @@ export function coursePayload(
       product_category: 99,
       status: 1,
       tracker: 1,
-      file_detail_product: [],
+      file_detail_product: imageFile(config.imageUrl),
       deleted_file: [],
       price: config.price,
       minimum_price: 0,
@@ -499,7 +556,7 @@ export function donationPayload(
       checkout_type: 'direct',
       cta_text_button: 'Donasi Sekarang',
       form: FORM,
-      file_detail_product: [],
+      file_detail_product: imageFile(config.imageUrl),
       deleted_file: [],
       use_wa_notification: 1,
       affiliate_status: 0,
