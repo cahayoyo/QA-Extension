@@ -831,6 +831,7 @@ async function sendAi(): Promise<void> {
   ui.aiHistory.setAttribute('aria-expanded', 'false')
   aiMessages.push({ role: 'user', content: text, attachments: files.length ? files : undefined })
   renderAiMessages()
+  setAiStatus('')
   setAiStreaming(true)
 
   const controller = new AbortController()
@@ -904,7 +905,6 @@ async function sendAi(): Promise<void> {
       } else {
         bubble?.remove()
       }
-      setAiStatus('Stopped.')
     } else {
       if (answer.trim()) {
         aiMessages.push({ role: 'assistant', content: answer })
