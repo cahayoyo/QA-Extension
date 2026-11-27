@@ -1341,12 +1341,37 @@ body.ai-open {
 }
 
 .ai-empty {
-  max-width: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  max-width: 280px;
   margin: auto;
-  font-size: 12px;
-  line-height: 1.5;
-  color: #78819a;
+  padding: 20px 12px;
   text-align: center;
+}
+
+.ai-empty-art {
+  width: 190px;
+  height: auto;
+  margin-bottom: 8px;
+  filter: drop-shadow(0 14px 26px rgba(109, 77, 240, 0.28));
+}
+
+.ai-empty h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.ai-empty p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
 }
 
 .ai-msg {

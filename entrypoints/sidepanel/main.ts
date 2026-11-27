@@ -488,7 +488,46 @@ function renderAiMessages(): void {
   if (!aiMessages.length) {
     const empty = document.createElement('div')
     empty.className = 'ai-empty'
-    empty.textContent = 'Ask anything. Chat history is kept on this device.'
+    empty.innerHTML = `
+      <svg class="ai-empty-art" viewBox="0 0 220 168" aria-hidden="true">
+        <defs>
+          <linearGradient id="aiEmptyBot" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#d6ccff" />
+            <stop offset="1" stop-color="#9a86f8" />
+          </linearGradient>
+          <linearGradient id="aiEmptyBubble" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#a78bfa" />
+            <stop offset="1" stop-color="#7c5cf5" />
+          </linearGradient>
+          <radialGradient id="aiEmptyGlow">
+            <stop offset="0" stop-color="#7c5cf5" stop-opacity=".55" />
+            <stop offset="1" stop-color="#7c5cf5" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <ellipse cx="110" cy="140" rx="88" ry="24" fill="url(#aiEmptyGlow)" />
+        <path d="M66 166c2-22 20-32 44-32s42 10 44 32z" fill="url(#aiEmptyBot)" />
+        <rect x="97" y="102" width="26" height="38" rx="9" fill="#8f7bf2" />
+        <path d="M84 166c1-13 9-23 21-27" stroke="#ede7ff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".55" />
+        <rect x="62" y="70" width="9" height="20" rx="4.5" fill="#b7a6fb" />
+        <rect x="149" y="70" width="9" height="20" rx="4.5" fill="#b7a6fb" />
+        <path d="M110 52V36" stroke="#c9bbff" stroke-width="4" stroke-linecap="round" />
+        <circle cx="110" cy="30" r="5" fill="#c4b5fd" />
+        <rect x="70" y="50" width="80" height="60" rx="18" fill="url(#aiEmptyBot)" />
+        <rect x="80" y="60" width="60" height="38" rx="11" fill="#251b50" />
+        <path d="M94 78c2-4 7-4 9 0M117 78c2-4 7-4 9 0" stroke="#f4efff" stroke-width="3.4" stroke-linecap="round" fill="none" />
+        <path d="M102 88c4 5 12 5 16 0" stroke="#f4efff" stroke-width="3.4" stroke-linecap="round" fill="none" />
+        <path d="M158 52l-1 11 13-10z" fill="#7c5cf5" />
+        <rect x="150" y="22" width="46" height="32" rx="11" fill="url(#aiEmptyBubble)" />
+        <circle cx="161" cy="38" r="2.6" fill="#fff" opacity=".9" />
+        <circle cx="173" cy="38" r="2.6" fill="#fff" opacity=".9" />
+        <circle cx="185" cy="38" r="2.6" fill="#fff" opacity=".9" />
+        <path d="M52 52l2.4 6.6L61 61l-6.6 2.4L52 70l-2.4-6.6L43 61l6.6-2.4z" fill="#c4b5fd" />
+        <path d="M38 82l1.6 4.4L44 88l-4.4 1.6L38 94l-1.6-4.4L32 88l4.4-1.6z" fill="#a78bfa" opacity=".8" />
+        <circle cx="66" cy="86" r="2" fill="#a78bfa" opacity=".7" />
+      </svg>
+      <h3>Hello! <span aria-hidden="true">👋</span></h3>
+      <p>I'm your MEA Toolkit AI assistant.<br />How can I help you today?</p>
+    `
     ui.aiMessages.append(empty)
     return
   }
