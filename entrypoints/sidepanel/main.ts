@@ -1,6 +1,7 @@
 import { browser } from 'wxt/browser'
 import { clipboardHtml, clipboardText } from '../../utils/clipboard'
 import { envLabel } from '../../utils/env'
+import { SHOT_EDIT_KEY, type ShotEditPayload } from '../../utils/shot-edit'
 import { CAPTURE_LIMITS, startClip, type ClipSession } from '../../utils/recorder'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
 import { formatIdr, parseIdr } from '../../utils/idr'
@@ -132,8 +133,10 @@ const ui = {
   shotCard: el<HTMLElement>('shot-card'),
   shotMeta: el<HTMLSpanElement>('shot-meta'),
   shotPreview: el<HTMLImageElement>('shot-preview'),
+  editShot: el<HTMLButtonElement>('edit-shot'),
   copyShot: el<HTMLButtonElement>('copy-shot'),
   copyShotLabel: el<HTMLSpanElement>('copy-shot-label'),
+  downloadShot: el<HTMLButtonElement>('download-shot'),
   removeShot: el<HTMLButtonElement>('remove-shot'),
   record: el<HTMLButtonElement>('record'),
   viewMobile: el<HTMLButtonElement>('view-mobile'),
@@ -393,7 +396,7 @@ const APPOINTMENT_ONLINE_LINKS: Record<
 > = {
   google_meet: { label: 'Google Meet Link', placeholder: 'meet.google.com', value: 'meet.google.com' },
   zoom: { label: 'Zoom Link', placeholder: 'zoom.us', value: 'zoom.us' },
-  other: { label: 'Link Lain', placeholder: 'https://...', value: 'linkreator.id' },
+  other: { label: 'Other Link', placeholder: 'https://...', value: 'linkreator.id' },
 }
 
 const TYPE_DEFAULT_NAME = PRODUCT_TYPE_NAMES
@@ -403,11 +406,11 @@ const DIGITAL_LINKS: Record<
   { label: string; placeholder: string; value: string }
 > = {
   gdrive: {
-    label: 'Link Google Drive',
-    placeholder: 'Masukkan Link Google Drive',
+    label: 'Google Drive Link',
+    placeholder: 'Enter Google Drive link',
     value: 'https://drive.google.com',
   },
-  others: { label: 'Link Lain', placeholder: 'Masukkan Link', value: 'https://example.com' },
+  others: { label: 'Other Link', placeholder: 'Enter link', value: 'https://example.com' },
 }
 
 // desktopCapture stream ids are bound to the frame that asked for them, so a
@@ -441,7 +444,9 @@ function updatePreview(): void {
     ui.preview.textContent = 'Open a Linkreator page, then click "Capture page data".'
     return
   }
-  const screenshotNote = shotDataUrl ? '\n\nScreenshot: attached (separate PNG file).' : ''
+  const screenshotNote = shotDataUrl
+    ? '\n\nScreenshot: captured (copy or download the PNG separately).'
+    : ''
   ui.preview.textContent = buildMarkdown(current, readForm()) + screenshotNote
 }
 
@@ -835,7 +840,7 @@ function setMailStatus(message: string, show = true): void {
 }
 
 function mailMeta(mail: YopmailMail): string {
-  return [mail.from || '(tanpa pengirim)', mail.time, mail.date]
+  return [mail.from || '(no sender)', mail.time, mail.date]
     .filter(Boolean)
     .join(' · ')
 }
@@ -852,7 +857,7 @@ function renderMailList(): void {
       button.classList.toggle('active', mail.id === mailSelected)
       const subject = document.createElement('span')
       subject.className = 'mail-item-subject'
-      subject.textContent = mail.subject || '(tanpa subjek)'
+      subject.textContent = mail.subject || '(no subject)'
       const meta = document.createElement('span')
       meta.className = 'mail-item-meta'
       meta.textContent = mailMeta(mail)
@@ -872,7 +877,7 @@ function renderMailDetail(mail: YopmailMailBody | null): void {
   ui.mailDetail.hidden = !mail
   if (!mail) return
   const item = mailMails.find((entry) => entry.id === mail.id)
-  ui.mailSubject.textContent = item?.subject || '(tanpa subjek)'
+  ui.mailSubject.textContent = item?.subject || '(no subject)'
   ui.mailFrom.textContent = item ? mailMeta(item) : ''
   const codes = findCodes(mail.text)
   ui.mailCodes.hidden = codes.length === 0
@@ -925,7 +930,7 @@ async function cancelMail(): Promise<void> {
   if (Date.now() - mailStartedAt < 500) return
   mailCancelling = true
   renderMailBusy()
-  setMailStatus('Menghentikan fetch…')
+  setMailStatus('Stopping fetch…')
   try {
     await browser.runtime.sendMessage({
       type: 'qa:yopmail-cancel',
@@ -940,12 +945,12 @@ async function loadMail(mailId?: string): Promise<void> {
   if (mailBusy) return
   const login = cleanLogin(ui.mailLogin.value)
   if (!login) {
-    setMailStatus('Isi alamat Yopmail dulu. Contoh: testing@yopmail.com')
+    setMailStatus('Enter a Yopmail address first. Example: testing@yopmail.com')
     ui.mailLogin.focus()
     return
   }
   if (!loginValid(login)) {
-    setMailStatus('Alamat tidak valid. Contoh: testing@yopmail.com')
+    setMailStatus('Invalid address. Example: testing@yopmail.com')
     return
   }
 
@@ -955,7 +960,7 @@ async function loadMail(mailId?: string): Promise<void> {
   mailStartedAt = Date.now()
   renderMailBusy()
   ui.mailOpenRow.hidden = true
-  setMailStatus(mailId ? 'Membuka email…' : 'Mengambil inbox…')
+  setMailStatus(mailId ? 'Opening email…' : 'Fetching inbox…')
   try {
     const response = (await browser.runtime.sendMessage({
       type: 'qa:yopmail',
@@ -963,10 +968,10 @@ async function loadMail(mailId?: string): Promise<void> {
     })) as YopmailReadResponse | undefined
     if (!response?.ok) {
       if (response?.reason === 'cancelled') {
-        setMailStatus('Fetch dibatalkan.')
+        setMailStatus('Fetch cancelled.')
         return
       }
-      setMailStatus(response?.error ?? 'Gagal mengambil email.')
+      setMailStatus(response?.error ?? 'Failed to fetch email.')
       ui.mailOpenRow.hidden = false
       return
     }
@@ -974,15 +979,15 @@ async function loadMail(mailId?: string): Promise<void> {
     mailSelected = response.mail?.id ?? mailId ?? mailMails[0]?.id ?? ''
     renderMailList()
     renderMailDetail(response.mail)
-    if (mailMails.length === 0) setMailStatus('Inbox kosong.')
+    if (mailMails.length === 0) setMailStatus('Inbox is empty.')
     else if (!response.mail) {
-      setMailStatus('Email tidak bisa dibuka. Klik salah satu email untuk coba lagi.')
+      setMailStatus('Email could not be opened. Click an email to try again.')
     } else setMailStatus('', false)
     void browser.storage.local.set({ 'qa:mail-login': ui.mailLogin.value.trim() })
   } catch (error) {
-    if (mailCancelling) setMailStatus('Fetch dibatalkan.')
+    if (mailCancelling) setMailStatus('Fetch cancelled.')
     else {
-      setMailStatus(`Gagal mengambil email: ${String(error)}`)
+      setMailStatus(`Failed to fetch email: ${String(error)}`)
       ui.mailOpenRow.hidden = false
     }
   } finally {
@@ -995,8 +1000,8 @@ async function loadMail(mailId?: string): Promise<void> {
 
 function autoModeLabel(stats: PageStats | null): string {
   if (stats?.autoWithdrawalEnabled !== true) return '-'
-  if (stats.autoWithdrawalMode === 'daily') return 'Setiap Hari'
-  if (stats.autoWithdrawalMode === 'amount') return 'Berdasarkan Nominal'
+  if (stats.autoWithdrawalMode === 'daily') return 'Daily'
+  if (stats.autoWithdrawalMode === 'amount') return 'By Amount'
   return stats.autoWithdrawalMode || '-'
 }
 
@@ -1247,7 +1252,7 @@ function addDonationRow(amount = ''): void {
   const row = document.createElement('div')
   row.className = 'gen-row'
   row.append(
-    moneyInput(amount, 'Nominal donasi'),
+    moneyInput(amount, 'Donation amount'),
     removeRowButton('Remove donation amount', row),
   )
   ui.autoDonationOptions.append(row)
@@ -1260,9 +1265,9 @@ function addTipRow(name = 'Tip', amount = '5.000'): void {
   nameInput.className = 'gen-tip-name'
   nameInput.type = 'text'
   nameInput.value = name
-  nameInput.placeholder = 'Nama tip'
-  nameInput.setAttribute('aria-label', 'Nama tip')
-  const amountInput = moneyInput(amount, 'Nominal tip')
+  nameInput.placeholder = 'Tip name'
+  nameInput.setAttribute('aria-label', 'Tip name')
+  const amountInput = moneyInput(amount, 'Tip amount')
   amountInput.classList.add('gen-tip-amount')
   row.append(nameInput, amountInput, removeRowButton('Remove tip option', row))
   ui.autoTipItems.append(row)
@@ -1809,14 +1814,72 @@ async function takeShot(): Promise<void> {
       alert(response?.error ?? 'The screenshot could not be taken')
       return
     }
-    shotDataUrl = response.dataUrl
-    ui.shotPreview.src = response.dataUrl
-    ui.shotCard.hidden = false
-    updatePreview()
+    await loadShot(response.dataUrl)
   } catch (error) {
     alert(error instanceof Error ? error.message : String(error))
   } finally {
     ui.shot.disabled = false
+  }
+}
+
+function shotFilename(): string {
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  const now = new Date()
+  const date = `${pad(now.getDate())}${pad(now.getMonth() + 1)}${now.getFullYear()}`
+  const time = `${pad(now.getHours())}${pad(now.getMinutes())}`
+  let host = 'linkreator'
+  try {
+    host = new URL(current?.page?.url ?? '').hostname || host
+  } catch {
+    // a missing page URL still gets a usable file name
+  }
+  return `screenshot-evidence-${host}-${date}-${time}.png`
+}
+
+async function loadShot(dataUrl: string): Promise<void> {
+  const image = new Image()
+  await new Promise<void>((resolve, reject) => {
+    image.onload = () => resolve()
+    image.onerror = () => reject(new Error('The screenshot could not be loaded'))
+    image.src = dataUrl
+  })
+  shotDataUrl = dataUrl
+  ui.shotPreview.src = dataUrl
+  const type = dataUrl.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG'
+  const size = `${image.naturalWidth.toLocaleString('en-US')} × ${image.naturalHeight.toLocaleString('en-US')}`
+  ui.shotMeta.textContent = `${size} • ${type}`
+  ui.shotCard.hidden = false
+  updatePreview()
+}
+
+async function openShotEditor(): Promise<void> {
+  if (!shotDataUrl) return
+  try {
+    const payload: ShotEditPayload = {
+      dataUrl: shotDataUrl,
+      filename: shotFilename(),
+    }
+    await browser.storage.local.set({ [SHOT_EDIT_KEY]: payload })
+    await browser.tabs.create({ url: browser.runtime.getURL('/editor.html') })
+  } catch (error) {
+    alert(error instanceof Error ? error.message : String(error))
+  }
+}
+
+async function downloadShot(): Promise<void> {
+  if (!shotDataUrl) return
+  const blob = await (await fetch(shotDataUrl)).blob()
+  const url = URL.createObjectURL(blob)
+  const filename = shotFilename()
+  try {
+    await browser.downloads.download({ url, filename, saveAs: false })
+  } catch {
+    const link = document.createElement('a')
+    link.href = url
+    link.download = filename
+    link.click()
+  } finally {
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
   }
 }
 
@@ -1856,7 +1919,9 @@ function showConsole(open: boolean): void {
 function removeShot(): void {
   shotDataUrl = null
   ui.shotCard.hidden = true
+  ui.shotMeta.textContent = ''
   ui.shotPreview.removeAttribute('src')
+  void browser.storage.local.remove(SHOT_EDIT_KEY)
   updatePreview()
 }
 
@@ -2313,11 +2378,12 @@ async function setRecording(active: boolean): Promise<void> {
 
 async function copyShot(): Promise<void> {
   if (!shotDataUrl) return
+  const blob = await (await fetch(shotDataUrl)).blob()
   try {
-    const blob = await (await fetch(shotDataUrl)).blob()
     await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })])
   } catch {
-    return // clipboard may be unavailable
+    alert('Copy failed. Use Download instead.')
+    return
   }
   ui.copyShot.classList.add('done')
   ui.copyShotLabel.textContent = 'Copied'
@@ -2653,13 +2719,10 @@ ui.clearForm.addEventListener('click', () => void clearForm())
 ui.start.addEventListener('click', () => void setRecording(true))
 ui.stop.addEventListener('click', () => void setRecording(false))
 ui.stepsClear.addEventListener('click', () => void clearSteps())
+ui.editShot.addEventListener('click', () => void openShotEditor())
 ui.copyShot.addEventListener('click', () => void copyShot())
+ui.downloadShot.addEventListener('click', () => void downloadShot())
 ui.removeShot.addEventListener('click', removeShot)
-ui.shotPreview.addEventListener('load', () => {
-  const type = shotDataUrl?.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG'
-  const size = `${ui.shotPreview.naturalWidth.toLocaleString('en-US')} × ${ui.shotPreview.naturalHeight.toLocaleString('en-US')}`
-  ui.shotMeta.textContent = `${size} • ${type}`
-})
 
 for (const input of [ui.title, ui.summary, ui.expected, ui.actual, ui.notes]) {
   input.addEventListener('input', updatePreview)

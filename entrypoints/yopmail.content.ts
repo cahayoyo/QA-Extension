@@ -114,9 +114,9 @@ async function read(message: YopmailReadMessage): Promise<YopmailReadResponse> {
     ? {
         ok: false,
         reason: 'captcha',
-        error: 'Yopmail minta verifikasi. Buka tab Yopmail, selesaikan, lalu Fetch lagi.',
+        error: 'Yopmail requires verification. Open the Yopmail tab, complete it, then fetch again.',
       }
-    : { ok: false, reason: 'timeout', error: 'Inbox Yopmail tidak selesai dimuat.' }
+    : { ok: false, reason: 'timeout', error: 'The Yopmail inbox did not finish loading.' }
 }
 
 export default defineContentScript({

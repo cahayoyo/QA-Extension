@@ -636,14 +636,14 @@ async function readYopmail(payload: {
   requestId: string
 }): Promise<YopmailReadResponse> {
   const login = cleanLogin(payload.login)
-  if (!loginValid(login)) return { ok: false, error: 'Format email tidak valid.' }
+  if (!loginValid(login)) return { ok: false, error: 'Invalid email format.' }
 
   const run: YopmailRun = { requestId: payload.requestId, tabId: null, cancelled: false }
   yopmailRun = run
   const cancelled = (): YopmailReadResponse => ({
     ok: false,
     reason: 'cancelled',
-    error: 'Fetch dibatalkan.',
+    error: 'Fetch cancelled.',
   })
 
   let tabId: number | null = null
@@ -652,7 +652,7 @@ async function readYopmail(payload: {
     const tab = await browser.tabs.create({ url: inboxUrl(login), active: false })
     tabId = tab.id ?? null
     run.tabId = tabId
-    if (tabId == null) return { ok: false, error: 'Gagal membuka tab Yopmail.' }
+    if (tabId == null) return { ok: false, error: 'Could not open the Yopmail tab.' }
     if (run.cancelled) return cancelled()
 
     const message: YopmailReadMessage = {
@@ -673,7 +673,7 @@ async function readYopmail(payload: {
       if (run.cancelled) return cancelled()
       await new Promise((resolve) => setTimeout(resolve, 500))
     }
-    return run.cancelled ? cancelled() : { ok: false, error: 'Yopmail tidak merespons.' }
+    return run.cancelled ? cancelled() : { ok: false, error: 'Yopmail did not respond.' }
   } catch (error) {
     return run.cancelled ? cancelled() : { ok: false, error: String(error) }
   } finally {
@@ -684,7 +684,7 @@ async function readYopmail(payload: {
 
 function cancelYopmail(requestId: string): { ok: true } | { ok: false; error: string } {
   if (!yopmailRun || yopmailRun.requestId !== requestId) {
-    return { ok: false, error: 'Fetch sudah selesai.' }
+    return { ok: false, error: 'Fetch already finished.' }
   }
   yopmailRun.cancelled = true
   // Closing the tab aborts any in-flight content-script wait immediately.

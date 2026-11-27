@@ -380,7 +380,7 @@
         <span id="token-group-chat">-</span>
       </div>
       <div class="row">
-        <span class="label">Token Kelas Online</span>
+        <span class="label">Token Online Course</span>
         <span id="token-online-course">-</span>
       </div>
     </details>
@@ -503,7 +503,7 @@
         <span id="auto-withdrawal-hours">-</span>
       </div>
       <div class="row">
-        <span class="label">Auto Withdrawal Based Nominal</span>
+        <span class="label">Auto Withdrawal Minimum Amount</span>
         <span id="auto-withdrawal-min-amount">-</span>
       </div>
     </details>
@@ -645,7 +645,7 @@
         class="jarvis-search"
         type="search"
         placeholder="Search key or ticket title"
-        aria-label="Cari task Jarvis"
+        aria-label="Search Jarvis tasks"
         autocomplete="off"
         hidden
       />
@@ -794,7 +794,7 @@
             </button>
             <button type="button" data-type="donation" aria-pressed="false">
               <svg aria-hidden="true"><use href="#i-wallet" /></svg>
-              Donasi &amp; Tip
+              Donation &amp; Tip
             </button>
           </div>
         </section>
@@ -837,7 +837,7 @@
             <div class="name-field">
               <div class="name-input">
                 <svg class="gen-ico" aria-hidden="true"><use href="#i-sparkles" /></svg>
-                <input id="auto-prefix" type="text" value="Produk Digital" />
+                <input id="auto-prefix" type="text" value="Digital Product" />
               </div>
               <button id="auto-refresh" class="field-btn icon-btn" type="button" title="Pick another name" aria-label="Pick another random name" hidden>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -881,16 +881,16 @@
         <section id="gen-digital-section" class="gen-section">
           <span class="gen-label">
             <svg class="gen-ico" aria-hidden="true"><use href="#i-layers" /></svg>
-            Link Produk
+            Product Link
           </span>
-          <div id="auto-digital-source" class="segmented gen-price-modes" role="group" aria-label="Link produk">
+          <div id="auto-digital-source" class="segmented gen-price-modes" role="group" aria-label="Product link">
             <button type="button" data-source="gdrive" class="active" aria-pressed="true">
               <span class="gen-radio-dot" aria-hidden="true"></span>
               Google Drive
             </button>
             <button type="button" data-source="others" aria-pressed="false">
               <span class="gen-radio-dot" aria-hidden="true"></span>
-              Link lain
+              Other Link
             </button>
             <button type="button" data-source="upload" aria-pressed="false">
               <span class="gen-radio-dot" aria-hidden="true"></span>
@@ -902,7 +902,7 @@
             </button>
           </div>
           <label id="gen-digital-link-field" class="gen-field">
-            <span id="gen-digital-link-label" class="gen-label">Link Google Drive</span>
+            <span id="gen-digital-link-label" class="gen-label">Google Drive Link</span>
             <input id="auto-digital-link" type="text" value="https://drive.google.com" />
           </label>
           <label id="gen-digital-notes-field" class="gen-field" hidden>
@@ -927,20 +927,20 @@
         <section id="gen-group-section" class="gen-section" hidden>
           <span class="gen-label">
             <svg class="gen-ico" aria-hidden="true"><use href="#i-users" /></svg>
-            Tipe Akses Membership
+            Membership Access Type
           </span>
-          <div id="auto-membership" class="segmented gen-price-modes" role="group" aria-label="Tipe akses membership">
+          <div id="auto-membership" class="segmented gen-price-modes" role="group" aria-label="Membership access type">
             <button type="button" data-membership="lifetime" class="active" aria-pressed="true">
               <span class="gen-radio-dot" aria-hidden="true"></span>
-              Seumur Hidup
+              Lifetime
             </button>
             <button type="button" data-membership="monthly" aria-pressed="false">
               <span class="gen-radio-dot" aria-hidden="true"></span>
-              Bulanan
+              Monthly
             </button>
           </div>
           <label id="gen-group-duration-field" class="gen-field" hidden>
-            <span class="gen-label">Durasi (Bulan)</span>
+            <span class="gen-label">Duration (Months)</span>
             <input id="auto-group-duration" type="number" min="1" step="1" value="1" />
           </label>
         </section>
@@ -948,43 +948,43 @@
         <section id="gen-donation-section" class="gen-section" hidden>
           <span class="gen-label">
             <svg class="gen-ico" aria-hidden="true"><use href="#i-wallet" /></svg>
-            Tipe Donasi
+            Donation Type
           </span>
-          <div id="auto-donation-kind" class="segmented gen-price-modes" role="group" aria-label="Tipe donasi">
+          <div id="auto-donation-kind" class="segmented gen-price-modes" role="group" aria-label="Donation type">
             <button type="button" data-donation="donation" class="active" aria-pressed="true">
               <span class="gen-radio-dot" aria-hidden="true"></span>
-              Donasi
+              Donation
             </button>
             <button type="button" data-donation="tip" aria-pressed="false">
               <span class="gen-radio-dot" aria-hidden="true"></span>
-              Tip, Traktir, Hadiah
+              Tip / Treat / Gift
             </button>
           </div>
           <div id="gen-donation-options-field" class="gen-field">
             <label class="gen-check">
               <input id="auto-donation-fixed" type="checkbox" checked />
-              Tentukan Pilihan Nominal Donasi
+              Set donation amount options
             </label>
             <div id="auto-donation-options" class="gen-rows"></div>
             <button id="auto-donation-add" class="gen-add" type="button">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" />
               </svg>
-              Tambah
+              Add
             </button>
             <label class="gen-check">
               <input id="auto-donation-custom" type="checkbox" />
-              Nominal Ditentukan Donatur
+              Donor decides the amount
             </label>
           </div>
           <div id="gen-tip-items-field" class="gen-field" hidden>
-            <span class="gen-label">Pilihan Tip</span>
+            <span class="gen-label">Tip Options</span>
             <div id="auto-tip-items" class="gen-rows"></div>
             <button id="auto-tip-add" class="gen-add" type="button">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" />
               </svg>
-              Tambah
+              Add
             </button>
           </div>
         </section>
@@ -1015,15 +1015,15 @@
             Course Settings
           </span>
           <label class="gen-field">
-            <span class="gen-label">Nama Instruktur</span>
-            <input id="auto-course-instructor" type="text" value="Nama Instruktur" />
+            <span class="gen-label">Instructor Name</span>
+            <input id="auto-course-instructor" type="text" value="Budi Santoso" />
           </label>
           <label class="gen-field">
-            <span class="gen-label">Profil Instruktur</span>
-            <textarea id="auto-course-bio" rows="3">Profil instruktur untuk QA.</textarea>
+            <span class="gen-label">Instructor Profile</span>
+            <textarea id="auto-course-bio" rows="3">Instructor profile for QA.</textarea>
           </label>
           <div class="gen-field">
-            <span class="gen-label">Foto Instruktur (Required)</span>
+            <span class="gen-label">Instructor Photo (Required)</span>
             <div class="image-field">
               <button id="auto-course-photo-pick" class="field-btn icon-btn" type="button" title="Pick instructor photo" aria-label="Pick an instructor photo">
                 <svg aria-hidden="true"><use href="#i-image" /></svg>
@@ -1037,19 +1037,19 @@
             <img id="auto-course-photo-thumb" class="image-thumb" alt="Instructor photo preview" hidden />
           </div>
           <label class="gen-field">
-            <span class="gen-label">Role Instruktur</span>
-            <input id="auto-course-role" type="text" value="Role Instruktur" />
+            <span class="gen-label">Instructor Role</span>
+            <input id="auto-course-role" type="text" value="Senior Instructor" />
           </label>
           <label class="gen-field">
-            <span class="gen-label">Nama Kelas untuk Sertifikat</span>
-            <input id="auto-course-certificate" type="text" value="Nama Kelas Sertifikat" />
+            <span class="gen-label">Class Name for Certificate</span>
+            <input id="auto-course-certificate" type="text" value="Digital Marketing Class" />
           </label>
           <label class="gen-field">
-            <span class="gen-label">Nama Penyelenggara</span>
-            <input id="auto-course-organizer" type="text" value="Nama Penyelenggara" />
+            <span class="gen-label">Organizer Name</span>
+            <input id="auto-course-organizer" type="text" value="MEA Digital Marketing" />
           </label>
           <div class="gen-field">
-            <span class="gen-label">Logo Sertifikat (Required)</span>
+            <span class="gen-label">Certificate Logo (Required)</span>
             <div class="image-field">
               <button id="auto-course-logo-pick" class="field-btn icon-btn" type="button" title="Pick certificate logo" aria-label="Pick a certificate logo">
                 <svg aria-hidden="true"><use href="#i-image" /></svg>
@@ -1065,12 +1065,12 @@
           <div class="divider" role="separator"></div>
           <div class="gen-grid">
             <label class="gen-field">
-              <span class="gen-label">Judul Chapter</span>
-              <input id="auto-course-chapter" type="text" value="Judul Chapter" />
+              <span class="gen-label">Chapter Title</span>
+              <input id="auto-course-chapter" type="text" value="Chapter 1: Introduction" />
             </label>
             <label class="gen-field">
-              <span class="gen-label">Judul Materi</span>
-              <input id="auto-course-lesson" type="text" value="Judul Materi" />
+              <span class="gen-label">Lesson Title</span>
+              <input id="auto-course-lesson" type="text" value="Lesson 1: Marketing Basics" />
             </label>
           </div>
         </section>
@@ -1117,27 +1117,27 @@
               Static Link
             </button>
             <button type="button" data-appointment="static-onsite" aria-pressed="false">
-              Alamat Onsite
+              Onsite Address
             </button>
           </div>
-          <p id="gen-appointment-coming" class="hint" hidden>COMING SOON (TEU NGARTI)</p>
+          <p id="gen-appointment-coming" class="hint" hidden>COMING SOON (NOT WIRED YET)</p>
           <label id="gen-appointment-onsite-field" class="gen-field" hidden>
-            <span class="gen-label">Alamat Onsite</span>
+            <span class="gen-label">Onsite Address</span>
             <select id="auto-appointment-onsite">
-              <option value="seller" selected>Alamat Penjual</option>
-              <option value="buyer">Alamat Pembeli</option>
+              <option value="seller" selected>Seller Address</option>
+              <option value="buyer">Buyer Address</option>
             </select>
           </label>
           <label id="gen-appointment-seller-field" class="gen-field" hidden>
-            <span class="gen-label">Alamat Penjual</span>
-            <input id="auto-appointment-seller" type="text" value="Alamat Penjual" placeholder="Alamat lengkap penjual" />
+            <span class="gen-label">Seller Address</span>
+            <input id="auto-appointment-seller" type="text" value="Jl. Sudirman No. 1, Jakarta" placeholder="Full seller address" />
           </label>
           <label id="gen-appointment-platform-field" class="gen-field" hidden>
             <span class="gen-label">Platform</span>
             <select id="auto-appointment-platform">
               <option value="google_meet" selected>Google Meet</option>
               <option value="zoom">Zoom</option>
-              <option value="other">Link Lain</option>
+              <option value="other">Other Link</option>
             </select>
           </label>
           <label id="gen-appointment-point-field" class="gen-field" hidden>
@@ -1147,13 +1147,13 @@
           <label id="gen-appointment-day-field" class="gen-field">
             <span class="gen-label">Day</span>
             <select id="auto-appointment-day">
-              <option value="Monday" selected>Senin</option>
-              <option value="Tuesday">Selasa</option>
-              <option value="Wednesday">Rabu</option>
-              <option value="Thursday">Kamis</option>
-              <option value="Friday">Jumat</option>
-              <option value="Saturday">Sabtu</option>
-              <option value="Sunday">Minggu</option>
+              <option value="Monday" selected>Monday</option>
+              <option value="Tuesday">Tuesday</option>
+              <option value="Wednesday">Wednesday</option>
+              <option value="Thursday">Thursday</option>
+              <option value="Friday">Friday</option>
+              <option value="Saturday">Saturday</option>
+              <option value="Sunday">Sunday</option>
             </select>
           </label>
           <div id="gen-appointment-time-field" class="gen-grid">
@@ -1171,7 +1171,7 @@
         <section id="gen-event-section" class="gen-section" hidden>
           <span class="gen-label">
             <svg class="gen-ico" aria-hidden="true"><use href="#i-ticket" /></svg>
-            Platform Event
+            Event Platform
           </span>
           <div id="auto-platform" class="segmented gen-mode" role="group" aria-label="Event platform">
             <button type="button" data-platform="onsite" class="active" aria-pressed="true">
@@ -1182,11 +1182,11 @@
             </button>
           </div>
           <label id="gen-location-field" class="gen-field">
-            <span class="gen-label">Lokasi Event</span>
-            <input id="auto-location" type="text" value="Lokasi Event Onsite" />
+            <span class="gen-label">Event Location</span>
+            <input id="auto-location" type="text" value="Jakarta Convention Center" />
           </label>
           <label id="gen-link-field" class="gen-field" hidden>
-            <span class="gen-label">Link Event</span>
+            <span class="gen-label">Event Link</span>
             <input id="auto-link-event" type="url" value="meet.google.com" />
           </label>
           <div class="gen-field">
@@ -1235,7 +1235,7 @@
     <details id="mail-panel" class="section panel" open>
       <summary class="section-head">
         <span class="label"><svg class="hdr-ico" aria-hidden="true"><use href="#i-mail" /></svg>Test Email</span>
-        <span class="section-side"><button id="mail-clear" class="icon-btn mail-clear danger" type="button" title="Hapus semua email" aria-label="Hapus semua email" hidden><svg aria-hidden="true"><use href="#i-trash" /></svg></button><span class="count">YOPmail</span><svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg></span>
+        <span class="section-side"><button id="mail-clear" class="icon-btn mail-clear danger" type="button" title="Delete all emails" aria-label="Delete all emails" hidden><svg aria-hidden="true"><use href="#i-trash" /></svg></button><span class="count">YOPmail</span><svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg></span>
       </summary>
       <div class="mail-form">
         <input id="mail-login" type="email" placeholder="testing@yopmail.com" autocomplete="off" spellcheck="false" />
@@ -1247,7 +1247,7 @@
       </div>
       <p id="mail-status" class="notice" hidden></p>
       <div id="mail-open-row" class="actions" hidden>
-        <button id="mail-open" class="primary" type="button">Buka Yopmail</button>
+        <button id="mail-open" class="primary" type="button">Open Yopmail</button>
       </div>
       <div id="mail-list" class="mail-list" hidden></div>
       <div id="mail-detail" class="mail-detail" hidden>
@@ -1391,9 +1391,16 @@
         </span>
         <span id="shot-meta" class="shot-meta"></span>
       </div>
-      <img id="shot-preview" alt="Page screenshot" />
+      <img id="shot-preview" alt="Page screenshot preview" />
       <div id="shot-actions" class="actions">
-        <button id="copy-shot" class="primary" type="button" aria-label="Copy image">
+        <button id="edit-shot" class="primary" type="button" aria-label="Edit screenshot in a new tab">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+          </svg>
+          Edit
+        </button>
+        <button id="copy-shot" type="button" aria-label="Copy image">
           <svg class="ico-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="9" y="9" width="12" height="12" rx="2" />
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
@@ -1402,6 +1409,14 @@
             <path d="M20 6 9 17l-5-5" />
           </svg>
           <span id="copy-shot-label">Copy</span>
+        </button>
+        <button id="download-shot" type="button" aria-label="Download annotated PNG">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12" />
+            <path d="m7 10 5 5 5-5" />
+            <path d="M5 21h14" />
+          </svg>
+          Download
         </button>
         <button id="remove-shot" class="danger" type="button" aria-label="Delete screenshot">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

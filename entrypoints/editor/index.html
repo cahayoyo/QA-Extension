@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Screenshot Editor - MEA Toolkit</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="../../assets/logo-mea-dark.png" alt="MEA Digital Marketing" />
+        <span class="divider" aria-hidden="true"></span>
+        <div class="titles">
+          <h1>Screenshot Editor</h1>
+          <span id="filename" class="filename">No screenshot loaded</span>
+        </div>
+      </div>
+      <div class="head-actions">
+        <button id="copy" class="primary" type="button" disabled>Copy</button>
+        <button id="download" type="button" disabled>Download</button>
+      </div>
+    </header>
+
+    <main>
+      <div id="empty" class="empty">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="9" y="9" width="12" height="12" rx="2" />
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </svg>
+        <h2>No screenshot to edit</h2>
+        <p>Open the MEA Toolkit side panel, take a screenshot, then click Edit.</p>
+      </div>
+
+      <section id="workspace" class="workspace" hidden>
+        <div class="toolbar" id="tools">
+          <div class="tool-group" role="group" aria-label="Annotation tools">
+            <button type="button" class="tool active" data-shot-tool="arrow" aria-pressed="true">Arrow</button>
+            <button type="button" class="tool" data-shot-tool="box" aria-pressed="false">Box</button>
+            <button type="button" class="tool" data-shot-tool="text" aria-pressed="false">Text</button>
+            <button type="button" class="tool" data-shot-tool="blur" aria-pressed="false">Blur</button>
+          </div>
+          <input id="text" class="text-input" type="text" placeholder="Text label" maxlength="60" aria-label="Annotation text" />
+          <input id="color" class="color-input" type="color" value="#ff3b30" aria-label="Annotation color" />
+          <button id="undo" class="tool" type="button" disabled>Undo</button>
+          <button id="reset" class="tool" type="button" disabled>Reset</button>
+          <span id="meta" class="meta"></span>
+        </div>
+        <div class="stage" id="stage">
+          <canvas id="canvas" aria-label="Screenshot annotation canvas"></canvas>
+        </div>
+      </section>
+    </main>
+
+    <p id="status" class="status" role="status" hidden></p>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

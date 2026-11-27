@@ -3,7 +3,7 @@ import { defineConfig } from 'wxt'
 export default defineConfig({
   manifest: {
     name: 'MEA Toolkit',
-    description: 'colak colek anak monrek',
+    description: 'QA toolkit for Linkreator: capture, generate, and report bugs.',
     version: '1.0.10',
     permissions: [
       'storage',

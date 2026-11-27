@@ -1725,10 +1725,12 @@ li {
 }
 
 #shot-preview {
+  display: block;
   width: 100%;
   margin-bottom: 10px;
   border: 1px solid #2c3550;
   border-radius: 9px;
+  background: #000000;
 }
 
 .shot-card {
