@@ -690,6 +690,44 @@ async function downloadAiImage(src: string): Promise<void> {
   }
 }
 
+function copyAiImage(src: string, button: HTMLButtonElement): void {
+  // Chrome rejects clipboard writes when the side panel document lost focus.
+  window.focus()
+  button.focus()
+  // Start the clipboard write inside the click gesture; Chrome accepts a promise
+  // for the PNG and reading it after the async encoding keeps the gesture alive.
+  const png = (async (): Promise<Blob> => {
+    const data = await aiImageSource(src)
+    const blob = await (await fetch(data)).blob()
+    const bitmap = await createImageBitmap(blob)
+    const canvas = document.createElement('canvas')
+    canvas.width = bitmap.width
+    canvas.height = bitmap.height
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('Canvas unavailable')
+    ctx.drawImage(bitmap, 0, 0)
+    bitmap.close()
+    const encoded = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+    if (!encoded) throw new Error('Encode failed')
+    return encoded
+  })()
+  void png.catch(() => {})
+  navigator.clipboard
+    .write([new ClipboardItem({ 'image/png': png })])
+    .then(() => {
+      button.classList.add('copied')
+      button.replaceChildren(icon('i-check', ''))
+      window.setTimeout(() => {
+        button.classList.remove('copied')
+        button.replaceChildren(icon('i-copy', ''))
+      }, 1200)
+    })
+    .catch((error) => {
+      console.error('Copy image failed:', error)
+      setAiStatus('Could not copy the image.', true)
+    })
+}
+
 function appendAiImages(bubble: HTMLDivElement, images: string[]): void {
   if (!images.length) return
   const wrap = document.createElement('div')
@@ -701,14 +739,24 @@ function appendAiImages(bubble: HTMLDivElement, images: string[]): void {
     img.src = src
     img.alt = 'Generated image'
     img.loading = 'lazy'
+    const actions = document.createElement('div')
+    actions.className = 'ai-image-actions'
+    const copy = document.createElement('button')
+    copy.type = 'button'
+    copy.className = 'ai-image-action'
+    copy.title = 'Copy image'
+    copy.setAttribute('aria-label', 'Copy image')
+    copy.append(icon('i-copy', ''))
+    copy.addEventListener('click', () => void copyAiImage(src, copy))
     const save = document.createElement('button')
     save.type = 'button'
-    save.className = 'ai-image-save'
-    save.textContent = 'Save'
+    save.className = 'ai-image-action'
     save.title = 'Download image'
     save.setAttribute('aria-label', 'Download image')
+    save.append(icon('i-download', ''))
     save.addEventListener('click', () => void downloadAiImage(src))
-    figure.append(img, save)
+    actions.append(copy, save)
+    figure.append(img, actions)
     wrap.append(figure)
   }
   bubble.append(wrap)
@@ -958,6 +1006,7 @@ function renderAiModels(): void {
   const ids = query ? all.filter((id) => id.toLowerCase().includes(query)) : all
   ui.aiModelValue.textContent = aiModel
   ui.aiModelLabel.textContent = aiModel
+  ui.aiModelLabel.title = aiModel
   ui.aiModelList.replaceChildren()
   if (!ids.length) {
     const empty = document.createElement('div')
