@@ -50,6 +50,18 @@
         <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
         <path d="M3.3 7 12 12l8.7-5M12 22V12" />
       </symbol>
+      <symbol id="i-plug" viewBox="0 0 24 24">
+        <path d="M12 22v-5M9 7V2M15 7V2M6 7h12v4a6 6 0 0 1-12 0z" />
+      </symbol>
+      <symbol id="i-key" viewBox="0 0 24 24">
+        <circle cx="7.5" cy="15.5" r="4.5" />
+        <path d="m11 12 9-9M17 4l3 3M14 7l3 3" />
+      </symbol>
+      <symbol id="i-cpu" viewBox="0 0 24 24">
+        <rect x="6" y="6" width="12" height="12" rx="2" />
+        <rect x="10" y="10" width="4" height="4" rx="1" />
+        <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
+      </symbol>
       <symbol id="i-package" viewBox="0 0 24 24">
         <path d="m7.5 4.27 9 5.15" />
         <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
@@ -802,8 +814,9 @@
         <div class="ai-settings-body">
           <label>
             <span class="ai-label-row">
+              <svg class="ai-field-ico" aria-hidden="true"><use href="#i-plug" /></svg>
               Provider
-              <span id="ai-badge" class="ai-badge">OpenCode</span>
+              <span id="ai-badge" class="ai-badge" data-provider="go">OpenCode</span>
             </span>
             <select id="ai-plan">
               <option value="go">OpenCode Go</option>
@@ -813,13 +826,39 @@
             </select>
           </label>
           <label>
-            API Key
+            <span class="ai-label-row">
+              <svg class="ai-field-ico" aria-hidden="true"><use href="#i-key" /></svg>
+              API Key
+            </span>
             <input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="oc_sk_..." />
           </label>
-          <label>
-            Model
-            <select id="ai-model"></select>
-          </label>
+          <div class="ai-model-field">
+            <span class="ai-label-row">
+              <svg class="ai-field-ico" aria-hidden="true"><use href="#i-cpu" /></svg>
+              Model
+            </span>
+            <button
+              id="ai-model-toggle"
+              class="ai-model-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="ai-model-menu"
+            >
+              <span id="ai-model-value"></span>
+              <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
+            </button>
+            <div id="ai-model-menu" class="ai-model-menu" hidden>
+              <input
+                id="ai-model-search"
+                type="search"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Search models..."
+                aria-label="Search models"
+              />
+              <div id="ai-model-list" class="ai-model-list" role="listbox" aria-label="Models"></div>
+            </div>
+          </div>
           <div class="actions">
             <button id="ai-save" class="primary" type="button">Save</button>
             <button id="ai-refresh-models" type="button">Refresh models</button>

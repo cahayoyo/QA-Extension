@@ -2,7 +2,13 @@ export type AiProvider = 'go' | 'payg' | 'openrouter' | 'commandcode'
 export type AiRole = 'user' | 'assistant'
 // image attachments hold a data URL; text attachments hold the file text.
 export type AiAttachment = { name: string; image: boolean; data: string }
-export type AiMessage = { role: AiRole; content: string; attachments?: AiAttachment[] }
+export type AiMessage = {
+  role: AiRole
+  content: string
+  attachments?: AiAttachment[]
+  at?: number
+  ms?: number
+}
 export type AiContentPart =
   | { type: 'text'; text: string }
   | { type: 'image_url'; image_url: { url: string } }
@@ -35,7 +41,7 @@ export const AI_MAX_CHATS = 20
 export const AI_MAX_ATTACHMENTS = 3
 export const AI_MAX_ATTACHMENT_BYTES = 1_000_000
 export const AI_SYSTEM_PROMPT =
-  "You are the AI assistant inside MEA Toolkit, a QA helper for Linkreator. Be concise and practical. Answer in the user's language."
+  "You are the AI assistant inside MEA Toolkit, a QA & Developer helper for Linkreator. Be concise and practical. Answer in the user's language."
 
 export function aiProviderFrom(value: unknown): AiProvider {
   return value === 'payg' || value === 'openrouter' || value === 'commandcode' ? value : 'go'
@@ -164,7 +170,12 @@ export function aiMessagesFrom(value: unknown): AiMessage[] {
     if ((role !== 'user' && role !== 'assistant') || typeof content !== 'string') continue
     const attachments = aiAttachmentsFrom(message?.attachments)
     if (!content && !attachments.length) continue
-    out.push(attachments.length ? { role, content, attachments } : { role, content })
+    const entry: AiMessage = attachments.length ? { role, content, attachments } : { role, content }
+    if (typeof message?.at === 'number' && message.at > 0) entry.at = message.at
+    // Duration belongs to assistant replies only.
+    if (role === 'assistant' && typeof message?.ms === 'number' && message.ms >= 0)
+      entry.ms = message.ms
+    out.push(entry)
   }
   return out.slice(-AI_MAX_MESSAGES)
 }

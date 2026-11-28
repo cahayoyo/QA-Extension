@@ -351,7 +351,11 @@ const ui = {
   aiPlan: el<HTMLSelectElement>('ai-plan'),
   aiBadge: el<HTMLSpanElement>('ai-badge'),
   aiKey: el<HTMLInputElement>('ai-key'),
-  aiModel: el<HTMLSelectElement>('ai-model'),
+  aiModelToggle: el<HTMLButtonElement>('ai-model-toggle'),
+  aiModelValue: el<HTMLSpanElement>('ai-model-value'),
+  aiModelMenu: el<HTMLDivElement>('ai-model-menu'),
+  aiModelList: el<HTMLDivElement>('ai-model-list'),
+  aiModelSearch: el<HTMLInputElement>('ai-model-search'),
   aiSave: el<HTMLButtonElement>('ai-save'),
   aiModelsRefresh: el<HTMLButtonElement>('ai-refresh-models'),
   aiMessages: el<HTMLDivElement>('ai-messages'),
@@ -388,6 +392,7 @@ let aiKey = ''
 let aiKeys: Partial<Record<AiProvider, string>> = {}
 let aiModelsByProvider: Partial<Record<AiProvider, string>> = {}
 let aiModel = AI_DEFAULT_MODEL
+let aiModelQuery = ''
 let aiMessages: AiMessage[] = []
 let aiChats: AiChat[] = []
 let aiAttachments: AiAttachment[] = []
@@ -490,6 +495,69 @@ function setAiStreaming(streaming: boolean): void {
   syncAiSend()
 }
 
+function aiTime(at: number): string {
+  return new Date(at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+}
+
+function aiDuration(ms: number): string {
+  if (ms < 1000) return '<1s'
+  if (ms < 60_000) return `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)}s`
+  return `${Math.floor(ms / 60_000)}m ${Math.round((ms % 60_000) / 1000)}s`
+}
+
+async function copyAiMessage(button: HTMLButtonElement, text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text)
+    button.classList.add('copied')
+    button.innerHTML = '<svg aria-hidden="true"><use href="#i-check" /></svg>'
+    window.setTimeout(() => {
+      button.classList.remove('copied')
+      button.innerHTML = '<svg aria-hidden="true"><use href="#i-copy" /></svg>'
+    }, 1200)
+  } catch {
+    // Clipboard access can be denied; leave the icon unchanged.
+  }
+}
+
+function aiMessageMeta(message: AiMessage): HTMLDivElement {
+  const meta = document.createElement('div')
+  meta.className = 'ai-msg-meta'
+  if (message.at) {
+    const time = document.createElement('span')
+    time.textContent = aiTime(message.at)
+    meta.append(time)
+  }
+  if (message.role === 'assistant' && typeof message.ms === 'number') {
+    const took = document.createElement('span')
+    took.textContent = aiDuration(message.ms)
+    meta.append(took)
+  }
+  const copy = document.createElement('button')
+  copy.type = 'button'
+  copy.className = 'ai-msg-copy'
+  copy.title = 'Copy'
+  copy.setAttribute('aria-label', 'Copy message')
+  copy.innerHTML = '<svg aria-hidden="true"><use href="#i-copy" /></svg>'
+  copy.addEventListener('click', () => void copyAiMessage(copy, message.content))
+  meta.append(copy)
+  return meta
+}
+
+function createAiBubble(
+  role: AiMessage['role'],
+  content: string,
+): { bubble: HTMLDivElement; text: HTMLDivElement } {
+  const bubble = document.createElement('div')
+  bubble.className = `ai-msg ${role}`
+  const text = document.createElement('div')
+  text.className = 'ai-msg-text'
+  text.textContent = content
+  bubble.append(text)
+  ui.aiMessages.append(bubble)
+  ui.aiMessages.scrollTop = ui.aiMessages.scrollHeight
+  return { bubble, text }
+}
+
 function renderAiMessages(): void {
   ui.aiMessages.replaceChildren()
   if (!aiMessages.length) {
@@ -539,27 +607,16 @@ function renderAiMessages(): void {
     return
   }
   for (const message of aiMessages) {
-    const bubble = document.createElement('div')
-    bubble.className = `ai-msg ${message.role}`
-    bubble.textContent = message.content
+    const { bubble } = createAiBubble(message.role, message.content)
     if (message.attachments?.length) {
       const files = document.createElement('div')
       files.className = 'ai-msg-files'
       files.textContent = message.attachments.map((file) => file.name).join('\n')
       bubble.append(files)
     }
-    ui.aiMessages.append(bubble)
+    bubble.append(aiMessageMeta(message))
   }
   ui.aiMessages.scrollTop = ui.aiMessages.scrollHeight
-}
-
-function appendAiBubble(role: AiMessage['role'], text: string): HTMLDivElement {
-  const bubble = document.createElement('div')
-  bubble.className = `ai-msg ${role}`
-  bubble.textContent = text
-  ui.aiMessages.append(bubble)
-  ui.aiMessages.scrollTop = ui.aiMessages.scrollHeight
-  return bubble
 }
 
 function renderAiContext(): void {
@@ -705,25 +762,54 @@ function aiProviderLabel(): string {
 
 function renderAiProvider(): void {
   ui.aiBadge.textContent = aiProviderLabel()
+  ui.aiBadge.dataset.provider = aiProvider
   ui.aiKey.placeholder =
     aiProvider === 'openrouter' ? 'sk-or-v1-...' : aiProvider === 'commandcode' ? 'cmd_...' : 'oc_sk_...'
 }
 
+function showAiModelMenu(open: boolean): void {
+  ui.aiModelMenu.hidden = !open
+  ui.aiModelToggle.setAttribute('aria-expanded', String(open))
+  if (!open) return
+  aiModelQuery = ''
+  ui.aiModelSearch.value = ''
+  renderAiModels()
+  ui.aiModelSearch.focus()
+}
+
+function selectAiModel(id: string): void {
+  aiModel = id
+  aiModelQuery = ''
+  ui.aiModelSearch.value = ''
+  showAiModelMenu(false)
+  renderAiModels()
+  void saveAi()
+  ui.aiModelToggle.focus()
+}
+
 function renderAiModels(): void {
-  const ids = aiModels.length ? aiModels : [aiModel]
-  ui.aiModel.replaceChildren()
-  for (const id of ids) {
-    const option = document.createElement('option')
-    option.value = id
-    option.textContent = id
-    ui.aiModel.append(option)
-  }
-  if (!ids.includes(aiModel)) {
-    const fallback = aiDefaultModel(aiProvider)
-    aiModel = ids.includes(fallback) ? fallback : (ids[0] ?? fallback)
-  }
-  ui.aiModel.value = aiModel
+  const all = aiModels.length ? aiModels : [aiModel]
+  const query = aiModelQuery.trim().toLowerCase()
+  const ids = query ? all.filter((id) => id.toLowerCase().includes(query)) : all
+  ui.aiModelValue.textContent = aiModel
   ui.aiModelLabel.textContent = aiModel
+  ui.aiModelList.replaceChildren()
+  if (!ids.length) {
+    const empty = document.createElement('div')
+    empty.className = 'ai-model-empty'
+    empty.textContent = 'No models match.'
+    ui.aiModelList.append(empty)
+  }
+  for (const id of ids) {
+    const option = document.createElement('button')
+    option.type = 'button'
+    option.className = 'ai-model-option'
+    option.textContent = id
+    option.setAttribute('role', 'option')
+    option.setAttribute('aria-selected', String(id === aiModel))
+    option.addEventListener('click', () => selectAiModel(id))
+    ui.aiModelList.append(option)
+  }
   renderAiContext()
 }
 
@@ -823,7 +909,6 @@ async function loadAiModels(): Promise<void> {
 async function saveAiSettings(): Promise<void> {
   aiProvider = aiProviderFrom(ui.aiPlan.value)
   aiKey = ui.aiKey.value.trim()
-  aiModel = ui.aiModel.value || aiDefaultModel(aiProvider)
   ui.aiModelLabel.textContent = aiModel
   renderAiProvider()
   if (await saveAi()) {
@@ -924,6 +1009,7 @@ async function sendAi(): Promise<void> {
   }
 
   const run = ++aiRun
+  const startedAt = Date.now()
   const files = aiAttachments
   ui.aiInput.value = ''
   aiAttachments = []
@@ -932,7 +1018,12 @@ async function sendAi(): Promise<void> {
   ui.aiSettings.open = false
   ui.aiHistoryList.hidden = true
   ui.aiHistory.setAttribute('aria-expanded', 'false')
-  aiMessages.push({ role: 'user', content: text, attachments: files.length ? files : undefined })
+  aiMessages.push({
+    role: 'user',
+    content: text,
+    attachments: files.length ? files : undefined,
+    at: startedAt,
+  })
   renderAiMessages()
   setAiStatus('')
   setAiStreaming(true)
@@ -941,6 +1032,17 @@ async function sendAi(): Promise<void> {
   aiAbort = controller
   let answer = ''
   let bubble: HTMLDivElement | null = null
+  let bubbleText: HTMLDivElement | null = null
+  const finishReply = (): void => {
+    const reply: AiMessage = {
+      role: 'assistant',
+      content: answer,
+      at: Date.now(),
+      ms: Date.now() - startedAt,
+    }
+    aiMessages.push(reply)
+    bubble?.append(aiMessageMeta(reply))
+  }
 
   try {
     const headers: Record<string, string> = {
@@ -962,7 +1064,9 @@ async function sendAi(): Promise<void> {
     if (!response.ok) throw new Error(await aiHttpError(response))
     if (!response.body) throw new Error('The response had no body.')
 
-    bubble = appendAiBubble('assistant', '')
+    const created = createAiBubble('assistant', '')
+    bubble = created.bubble
+    bubbleText = created.text
     const reader = response.body.getReader()
     const decoder = new TextDecoder()
     let buffer = ''
@@ -978,7 +1082,7 @@ async function sendAi(): Promise<void> {
         }
         if (event.type === 'error') throw new Error(event.message)
         answer += event.text
-        if (bubble) bubble.textContent = answer
+        if (bubbleText) bubbleText.textContent = answer
       }
       return false
     }
@@ -999,19 +1103,19 @@ async function sendAi(): Promise<void> {
     }
 
     if (!answer.trim()) throw new Error('The model returned an empty response.')
-    aiMessages.push({ role: 'assistant', content: answer })
+    finishReply()
     setAiStatus('')
   } catch (error) {
     if (run !== aiRun) return
     if (controller.signal.aborted) {
       if (answer.trim()) {
-        aiMessages.push({ role: 'assistant', content: answer })
+        finishReply()
       } else {
         bubble?.remove()
       }
     } else {
       if (answer.trim()) {
-        aiMessages.push({ role: 'assistant', content: answer })
+        finishReply()
       } else {
         bubble?.remove()
         aiMessages.pop()
@@ -3213,17 +3317,33 @@ ui.aiPlan.addEventListener('change', () => {
   aiKey = aiKeys[aiProvider] ?? ''
   aiModel = aiModelsByProvider[aiProvider] ?? aiDefaultModel(aiProvider)
   ui.aiKey.value = aiKey
+  aiModelQuery = ''
+  ui.aiModelSearch.value = ''
   renderAiProvider()
   aiModels = []
   aiModelsLoaded = false
   renderAiModels()
+  showAiModelMenu(false)
   void saveAi()
   void loadAiModels()
 })
-ui.aiModel.addEventListener('change', () => {
-  aiModel = ui.aiModel.value || aiDefaultModel(aiProvider)
-  ui.aiModelLabel.textContent = aiModel
-  void saveAi()
+ui.aiModelSearch.addEventListener('input', () => {
+  aiModelQuery = ui.aiModelSearch.value
+  renderAiModels()
+})
+ui.aiModelSearch.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return
+  event.preventDefault()
+  showAiModelMenu(false)
+  ui.aiModelToggle.focus()
+})
+ui.aiModelToggle.addEventListener('click', () => showAiModelMenu(ui.aiModelMenu.hidden !== false))
+document.addEventListener('click', (event) => {
+  if (ui.aiModelMenu.hidden) return
+  const target = event.target
+  if (!(target instanceof Node)) return
+  if (ui.aiModelMenu.contains(target) || ui.aiModelToggle.contains(target)) return
+  showAiModelMenu(false)
 })
 ui.viewMobile.addEventListener('click', () => void setViewport('mobile'))
 ui.viewDesktop.addEventListener('click', () => void setViewport('desktop'))

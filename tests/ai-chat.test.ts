@@ -132,6 +132,19 @@ assert.deepEqual(
   ],
 )
 
+assert.deepEqual(
+  aiMessagesFrom([
+    { role: 'user', content: 'hi', at: 123 },
+    { role: 'assistant', content: 'yo', at: 456, ms: 789 },
+    { role: 'user', content: 'x', ms: 5 },
+  ]),
+  [
+    { role: 'user', content: 'hi', at: 123 },
+    { role: 'assistant', content: 'yo', at: 456, ms: 789 },
+    { role: 'user', content: 'x' },
+  ],
+)
+
 const request = aiRequestMessages([{ role: 'user', content: 'hi' }])
 assert.equal(request[0]?.role, 'system')
 assert.equal(request.at(-1)?.content, 'hi')
