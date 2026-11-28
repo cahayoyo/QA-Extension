@@ -379,6 +379,31 @@ export function aiModelPriceLabel(price: AiModelPrice): string {
   return `${parts.join(' · ')} /1M`
 }
 
+export type AiModelSort = '' | 'in-asc' | 'in-desc' | 'out-asc' | 'out-desc'
+
+// Models without the requested price stay last in both directions.
+export function aiSortModels(
+  ids: string[],
+  prices: Record<string, AiModelPrice>,
+  sort: AiModelSort,
+): string[] {
+  if (!sort) return ids
+  const key = sort.startsWith('in') ? 'prompt' : 'completion'
+  const dir = sort.endsWith('asc') ? 1 : -1
+  const price = (id: string): number => {
+    const value = prices[id]?.[key]
+    return typeof value === 'number' && Number.isFinite(value) ? value : Infinity
+  }
+  return [...ids].sort((a, b) => {
+    const pa = price(a)
+    const pb = price(b)
+    if (pa === pb) return 0
+    if (!Number.isFinite(pa)) return 1
+    if (!Number.isFinite(pb)) return -1
+    return dir * (pa - pb)
+  })
+}
+
 export function aiAttachmentsFrom(value: unknown): AiAttachment[] {
   if (!Array.isArray(value)) return []
   const out: AiAttachment[] = []

@@ -815,7 +815,7 @@
       <div class="ai-top">
         <span class="ai-title">
           <svg class="ai-title-ico" aria-hidden="true"><use href="#i-sparkles" /></svg>
-          AI ChatBox
+          AI Chat
         </span>
         <span id="ai-model-label" class="ai-model-label"></span>
         <button id="ai-history" class="icon-btn" type="button" aria-label="Chat history" aria-expanded="false" title="Chat history">
@@ -883,6 +883,13 @@
                 <button id="ai-model-images" class="ai-model-filter" type="button" aria-pressed="false">
                   IMG
                 </button>
+                <select id="ai-model-sort" class="ai-model-sort" aria-label="Sort models by price">
+                  <option value="">Price</option>
+                  <option value="in-asc">In: low → high</option>
+                  <option value="in-desc">In: high → low</option>
+                  <option value="out-asc">Out: low → high</option>
+                  <option value="out-desc">Out: high → low</option>
+                </select>
               </div>
               <div id="ai-model-list" class="ai-model-list" role="listbox" aria-label="Models"></div>
             </div>

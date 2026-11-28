@@ -1588,6 +1588,7 @@ body.ai-open {
 
 .ai-model-filters {
   display: flex;
+  align-items: center;
   gap: 6px;
 }
 
@@ -1612,6 +1613,23 @@ body.ai-open {
   color: #ffffff;
   background: #2a2350;
   border-color: #7c63f6;
+}
+
+.ai-model-sort {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  height: 24px;
+  padding: 0 24px 0 6px;
+  font-size: 10.5px;
+  color: #b9c2d8;
+  background-color: #151c2e;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b9c2d8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 12px;
+  appearance: none;
+  border-color: #2c3550;
 }
 
 .ai-model-list {

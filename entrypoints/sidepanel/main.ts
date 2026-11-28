@@ -30,6 +30,7 @@ import {
   aiOpenRouterUsageFrom,
   aiProviderFrom,
   aiRequestMessages,
+  aiSortModels,
   aiUsageUrl,
   chatModelIds,
   newAiSession,
@@ -43,6 +44,7 @@ import type {
   AiImageTarget,
   AiMessage,
   AiModelPrice,
+  AiModelSort,
   AiOpenRouterUsage,
   AiProvider,
 } from '../../utils/ai-chat'
@@ -382,6 +384,7 @@ const ui = {
   aiModelMenu: el<HTMLDivElement>('ai-model-menu'),
   aiModelFilters: el<HTMLDivElement>('ai-model-filters'),
   aiModelImages: el<HTMLButtonElement>('ai-model-images'),
+  aiModelSort: el<HTMLSelectElement>('ai-model-sort'),
   aiModelList: el<HTMLDivElement>('ai-model-list'),
   aiModelSearch: el<HTMLInputElement>('ai-model-search'),
   aiSave: el<HTMLButtonElement>('ai-save'),
@@ -427,6 +430,7 @@ let aiImageTargets: Record<string, AiImageTarget> = {}
 let aiModel = AI_DEFAULT_MODEL
 let aiModelQuery = ''
 let aiModelImagesOnly = false
+let aiModelSort: AiModelSort = ''
 let aiMessages: AiMessage[] = []
 let aiChats: AiChat[] = []
 let aiAttachments: AiAttachment[] = []
@@ -1003,7 +1007,9 @@ function showAiModelMenu(open: boolean): void {
   if (!open) return
   aiModelQuery = ''
   aiModelImagesOnly = false
+  aiModelSort = ''
   ui.aiModelSearch.value = ''
+  ui.aiModelSort.value = ''
   ui.aiModelImages.setAttribute('aria-pressed', 'false')
   // Only OpenRouter reports which models can generate images.
   ui.aiModelFilters.hidden = aiProvider !== 'openrouter'
@@ -1027,7 +1033,7 @@ function renderAiModels(): void {
   const all = aiModels.length ? aiModels : [aiModel]
   const pool = aiModelImagesOnly ? all.filter((id) => aiImageTargets[id]) : all
   const query = aiModelQuery.trim().toLowerCase()
-  const ids = query ? pool.filter((id) => id.toLowerCase().includes(query)) : pool
+  const ids = aiSortModels(query ? pool.filter((id) => id.toLowerCase().includes(query)) : pool, aiModelPrices, aiModelSort)
   ui.aiModelValue.textContent = aiModel
   ui.aiModelLabel.textContent = aiModel
   ui.aiModelLabel.title = aiModel
@@ -3783,7 +3789,9 @@ ui.aiPlan.addEventListener('change', () => {
   ui.aiKey.value = aiKey
   aiModelQuery = ''
   aiModelImagesOnly = false
+  aiModelSort = ''
   ui.aiModelSearch.value = ''
+  ui.aiModelSort.value = ''
   ui.aiModelImages.setAttribute('aria-pressed', 'false')
   renderAiProvider()
   aiModels = []
@@ -3801,6 +3809,10 @@ ui.aiModelSearch.addEventListener('input', () => {
 ui.aiModelImages.addEventListener('click', () => {
   aiModelImagesOnly = !aiModelImagesOnly
   ui.aiModelImages.setAttribute('aria-pressed', String(aiModelImagesOnly))
+  renderAiModels()
+})
+ui.aiModelSort.addEventListener('change', () => {
+  aiModelSort = ui.aiModelSort.value as AiModelSort
   renderAiModels()
 })
 ui.aiModelSearch.addEventListener('keydown', (event) => {

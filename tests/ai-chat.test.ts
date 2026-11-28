@@ -23,6 +23,7 @@ import {
   aiOpenRouterUsageFrom,
   aiProviderFrom,
   aiRequestMessages,
+  aiSortModels,
   aiUsageUrl,
   chatModelIds,
   parseSseChunk,
@@ -102,6 +103,18 @@ assert.equal(aiModelPriceLabel(modelPrices.paid!), 'in $0.15 · out $0.6 /1M')
 assert.equal(aiModelPriceLabel(modelPrices.free!), 'Free')
 assert.equal(aiModelPriceLabel(modelPrices.half!), 'out $1 /1M')
 assert.equal(aiModelPriceLabel(modelPrices.image!), 'img $10 /1M')
+
+// Price sort keeps unpriced models last in both directions.
+const sortPrices = {
+  cheap: { prompt: 1, completion: 10, image: null },
+  dear: { prompt: 5, completion: 2, image: null },
+}
+const sortIds = ['cheap', 'dear', 'noprice']
+assert.deepEqual(aiSortModels(sortIds, sortPrices, ''), sortIds)
+assert.deepEqual(aiSortModels(sortIds, sortPrices, 'in-asc'), ['cheap', 'dear', 'noprice'])
+assert.deepEqual(aiSortModels(sortIds, sortPrices, 'in-desc'), ['dear', 'cheap', 'noprice'])
+assert.deepEqual(aiSortModels(sortIds, sortPrices, 'out-asc'), ['dear', 'cheap', 'noprice'])
+assert.deepEqual(aiSortModels(sortIds, sortPrices, 'out-desc'), ['cheap', 'dear', 'noprice'])
 assert.deepEqual(aiModelPricesFrom('nope'), {})
 assert.equal(AI_DEFAULT_MODEL, 'deepseek-v4.1-flash')
 assert.equal(AI_OPENROUTER_DEFAULT_MODEL, 'openrouter/auto')
