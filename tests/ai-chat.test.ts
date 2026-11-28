@@ -84,19 +84,24 @@ const modelPrices = aiModelPricesFrom({
     { id: 'paid', pricing: { prompt: '0.00000015', completion: '0.0000006' } },
     { id: 'free', pricing: { prompt: '0', completion: '0' } },
     { id: 'half', pricing: { prompt: '-1', completion: '0.000001' } },
+    { id: 'image', pricing: { prompt: '0', completion: '0', image_output: '0.00001' } },
+    { id: 'image-legacy', pricing: { prompt: '0', completion: '0', image_token: '0.000002' } },
     { id: 'missing' },
     { id: 'bad', pricing: { prompt: 'nope' } },
     { id: 42, pricing: { prompt: '1' } },
   ],
 })
 assert.deepEqual(modelPrices, {
-  paid: { prompt: 0.15, completion: 0.6 },
-  free: { prompt: 0, completion: 0 },
-  half: { prompt: null, completion: 1 },
+  paid: { prompt: 0.15, completion: 0.6, image: null },
+  free: { prompt: 0, completion: 0, image: null },
+  half: { prompt: null, completion: 1, image: null },
+  image: { prompt: 0, completion: 0, image: 10 },
+  'image-legacy': { prompt: 0, completion: 0, image: 2 },
 })
 assert.equal(aiModelPriceLabel(modelPrices.paid!), 'in $0.15 · out $0.6 /1M')
 assert.equal(aiModelPriceLabel(modelPrices.free!), 'Free')
 assert.equal(aiModelPriceLabel(modelPrices.half!), 'out $1 /1M')
+assert.equal(aiModelPriceLabel(modelPrices.image!), 'img $10 /1M')
 assert.deepEqual(aiModelPricesFrom('nope'), {})
 assert.equal(AI_DEFAULT_MODEL, 'deepseek-v4.1-flash')
 assert.equal(AI_OPENROUTER_DEFAULT_MODEL, 'openrouter/auto')

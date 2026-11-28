@@ -380,6 +380,8 @@ const ui = {
   aiModelToggle: el<HTMLButtonElement>('ai-model-toggle'),
   aiModelValue: el<HTMLSpanElement>('ai-model-value'),
   aiModelMenu: el<HTMLDivElement>('ai-model-menu'),
+  aiModelFilters: el<HTMLDivElement>('ai-model-filters'),
+  aiModelImages: el<HTMLButtonElement>('ai-model-images'),
   aiModelList: el<HTMLDivElement>('ai-model-list'),
   aiModelSearch: el<HTMLInputElement>('ai-model-search'),
   aiSave: el<HTMLButtonElement>('ai-save'),
@@ -424,6 +426,7 @@ let aiModelsByProvider: Partial<Record<AiProvider, string>> = {}
 let aiImageTargets: Record<string, AiImageTarget> = {}
 let aiModel = AI_DEFAULT_MODEL
 let aiModelQuery = ''
+let aiModelImagesOnly = false
 let aiMessages: AiMessage[] = []
 let aiChats: AiChat[] = []
 let aiAttachments: AiAttachment[] = []
@@ -999,7 +1002,11 @@ function showAiModelMenu(open: boolean): void {
   ui.aiModelToggle.setAttribute('aria-expanded', String(open))
   if (!open) return
   aiModelQuery = ''
+  aiModelImagesOnly = false
   ui.aiModelSearch.value = ''
+  ui.aiModelImages.setAttribute('aria-pressed', 'false')
+  // Only OpenRouter reports which models can generate images.
+  ui.aiModelFilters.hidden = aiProvider !== 'openrouter'
   renderAiModels()
   // OpenRouter changes model prices; refresh on open so the list is current.
   if (aiProvider === 'openrouter') void loadAiModels()
@@ -1018,8 +1025,9 @@ function selectAiModel(id: string): void {
 
 function renderAiModels(): void {
   const all = aiModels.length ? aiModels : [aiModel]
+  const pool = aiModelImagesOnly ? all.filter((id) => aiImageTargets[id]) : all
   const query = aiModelQuery.trim().toLowerCase()
-  const ids = query ? all.filter((id) => id.toLowerCase().includes(query)) : all
+  const ids = query ? pool.filter((id) => id.toLowerCase().includes(query)) : pool
   ui.aiModelValue.textContent = aiModel
   ui.aiModelLabel.textContent = aiModel
   ui.aiModelLabel.title = aiModel
@@ -1027,7 +1035,7 @@ function renderAiModels(): void {
   if (!ids.length) {
     const empty = document.createElement('div')
     empty.className = 'ai-model-empty'
-    empty.textContent = 'No models match.'
+    empty.textContent = aiModelImagesOnly ? 'No image models loaded.' : 'No models match.'
     ui.aiModelList.append(empty)
   }
   for (const id of ids) {
@@ -1142,12 +1150,17 @@ async function loadAiModels(): Promise<void> {
     const payload = await response.json()
     const chatIds = chatModelIds(payload, provider)
     const targets = aiImageTargetsFrom(payload, provider)
+    const imagePrices: Record<string, AiModelPrice> = {}
     const imageListUrl = aiImageModelsUrl(provider)
     if (imageListUrl) {
       // A missing image list must not break chat, so this fetch is best effort.
       try {
         const imageResponse = await fetch(imageListUrl, { headers, cache })
-        if (imageResponse.ok) Object.assign(targets, aiImageTargetsFrom(await imageResponse.json(), provider))
+        if (imageResponse.ok) {
+          const imagePayload = await imageResponse.json()
+          Object.assign(targets, aiImageTargetsFrom(imagePayload, provider))
+          Object.assign(imagePrices, aiModelPricesFrom(imagePayload))
+        }
       } catch {
         // Chat still works with whatever target list we already have.
       }
@@ -1158,7 +1171,8 @@ async function loadAiModels(): Promise<void> {
     if (provider !== aiProvider) return
     aiModels = ids
     aiImageTargets = targets
-    aiModelPrices = provider === 'openrouter' ? aiModelPricesFrom(payload) : {}
+    aiModelPrices =
+      provider === 'openrouter' ? { ...imagePrices, ...aiModelPricesFrom(payload) } : {}
     aiModelsLoaded = true
     if (!ids.includes(aiModel)) {
       const fallback = aiDefaultModel(provider)
@@ -3768,7 +3782,9 @@ ui.aiPlan.addEventListener('change', () => {
   aiModelPrices = {}
   ui.aiKey.value = aiKey
   aiModelQuery = ''
+  aiModelImagesOnly = false
   ui.aiModelSearch.value = ''
+  ui.aiModelImages.setAttribute('aria-pressed', 'false')
   renderAiProvider()
   aiModels = []
   aiModelsLoaded = false
@@ -3780,6 +3796,11 @@ ui.aiPlan.addEventListener('change', () => {
 })
 ui.aiModelSearch.addEventListener('input', () => {
   aiModelQuery = ui.aiModelSearch.value
+  renderAiModels()
+})
+ui.aiModelImages.addEventListener('click', () => {
+  aiModelImagesOnly = !aiModelImagesOnly
+  ui.aiModelImages.setAttribute('aria-pressed', String(aiModelImagesOnly))
   renderAiModels()
 })
 ui.aiModelSearch.addEventListener('keydown', (event) => {

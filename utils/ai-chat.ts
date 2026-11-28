@@ -143,8 +143,9 @@ export type AiImageStyle = 'openai' | 'google'
 export type AiImageTarget = { url: string; style: AiImageStyle }
 
 export function aiImageModelsUrl(provider: AiProvider): string | null {
-  // OpenRouter hides image-only models from /models, so they need their own list.
-  return provider === 'openrouter' ? `${AI_OPENROUTER_BASE}/images/models` : null
+  // OpenRouter hides image-only models from /models, but the filtered list
+  // still carries their prices.
+  return provider === 'openrouter' ? `${AI_OPENROUTER_BASE}/models?output_modalities=image` : null
 }
 
 export function aiImageTargetsFrom(
@@ -337,7 +338,12 @@ export function chatModelIds(payload: unknown, provider: AiProvider = 'go'): str
   return ids
 }
 
-export type AiModelPrice = { prompt: number | null; completion: number | null }
+export type AiModelPrice = {
+  prompt: number | null
+  completion: number | null
+  // Price per 1M output image tokens; only image models report it.
+  image: number | null
+}
 
 // OpenRouter prices are USD per token; the picker shows USD per 1M tokens.
 export function aiModelPricesFrom(payload: unknown): Record<string, AiModelPrice> {
@@ -356,17 +362,20 @@ export function aiModelPricesFrom(payload: unknown): Record<string, AiModelPrice
     if (!pricing) continue
     const prompt = perMillion(pricing.prompt)
     const completion = perMillion(pricing.completion)
-    if (prompt === null && completion === null) continue
-    out[model.id] = { prompt, completion }
+    const image =
+      perMillion(pricing.image_output) ?? perMillion(pricing.image_token) ?? perMillion(pricing.image)
+    if (prompt === null && completion === null && image === null) continue
+    out[model.id] = { prompt, completion, image }
   }
   return out
 }
 
 export function aiModelPriceLabel(price: AiModelPrice): string {
-  if (price.prompt === 0 && price.completion === 0) return 'Free'
+  if (price.prompt === 0 && price.completion === 0 && !price.image) return 'Free'
   const parts: string[] = []
-  if (price.prompt !== null) parts.push(`in ${aiCostText(price.prompt)}`)
-  if (price.completion !== null) parts.push(`out ${aiCostText(price.completion)}`)
+  if (price.prompt) parts.push(`in ${aiCostText(price.prompt)}`)
+  if (price.completion) parts.push(`out ${aiCostText(price.completion)}`)
+  if (price.image) parts.push(`img ${aiCostText(price.image)}`)
   return `${parts.join(' · ')} /1M`
 }
 

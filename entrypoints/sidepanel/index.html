@@ -230,9 +230,23 @@
 
     <div class="brand-switch" role="group" aria-label="Panel scope">
       <button id="open-ai" class="brand-tab ai" type="button" aria-pressed="false">
-        <svg class="brand-mark ai-mark" viewBox="0 0 24 24" aria-hidden="true">
-          <use href="#i-sparkles" />
+        <svg class="ai-spark" viewBox="0 0 32 32" aria-hidden="true">
+          <defs>
+            <linearGradient id="brand-ai-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ead9ff" />
+              <stop offset="1" stop-color="#8b5cf6" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M12 2Q13.3 10.7 22 12Q13.3 13.3 12 22Q10.7 13.3 2 12Q10.7 10.7 12 2Z"
+            fill="url(#brand-ai-grad)"
+          />
+          <path
+            d="M25.5 17Q26.1 21.4 31 22Q26.1 22.6 25.5 27Q24.9 22.6 20.5 22Q24.9 21.4 25.5 17Z"
+            fill="url(#brand-ai-grad)"
+          />
         </svg>
+        <span class="ai-rule" aria-hidden="true"></span>
         <span class="brand-word">
           <strong>AI</strong>
           <small>CHAT</small>
@@ -865,6 +879,11 @@
                 placeholder="Search models..."
                 aria-label="Search models"
               />
+              <div id="ai-model-filters" class="ai-model-filters" hidden>
+                <button id="ai-model-images" class="ai-model-filter" type="button" aria-pressed="false">
+                  IMG
+                </button>
+              </div>
               <div id="ai-model-list" class="ai-model-list" role="listbox" aria-label="Models"></div>
             </div>
           </div>

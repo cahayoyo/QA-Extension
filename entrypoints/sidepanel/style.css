@@ -287,51 +287,91 @@ header::after {
 }
 
 .brand-tab.ai {
+  position: relative;
   grid-column: 1 / -1;
+  padding: 0 14px;
+  gap: 10px;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1.5px solid rgba(167, 139, 250, 0.42);
+  border-radius: 13px;
+  background:
+    radial-gradient(120% 180% at 0% 120%, rgba(139, 92, 246, 0.55), transparent 60%),
+    linear-gradient(100deg, #2d1a75 0%, #2a1b5e 38%, #17132b 72%, #121022 100%);
+  box-shadow:
+    0 0 0 1px rgba(167, 139, 250, 0.16) inset,
+    0 0 12px rgba(139, 92, 246, 0.22),
+    0 6px 16px rgba(0, 0, 0, 0.4);
 }
 
-.brand-tab.ai:not(.is-active) {
-  border-color: rgba(192, 132, 252, 0.42);
-  background: linear-gradient(180deg, #17132a, #100e1d);
+/* Diagonal sheen across the card, matching the reference. */
+.brand-tab.ai::before {
+  content: '';
+  position: absolute;
+  inset: -40% -10%;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 22%,
+    rgba(167, 139, 250, 0.22) 34%,
+    transparent 52%
+  );
+  transform: rotate(-6deg);
 }
 
-.brand-tab.ai:not(.is-active) .ai-mark {
-  opacity: 0.62;
-}
-
-.brand-tab.ai:not(.is-active) .brand-word strong {
-  color: #f3e8ff;
-}
-
-.brand-tab.ai:not(.is-active) .brand-word small {
-  color: rgba(216, 180, 254, 0.72);
-}
-
-.brand-tab.ai:not(.is-active):hover {
-  border-color: #c084fc;
-  background: linear-gradient(180deg, #211a3a, #151126);
-}
-
-.brand-tab.ai:not(.is-active):hover .ai-mark {
-  opacity: 1;
+.brand-tab.ai:hover {
+  border-color: rgba(190, 168, 255, 0.62);
+  background:
+    radial-gradient(120% 180% at 0% 120%, rgba(155, 112, 255, 0.62), transparent 60%),
+    linear-gradient(100deg, #35208a 0%, #2f1f6b 38%, #1a1533 72%, #141126 100%);
+  box-shadow:
+    0 0 0 1px rgba(196, 181, 253, 0.22) inset,
+    0 0 16px rgba(139, 92, 246, 0.32),
+    0 6px 16px rgba(0, 0, 0, 0.4);
 }
 
 .brand-tab.ai.is-active {
-  border-color: #c084fc;
-  background:
-    radial-gradient(120% 190% at 50% 128%, rgba(192, 132, 252, 0.34), transparent 68%),
-    #0c111d;
+  border-color: rgba(196, 181, 253, 0.68);
   box-shadow:
-    0 0 0 1px rgba(192, 132, 252, 0.32) inset,
-    0 6px 20px rgba(192, 132, 252, 0.25);
+    0 0 0 1px rgba(216, 180, 254, 0.26) inset,
+    0 0 18px rgba(139, 92, 246, 0.36),
+    0 6px 16px rgba(0, 0, 0, 0.4);
 }
 
-.ai-mark {
-  fill: none;
-  stroke: #d8b4fe;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.ai-spark {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  filter: drop-shadow(0 0 6px rgba(167, 139, 250, 0.65));
+}
+
+.ai-rule {
+  width: 1.5px;
+  height: 26px;
+  flex: none;
+  border-radius: 2px;
+  background: rgba(196, 181, 253, 0.45);
+}
+
+.brand-tab.ai .brand-word {
+  gap: 1px;
+}
+
+.brand-tab.ai .brand-word strong {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+}
+
+.brand-tab.ai .brand-word small {
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.26em;
+  color: #b6a6e0;
 }
 
 /* Brand tabs need tighter chrome on the narrowest floor. */
@@ -353,6 +393,29 @@ header::after {
   .brand-mark {
     width: 20px;
     height: 20px;
+  }
+
+  .brand-tab.ai {
+    gap: 8px;
+    padding: 0 10px;
+  }
+
+  .ai-spark {
+    width: 20px;
+    height: 20px;
+  }
+
+  .ai-rule {
+    height: 22px;
+  }
+
+  .brand-tab.ai .brand-word strong {
+    font-size: 15px;
+  }
+
+  .brand-tab.ai .brand-word small {
+    font-size: 7px;
+    letter-spacing: 0.22em;
   }
 }
 
@@ -1523,6 +1586,34 @@ body.ai-open {
   font-size: 11.5px;
 }
 
+.ai-model-filters {
+  display: flex;
+  gap: 6px;
+}
+
+.ai-model-filter {
+  height: 24px;
+  padding: 0 9px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #b9c2d8;
+  background: #151c2e;
+  border: 1px solid #2c3550;
+  border-radius: 999px;
+}
+
+.ai-model-filter:hover {
+  color: #e7ecf9;
+  background: #1b2338;
+  border-color: #3d4a6b;
+}
+
+.ai-model-filter[aria-pressed='true'] {
+  color: #ffffff;
+  background: #2a2350;
+  border-color: #7c63f6;
+}
+
 .ai-model-list {
   display: grid;
   gap: 1px;
@@ -1532,6 +1623,7 @@ body.ai-open {
 
 .ai-model-option {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1px;
   padding: 6px 8px;
   font: inherit;
