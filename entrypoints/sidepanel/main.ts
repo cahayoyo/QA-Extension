@@ -1264,16 +1264,6 @@ function renderAiOpenRouterUsage(usage: AiOpenRouterUsage): void {
   const chips: HTMLSpanElement[] = []
   if (usage.balance !== null) chips.push(aiUsageChip(`Balance ${aiCostText(usage.balance)}`))
   else if (usage.keyRemaining !== null) chips.push(aiUsageChip(`Key left ${aiCostText(usage.keyRemaining)}`))
-  if (usage.monthly !== null) {
-    const title = [
-      usage.daily !== null ? `Today ${aiCostText(usage.daily)}` : '',
-      usage.weekly !== null ? `This week ${aiCostText(usage.weekly)}` : '',
-      `This month ${aiCostText(usage.monthly)}`,
-    ]
-      .filter(Boolean)
-      .join(' · ')
-    chips.push(aiUsageChip(`Month ${aiCostText(usage.monthly)}`, undefined, title))
-  }
   if (!chips.length) {
     aiUsageUnavailable()
     return
