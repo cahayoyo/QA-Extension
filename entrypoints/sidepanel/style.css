@@ -1436,10 +1436,31 @@ body.ai-open {
   color: #78819a;
 }
 
-.ai-note {
-  margin: 0;
-  font-size: 11px;
-  color: #78819a;
+#ai-settings-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+
+#ai-settings-status > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+#ai-save svg,
+#ai-refresh-models svg,
+#ai-settings-status svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .ai-messages {

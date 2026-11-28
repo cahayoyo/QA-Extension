@@ -434,7 +434,8 @@ function setAiStatus(text: string, error = false): void {
 }
 
 function setAiSettingsStatus(text: string, error = false): void {
-  ui.aiSettingsStatus.textContent = text
+  ui.aiSettingsStatus.replaceChildren()
+  if (text) ui.aiSettingsStatus.append(aiMetaItem(error ? 'i-alert' : 'i-info', text))
   ui.aiSettingsStatus.classList.toggle('error', error)
   ui.aiSettingsStatus.hidden = !text
 }
