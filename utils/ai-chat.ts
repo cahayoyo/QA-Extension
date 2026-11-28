@@ -86,6 +86,57 @@ export function aiModelsUrl(provider: AiProvider): string {
   return `${aiBaseUrl(provider)}/v1/models`
 }
 
+export type AiUsageWindow = { percent: number; resetsAt: string | null }
+export type AiGoUsage = { rolling: AiUsageWindow; weekly: AiUsageWindow; monthly: AiUsageWindow }
+export type AiOpenRouterUsage = {
+  balance: number | null
+  keyRemaining: number | null
+  daily: number | null
+  weekly: number | null
+  monthly: number | null
+}
+
+export function aiUsageUrl(provider: AiProvider): string | null {
+  // Undocumented Go console endpoint: percentages for the 5h/week/month windows.
+  return provider === 'go' ? `${AI_GO_BASE}/v1/usage` : null
+}
+
+export function aiGoUsageFrom(payload: unknown): AiGoUsage | null {
+  const usage = record(record(payload)?.usage)
+  const window = (value: unknown): AiUsageWindow | null => {
+    const item = record(value)
+    if (!item || typeof item.percent !== 'number' || !Number.isFinite(item.percent)) return null
+    return {
+      percent: Math.min(100, Math.max(0, item.percent)),
+      resetsAt: typeof item.resetsAt === 'string' ? item.resetsAt : null,
+    }
+  }
+  const rolling = window(usage?.rolling)
+  const weekly = window(usage?.weekly)
+  const monthly = window(usage?.monthly)
+  return rolling && weekly && monthly ? { rolling, weekly, monthly } : null
+}
+
+export function aiOpenRouterUsageFrom(
+  keyPayload: unknown,
+  creditsPayload: unknown,
+): AiOpenRouterUsage | null {
+  const key = record(record(keyPayload)?.data)
+  const credits = record(record(creditsPayload)?.data)
+  const amount = (value: unknown): number | null =>
+    typeof value === 'number' && Number.isFinite(value) ? value : null
+  const total = amount(credits?.total_credits)
+  const used = amount(credits?.total_usage)
+  const balance = total !== null && used !== null ? Math.max(0, total - used) : null
+  const keyRemaining = amount(key?.limit_remaining)
+  const daily = amount(key?.usage_daily)
+  const weekly = amount(key?.usage_weekly)
+  const monthly = amount(key?.usage_monthly)
+  if (balance === null && keyRemaining === null && daily === null && weekly === null && monthly === null)
+    return null
+  return { balance, keyRemaining, daily, weekly, monthly }
+}
+
 export type AiImageStyle = 'openai' | 'google'
 // Where one model generates images. OpenRouter has a single images endpoint;
 // the OpenCode gateway spreads providers over /openai, /xai and /google bases.
@@ -284,6 +335,39 @@ export function chatModelIds(payload: unknown, provider: AiProvider = 'go'): str
     ids.push(model.id)
   }
   return ids
+}
+
+export type AiModelPrice = { prompt: number | null; completion: number | null }
+
+// OpenRouter prices are USD per token; the picker shows USD per 1M tokens.
+export function aiModelPricesFrom(payload: unknown): Record<string, AiModelPrice> {
+  const data = record(payload)?.data
+  if (!Array.isArray(data)) return {}
+  const out: Record<string, AiModelPrice> = {}
+  const perMillion = (value: unknown): number | null => {
+    const amount = typeof value === 'string' ? Number(value) : typeof value === 'number' ? value : NaN
+    if (!Number.isFinite(amount) || amount < 0) return null
+    return amount * 1_000_000
+  }
+  for (const entry of data) {
+    const model = record(entry)
+    if (!model || typeof model.id !== 'string' || !model.id) continue
+    const pricing = record(model.pricing)
+    if (!pricing) continue
+    const prompt = perMillion(pricing.prompt)
+    const completion = perMillion(pricing.completion)
+    if (prompt === null && completion === null) continue
+    out[model.id] = { prompt, completion }
+  }
+  return out
+}
+
+export function aiModelPriceLabel(price: AiModelPrice): string {
+  if (price.prompt === 0 && price.completion === 0) return 'Free'
+  const parts: string[] = []
+  if (price.prompt !== null) parts.push(`in ${aiCostText(price.prompt)}`)
+  if (price.completion !== null) parts.push(`out ${aiCostText(price.completion)}`)
+  return `${parts.join(' · ')} /1M`
 }
 
 export function aiAttachmentsFrom(value: unknown): AiAttachment[] {

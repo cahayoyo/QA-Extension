@@ -9,6 +9,7 @@ import {
   aiBlocks,
   aiCostText,
   aiDefaultModel,
+  aiGoUsageFrom,
   aiImageBody,
   aiImageResult,
   aiImageTargetsFrom,
@@ -17,8 +18,12 @@ import {
   aiMessagesCost,
   aiMessagesFrom,
   aiModelsUrl,
+  aiModelPriceLabel,
+  aiModelPricesFrom,
+  aiOpenRouterUsageFrom,
   aiProviderFrom,
   aiRequestMessages,
+  aiUsageUrl,
   chatModelIds,
   parseSseChunk,
   parseSseEvent,
@@ -32,6 +37,67 @@ assert.equal(aiModelsUrl('go'), 'https://opencode.ai/inference/go/v1/models')
 assert.equal(aiModelsUrl('payg'), 'https://opencode.ai/inference/v1/models')
 assert.equal(aiModelsUrl('openrouter'), 'https://openrouter.ai/api/v1/models')
 assert.equal(aiModelsUrl('commandcode'), 'https://api.commandcode.ai/provider/v1/models')
+assert.equal(aiUsageUrl('go'), 'https://opencode.ai/inference/go/v1/usage')
+assert.equal(aiUsageUrl('openrouter'), null)
+assert.deepEqual(
+  aiGoUsageFrom({
+    usage: {
+      rolling: { status: 'ok', percent: 37, resetsAt: '2026-08-26T14:12:03.000Z' },
+      weekly: { status: 'ok', percent: 62.4, resetsAt: '2026-08-31T00:00:00.000Z' },
+      monthly: { status: 'ok', percent: 120, resetsAt: '2026-09-11T00:00:00.000Z' },
+    },
+  }),
+  {
+    rolling: { percent: 37, resetsAt: '2026-08-26T14:12:03.000Z' },
+    weekly: { percent: 62.4, resetsAt: '2026-08-31T00:00:00.000Z' },
+    monthly: { percent: 100, resetsAt: '2026-09-11T00:00:00.000Z' },
+  },
+)
+assert.equal(aiGoUsageFrom({ usage: { rolling: { percent: 10 } } }), null)
+assert.equal(aiGoUsageFrom('nope'), null)
+assert.deepEqual(
+  aiOpenRouterUsageFrom(
+    {
+      data: {
+        limit_remaining: null,
+        usage_daily: 1.25,
+        usage_weekly: 7.5,
+        usage_monthly: 20,
+      },
+    },
+    { data: { total_credits: 50, total_usage: 20 } },
+  ),
+  { balance: 30, keyRemaining: null, daily: 1.25, weekly: 7.5, monthly: 20 },
+)
+assert.deepEqual(
+  aiOpenRouterUsageFrom(
+    { data: { limit: 10, limit_remaining: 4.5, usage_daily: 0.5 } },
+    { error: { code: 403 } },
+  ),
+  { balance: null, keyRemaining: 4.5, daily: 0.5, weekly: null, monthly: null },
+)
+assert.equal(aiOpenRouterUsageFrom({ data: {} }, null), null)
+
+// OpenRouter pricing is per token; the picker shows it per 1M.
+const modelPrices = aiModelPricesFrom({
+  data: [
+    { id: 'paid', pricing: { prompt: '0.00000015', completion: '0.0000006' } },
+    { id: 'free', pricing: { prompt: '0', completion: '0' } },
+    { id: 'half', pricing: { prompt: '-1', completion: '0.000001' } },
+    { id: 'missing' },
+    { id: 'bad', pricing: { prompt: 'nope' } },
+    { id: 42, pricing: { prompt: '1' } },
+  ],
+})
+assert.deepEqual(modelPrices, {
+  paid: { prompt: 0.15, completion: 0.6 },
+  free: { prompt: 0, completion: 0 },
+  half: { prompt: null, completion: 1 },
+})
+assert.equal(aiModelPriceLabel(modelPrices.paid!), 'in $0.15 · out $0.6 /1M')
+assert.equal(aiModelPriceLabel(modelPrices.free!), 'Free')
+assert.equal(aiModelPriceLabel(modelPrices.half!), 'out $1 /1M')
+assert.deepEqual(aiModelPricesFrom('nope'), {})
 assert.equal(AI_DEFAULT_MODEL, 'deepseek-v4.1-flash')
 assert.equal(AI_OPENROUTER_DEFAULT_MODEL, 'openrouter/auto')
 assert.equal(AI_COMMANDCODE_DEFAULT_MODEL, 'deepseek/deepseek-v4-flash')

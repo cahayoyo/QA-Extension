@@ -801,7 +801,7 @@
       <div class="ai-top">
         <span class="ai-title">
           <svg class="ai-title-ico" aria-hidden="true"><use href="#i-sparkles" /></svg>
-          Ask AI
+          AI ChatBox
         </span>
         <span id="ai-model-label" class="ai-model-label"></span>
         <button id="ai-history" class="icon-btn" type="button" aria-label="Chat history" aria-expanded="false" title="Chat history">
@@ -881,6 +881,23 @@
           <div id="ai-settings-status" class="hint" hidden></div>
         </div>
       </details>
+
+      <div id="ai-usage" class="ai-usage" hidden>
+        <span class="ai-usage-label">
+          <svg aria-hidden="true"><use href="#i-chart" /></svg>
+          Usage
+        </span>
+        <span id="ai-usage-items" class="ai-usage-items"></span>
+        <button
+          id="ai-usage-refresh"
+          class="icon-btn"
+          type="button"
+          aria-label="Refresh usage"
+          title="Refresh usage"
+        >
+          <svg aria-hidden="true"><use href="#i-refresh" /></svg>
+        </button>
+      </div>
 
       <div id="ai-history-list" class="ai-history" hidden></div>
 

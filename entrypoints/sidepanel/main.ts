@@ -6,6 +6,7 @@ import {
   AI_MAX_CHATS,
   AI_MAX_IMAGES,
   AI_MAX_MESSAGES,
+  AI_OPENROUTER_BASE,
   AI_PROVIDERS,
   AI_STORE_KEY,
   aiChatUrl,
@@ -14,6 +15,7 @@ import {
   aiBlocks,
   aiCostText,
   aiDefaultModel,
+  aiGoUsageFrom,
   aiImageBody,
   aiImageModelsUrl,
   aiImageResult,
@@ -23,8 +25,12 @@ import {
   aiMessagesCost,
   aiMessagesFrom,
   aiModelsUrl,
+  aiModelPriceLabel,
+  aiModelPricesFrom,
+  aiOpenRouterUsageFrom,
   aiProviderFrom,
   aiRequestMessages,
+  aiUsageUrl,
   chatModelIds,
   newAiSession,
   parseSseChunk,
@@ -33,8 +39,11 @@ import {
 import type {
   AiAttachment,
   AiChat,
+  AiGoUsage,
   AiImageTarget,
   AiMessage,
+  AiModelPrice,
+  AiOpenRouterUsage,
   AiProvider,
 } from '../../utils/ai-chat'
 import { clipboardHtml, clipboardText } from '../../utils/clipboard'
@@ -375,6 +384,9 @@ const ui = {
   aiModelSearch: el<HTMLInputElement>('ai-model-search'),
   aiSave: el<HTMLButtonElement>('ai-save'),
   aiModelsRefresh: el<HTMLButtonElement>('ai-refresh-models'),
+  aiUsage: el<HTMLDivElement>('ai-usage'),
+  aiUsageItems: el<HTMLSpanElement>('ai-usage-items'),
+  aiUsageRefresh: el<HTMLButtonElement>('ai-usage-refresh'),
   aiMessages: el<HTMLDivElement>('ai-messages'),
   aiForm: el<HTMLFormElement>('ai-form'),
   aiInput: el<HTMLTextAreaElement>('ai-input'),
@@ -417,12 +429,14 @@ let aiChats: AiChat[] = []
 let aiAttachments: AiAttachment[] = []
 let aiSession = newAiSession()
 let aiModels: string[] = []
+let aiModelPrices: Record<string, AiModelPrice> = {}
 let aiModelsLoaded = false
 let aiTokens = 0
 let aiOpen = false
 let aiStreaming = false
 let aiAbort: AbortController | null = null
 let aiRun = 0
+let aiUsageRun = 0
 
 function aiErrorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -987,6 +1001,8 @@ function showAiModelMenu(open: boolean): void {
   aiModelQuery = ''
   ui.aiModelSearch.value = ''
   renderAiModels()
+  // OpenRouter changes model prices; refresh on open so the list is current.
+  if (aiProvider === 'openrouter') void loadAiModels()
   ui.aiModelSearch.focus()
 }
 
@@ -1018,12 +1034,25 @@ function renderAiModels(): void {
     const option = document.createElement('button')
     option.type = 'button'
     option.className = 'ai-model-option'
-    option.append(document.createTextNode(id))
+    const head = document.createElement('span')
+    head.className = 'ai-model-head'
+    const name = document.createElement('span')
+    name.className = 'ai-model-name'
+    name.textContent = id
+    head.append(name)
     if (aiImageTargets[id]) {
       const badge = document.createElement('span')
       badge.className = 'ai-model-badge'
       badge.textContent = 'IMG'
-      option.append(badge)
+      head.append(badge)
+    }
+    option.append(head)
+    const price = aiModelPrices[id]
+    if (price) {
+      const meta = document.createElement('span')
+      meta.className = 'ai-model-price'
+      meta.textContent = aiModelPriceLabel(price)
+      option.append(meta)
     }
     option.setAttribute('role', 'option')
     option.setAttribute('aria-selected', String(id === aiModel))
@@ -1104,9 +1133,10 @@ async function loadAiModels(): Promise<void> {
     const headers: Record<string, string> = {}
     if (provider === 'go' || provider === 'payg') headers['x-opencode-session'] = aiSession
     // The list is public; only send the key if a future gate asks for it.
-    let response = await fetch(url, { headers })
+    const cache = provider === 'openrouter' ? 'no-store' : 'default'
+    let response = await fetch(url, { headers, cache })
     if (!response.ok && aiKey && (response.status === 401 || response.status === 403)) {
-      response = await fetch(url, { headers: { ...headers, Authorization: `Bearer ${aiKey}` } })
+      response = await fetch(url, { headers: { ...headers, Authorization: `Bearer ${aiKey}` }, cache })
     }
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     const payload = await response.json()
@@ -1116,7 +1146,7 @@ async function loadAiModels(): Promise<void> {
     if (imageListUrl) {
       // A missing image list must not break chat, so this fetch is best effort.
       try {
-        const imageResponse = await fetch(imageListUrl, { headers })
+        const imageResponse = await fetch(imageListUrl, { headers, cache })
         if (imageResponse.ok) Object.assign(targets, aiImageTargetsFrom(await imageResponse.json(), provider))
       } catch {
         // Chat still works with whatever target list we already have.
@@ -1128,6 +1158,7 @@ async function loadAiModels(): Promise<void> {
     if (provider !== aiProvider) return
     aiModels = ids
     aiImageTargets = targets
+    aiModelPrices = provider === 'openrouter' ? aiModelPricesFrom(payload) : {}
     aiModelsLoaded = true
     if (!ids.includes(aiModel)) {
       const fallback = aiDefaultModel(provider)
@@ -1145,8 +1176,133 @@ async function loadAiModels(): Promise<void> {
     aiModelsLoaded = false
     aiModels = []
     aiImageTargets = {}
+    aiModelPrices = {}
     renderAiModels()
     setAiSettingsStatus(`Could not load models: ${aiErrorText(error)}`, true)
+  }
+}
+
+function aiUsageResetText(resetsAt: string | null): string {
+  if (!resetsAt) return ''
+  const date = new Date(resetsAt)
+  if (Number.isNaN(date.getTime())) return ''
+  return `Resets ${date.toLocaleString()}`
+}
+
+function aiUsageChip(text: string, percent?: number, title = ''): HTMLSpanElement {
+  const chip = document.createElement('span')
+  chip.className = 'ai-usage-chip'
+  chip.textContent = text
+  if (percent !== undefined) {
+    chip.dataset.level = percent >= 90 ? 'high' : percent >= 70 ? 'mid' : 'low'
+  }
+  if (title) chip.title = title
+  return chip
+}
+
+function aiUsageNote(text: string): HTMLSpanElement {
+  const note = document.createElement('span')
+  note.className = 'ai-usage-note'
+  note.textContent = text
+  return note
+}
+
+function hideAiUsage(): void {
+  ui.aiUsage.hidden = true
+  ui.aiUsage.classList.remove('error')
+  ui.aiUsageItems.replaceChildren()
+}
+
+function aiUsageUnavailable(): void {
+  ui.aiUsage.hidden = false
+  ui.aiUsage.classList.add('error')
+  ui.aiUsageItems.replaceChildren(aiUsageNote('Usage unavailable'))
+}
+
+function renderAiGoUsage(usage: AiGoUsage): void {
+  ui.aiUsage.hidden = false
+  ui.aiUsageItems.replaceChildren(
+    aiUsageChip(
+      `5h ${Math.round(usage.rolling.percent)}%`,
+      usage.rolling.percent,
+      aiUsageResetText(usage.rolling.resetsAt),
+    ),
+    aiUsageChip(
+      `7d ${Math.round(usage.weekly.percent)}%`,
+      usage.weekly.percent,
+      aiUsageResetText(usage.weekly.resetsAt),
+    ),
+    aiUsageChip(
+      `30d ${Math.round(usage.monthly.percent)}%`,
+      usage.monthly.percent,
+      aiUsageResetText(usage.monthly.resetsAt),
+    ),
+  )
+}
+
+function renderAiOpenRouterUsage(usage: AiOpenRouterUsage): void {
+  const chips: HTMLSpanElement[] = []
+  if (usage.balance !== null) chips.push(aiUsageChip(`Balance ${aiCostText(usage.balance)}`))
+  else if (usage.keyRemaining !== null) chips.push(aiUsageChip(`Key left ${aiCostText(usage.keyRemaining)}`))
+  if (usage.monthly !== null) {
+    const title = [
+      usage.daily !== null ? `Today ${aiCostText(usage.daily)}` : '',
+      usage.weekly !== null ? `This week ${aiCostText(usage.weekly)}` : '',
+      `This month ${aiCostText(usage.monthly)}`,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    chips.push(aiUsageChip(`Month ${aiCostText(usage.monthly)}`, undefined, title))
+  }
+  if (!chips.length) {
+    aiUsageUnavailable()
+    return
+  }
+  ui.aiUsage.hidden = false
+  ui.aiUsageItems.replaceChildren(...chips)
+}
+
+async function loadAiUsage(): Promise<void> {
+  const provider = aiProvider
+  const key = aiKey
+  const run = ++aiUsageRun
+  ui.aiUsageRefresh.disabled = true
+  if (!key || (provider !== 'go' && provider !== 'openrouter')) {
+    hideAiUsage()
+    ui.aiUsageRefresh.disabled = false
+    return
+  }
+  ui.aiUsage.hidden = false
+  ui.aiUsage.classList.remove('error')
+  ui.aiUsageItems.replaceChildren(aiUsageNote('Loading...'))
+  try {
+    if (provider === 'go') {
+      const url = aiUsageUrl(provider)
+      if (!url) throw new Error('No usage endpoint')
+      const response = await fetch(url, { headers: { Authorization: `Bearer ${key}` } })
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const usage = aiGoUsageFrom(await response.json())
+      if (run !== aiUsageRun || provider !== aiProvider) return
+      if (!usage) throw new Error('No usage data returned')
+      renderAiGoUsage(usage)
+    } else {
+      // /credits needs a management key; /key still gives spend and key limits.
+      const read = (path: string): Promise<unknown> =>
+        fetch(`${AI_OPENROUTER_BASE}${path}`, { headers: { Authorization: `Bearer ${key}` } })
+          .then((response) => (response.ok ? response.json() : null))
+          .catch(() => null)
+      const [keyPayload, creditsPayload] = await Promise.all([read('/key'), read('/credits')])
+      if (run !== aiUsageRun || provider !== aiProvider) return
+      const usage = aiOpenRouterUsageFrom(keyPayload, creditsPayload)
+      if (!usage) throw new Error('No usage data returned')
+      renderAiOpenRouterUsage(usage)
+    }
+  } catch (error) {
+    if (run !== aiUsageRun || provider !== aiProvider) return
+    console.error('Load usage failed:', error)
+    aiUsageUnavailable()
+  } finally {
+    if (run === aiUsageRun) ui.aiUsageRefresh.disabled = false
   }
 }
 
@@ -1158,6 +1314,7 @@ async function saveAiSettings(): Promise<void> {
   if (await saveAi()) {
     ui.aiSettings.open = false
     setAiSettingsStatus('Saved.')
+    void loadAiUsage()
   }
   if (!aiModelsLoaded) void loadAiModels()
   if (aiKey) ui.aiInput.focus()
@@ -1191,6 +1348,7 @@ function showAi(open: boolean): void {
     const header = document.querySelector('header')
     if (header) ui.aiPage.style.top = `${header.getBoundingClientRect().bottom}px`
     if (!aiModelsLoaded) void loadAiModels()
+    void loadAiUsage()
     if (!aiKey) {
       ui.aiSettings.open = true
       setAiSettingsStatus(`Paste your ${aiProviderLabel()} API key to start.`)
@@ -1421,6 +1579,7 @@ async function sendAi(): Promise<void> {
       aiAbort = null
       setAiStreaming(false)
       await saveAi()
+      void loadAiUsage()
       ui.aiInput.focus()
     }
   }
@@ -3598,6 +3757,7 @@ ui.aiInput.addEventListener('keydown', (event) => {
   void sendAi()
 })
 ui.aiSave.addEventListener('click', () => void saveAiSettings())
+ui.aiUsageRefresh.addEventListener('click', () => void loadAiUsage())
 ui.aiModelsRefresh.addEventListener('click', () => void loadAiModels())
 ui.aiPlan.addEventListener('change', () => {
   aiKeys[aiProvider] = aiKey
@@ -3605,6 +3765,7 @@ ui.aiPlan.addEventListener('change', () => {
   aiProvider = aiProviderFrom(ui.aiPlan.value)
   aiKey = aiKeys[aiProvider] ?? ''
   aiModel = aiModelsByProvider[aiProvider] ?? aiDefaultModel(aiProvider)
+  aiModelPrices = {}
   ui.aiKey.value = aiKey
   aiModelQuery = ''
   ui.aiModelSearch.value = ''
@@ -3613,6 +3774,7 @@ ui.aiPlan.addEventListener('change', () => {
   aiModelsLoaded = false
   renderAiModels()
   showAiModelMenu(false)
+  void loadAiUsage()
   void saveAi()
   void loadAiModels()
 })
