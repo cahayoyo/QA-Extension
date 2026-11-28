@@ -4,12 +4,23 @@ import {
   AI_MAX_ATTACHMENTS,
   AI_MAX_ATTACHMENT_BYTES,
   AI_MAX_CHATS,
+  AI_MAX_IMAGES,
   AI_MAX_MESSAGES,
   AI_PROVIDERS,
   AI_STORE_KEY,
   aiChatUrl,
   aiChatsFrom,
+  aiChatTotals,
+  aiBlocks,
+  aiCostText,
   aiDefaultModel,
+  aiImageBody,
+  aiImageModelsUrl,
+  aiImageResult,
+  aiImageTargetsFrom,
+  aiImageTargetsFromStored,
+  aiInlineParts,
+  aiMessagesCost,
   aiMessagesFrom,
   aiModelsUrl,
   aiProviderFrom,
@@ -19,7 +30,13 @@ import {
   parseSseChunk,
   parseSseEvent,
 } from '../../utils/ai-chat'
-import type { AiAttachment, AiChat, AiMessage, AiProvider } from '../../utils/ai-chat'
+import type {
+  AiAttachment,
+  AiChat,
+  AiImageTarget,
+  AiMessage,
+  AiProvider,
+} from '../../utils/ai-chat'
 import { clipboardHtml, clipboardText } from '../../utils/clipboard'
 import { envLabel } from '../../utils/env'
 import { SHOT_EDIT_KEY, type ShotEditPayload } from '../../utils/shot-edit'
@@ -391,6 +408,8 @@ let aiKey = ''
 // Keys and model choice are remembered per provider so switching never loses them.
 let aiKeys: Partial<Record<AiProvider, string>> = {}
 let aiModelsByProvider: Partial<Record<AiProvider, string>> = {}
+// Model id -> image endpoint, rebuilt whenever the model list loads.
+let aiImageTargets: Record<string, AiImageTarget> = {}
 let aiModel = AI_DEFAULT_MODEL
 let aiModelQuery = ''
 let aiMessages: AiMessage[] = []
@@ -519,18 +538,38 @@ async function copyAiMessage(button: HTMLButtonElement, text: string): Promise<v
   }
 }
 
+function aiMetaItem(icon: string, text: string, title?: string): HTMLSpanElement {
+  const item = document.createElement('span')
+  item.innerHTML = `<svg aria-hidden="true"><use href="#${icon}" /></svg>`
+  const label = document.createElement('span')
+  label.textContent = text
+  item.append(label)
+  if (title) item.title = title
+  return item
+}
+
 function aiMessageMeta(message: AiMessage): HTMLDivElement {
   const meta = document.createElement('div')
   meta.className = 'ai-msg-meta'
-  if (message.at) {
-    const time = document.createElement('span')
-    time.textContent = aiTime(message.at)
-    meta.append(time)
+  if (message.at) meta.append(aiMetaItem('i-clock', aiTime(message.at), 'Sent at'))
+  if (typeof message.tokens === 'number' && message.tokens > 0) {
+    meta.append(
+      aiMetaItem('i-cpu', `${message.tokens.toLocaleString('en-US')} tok`, 'Tokens for this reply'),
+    )
+  }
+  const spent = message.cost ?? message.listCost
+  if (typeof spent === 'number' && spent > 0) {
+    const item = aiMetaItem(
+      'i-wallet',
+      // Plan-covered replies bill 0, so mark the list price as an estimate.
+      (message.cost ? '' : '≈') + aiCostText(spent),
+      message.cost ? 'Cost of this reply (USD)' : 'List price — included in your plan',
+    )
+    item.className = 'ai-msg-cost'
+    meta.append(item)
   }
   if (message.role === 'assistant' && typeof message.ms === 'number') {
-    const took = document.createElement('span')
-    took.textContent = aiDuration(message.ms)
-    meta.append(took)
+    meta.append(aiMetaItem('i-timer', aiDuration(message.ms), 'Response time'))
   }
   const copy = document.createElement('button')
   copy.type = 'button'
@@ -543,6 +582,56 @@ function aiMessageMeta(message: AiMessage): HTMLDivElement {
   return meta
 }
 
+function aiInlineNode(text: string): DocumentFragment {
+  const fragment = document.createDocumentFragment()
+  for (const part of aiInlineParts(text)) {
+    if (part.kind === 'text') {
+      fragment.append(document.createTextNode(part.text))
+      continue
+    }
+    const node = document.createElement(
+      part.kind === 'bold' ? 'strong' : part.kind === 'italic' ? 'em' : 'code',
+    )
+    node.textContent = part.text
+    fragment.append(node)
+  }
+  return fragment
+}
+
+function renderAiText(target: HTMLElement, text: string): void {
+  target.replaceChildren()
+  for (const block of aiBlocks(text)) {
+    if (block.kind === 'code') {
+      const pre = document.createElement('pre')
+      const code = document.createElement('code')
+      if (block.lang) code.dataset.lang = block.lang
+      code.textContent = block.text
+      pre.append(code)
+      target.append(pre)
+      continue
+    }
+    if (block.kind === 'heading') {
+      const heading = document.createElement(`h${Math.min(block.level + 1, 6)}`)
+      heading.append(aiInlineNode(block.text))
+      target.append(heading)
+      continue
+    }
+    if (block.kind === 'list') {
+      const list = document.createElement(block.ordered ? 'ol' : 'ul')
+      for (const item of block.items) {
+        const li = document.createElement('li')
+        li.append(aiInlineNode(item))
+        list.append(li)
+      }
+      target.append(list)
+      continue
+    }
+    const paragraph = document.createElement('p')
+    paragraph.append(aiInlineNode(block.text))
+    target.append(paragraph)
+  }
+}
+
 function createAiBubble(
   role: AiMessage['role'],
   content: string,
@@ -551,11 +640,78 @@ function createAiBubble(
   bubble.className = `ai-msg ${role}`
   const text = document.createElement('div')
   text.className = 'ai-msg-text'
-  text.textContent = content
+  renderAiText(text, content)
   bubble.append(text)
   ui.aiMessages.append(bubble)
   ui.aiMessages.scrollTop = ui.aiMessages.scrollHeight
   return { bubble, text }
+}
+
+function aiImageSource(src: string): Promise<string> {
+  // OpenRouter can hand back a signed URL that expires in 24 hours; inline it.
+  if (!/^https?:/i.test(src)) return Promise.resolve(src)
+  return fetch(src)
+    .then((response) => response.blob())
+    .then(
+      (blob) =>
+        new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result))
+          reader.onerror = () => reject(reader.error)
+          reader.readAsDataURL(blob)
+        }),
+    )
+    .catch(() => src)
+}
+
+async function downloadAiImage(src: string): Promise<void> {
+  try {
+    const data = await aiImageSource(src)
+    const blob = await (await fetch(data)).blob()
+    const url = URL.createObjectURL(blob)
+    const ext = blob.type.includes('jpeg') ? 'jpg' : blob.type.includes('webp') ? 'webp' : 'png'
+    try {
+      await browser.downloads.download({
+        url,
+        filename: `ai-image-${Date.now()}.${ext}`,
+        saveAs: false,
+      })
+    } catch {
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `ai-image.${ext}`
+      link.click()
+    } finally {
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    }
+  } catch {
+    setAiStatus('Could not download the image.', true)
+  }
+}
+
+function appendAiImages(bubble: HTMLDivElement, images: string[]): void {
+  if (!images.length) return
+  const wrap = document.createElement('div')
+  wrap.className = 'ai-msg-images'
+  for (const src of images.slice(0, AI_MAX_IMAGES)) {
+    const figure = document.createElement('figure')
+    figure.className = 'ai-msg-image'
+    const img = document.createElement('img')
+    img.src = src
+    img.alt = 'Generated image'
+    img.loading = 'lazy'
+    const save = document.createElement('button')
+    save.type = 'button'
+    save.className = 'ai-image-save'
+    save.textContent = 'Save'
+    save.title = 'Download image'
+    save.setAttribute('aria-label', 'Download image')
+    save.addEventListener('click', () => void downloadAiImage(src))
+    figure.append(img, save)
+    wrap.append(figure)
+  }
+  bubble.append(wrap)
+  ui.aiMessages.scrollTop = ui.aiMessages.scrollHeight
 }
 
 function renderAiMessages(): void {
@@ -614,13 +770,19 @@ function renderAiMessages(): void {
       files.textContent = message.attachments.map((file) => file.name).join('\n')
       bubble.append(files)
     }
+    if (message.images?.length) appendAiImages(bubble, message.images)
     bubble.append(aiMessageMeta(message))
   }
   ui.aiMessages.scrollTop = ui.aiMessages.scrollHeight
 }
 
 function renderAiContext(): void {
-  ui.aiContextTokens.textContent = `${aiTokens.toLocaleString('en-US')} tokens`
+  const spent = aiMessagesCost(aiMessages)
+  const tokens = `${aiTokens.toLocaleString('en-US')} tokens`
+  // A plan-only chat shows list prices, so mark the sum as an estimate.
+  const estimate = spent > 0 && !aiMessages.some((message) => message.cost) ? '≈' : ''
+  ui.aiContextTokens.textContent =
+    spent > 0 ? `${tokens} · ${estimate}${aiCostText(spent)}` : tokens
 }
 
 function aiChatTitle(chat: AiChat): string {
@@ -655,7 +817,9 @@ function renderAiHistory(): void {
           minute: '2-digit',
         })
       : ''
-    meta.textContent = [date, `${chat.tokens.toLocaleString('en-US')} tokens`]
+    const totals = aiChatTotals(chat)
+    const cost = totals.cost > 0 ? `${totals.billed ? '' : '≈'}${aiCostText(totals.cost)}` : ''
+    meta.textContent = [date, `${totals.tokens.toLocaleString('en-US')} tokens`, cost]
       .filter(Boolean)
       .join(' · ')
     open.append(title, meta)
@@ -804,7 +968,13 @@ function renderAiModels(): void {
     const option = document.createElement('button')
     option.type = 'button'
     option.className = 'ai-model-option'
-    option.textContent = id
+    option.append(document.createTextNode(id))
+    if (aiImageTargets[id]) {
+      const badge = document.createElement('span')
+      badge.className = 'ai-model-badge'
+      badge.textContent = 'IMG'
+      option.append(badge)
+    }
     option.setAttribute('role', 'option')
     option.setAttribute('aria-selected', String(id === aiModel))
     option.addEventListener('click', () => selectAiModel(id))
@@ -816,12 +986,15 @@ function renderAiModels(): void {
 async function saveAi(): Promise<boolean> {
   aiKeys[aiProvider] = aiKey
   aiModelsByProvider[aiProvider] = aiModel
+  // shortcut: generated images stay as base64 in storage.local and are written
+  // twice (messages + chats); move them to IndexedDB once chats hold many.
   try {
     await browser.storage.local.set({
       [AI_STORE_KEY]: {
         provider: aiProvider,
         keys: aiKeys,
         models: aiModelsByProvider,
+        images: aiImageTargets,
         messages: aiMessages.slice(-AI_MAX_MESSAGES),
         session: aiSession,
         tokens: aiTokens,
@@ -858,6 +1031,7 @@ async function loadAi(): Promise<void> {
     aiProvider = aiProviderFrom(data.provider ?? data.plan)
     aiKey = aiKeys[aiProvider] ?? ''
     aiModel = aiModelsByProvider[aiProvider] ?? aiDefaultModel(aiProvider)
+    aiImageTargets = aiImageTargetsFromStored(data.images)
     aiMessages = aiMessagesFrom(data.messages)
     aiChats = aiChatsFrom(data.chats)
     if (typeof data.session === 'string' && data.session) aiSession = data.session
@@ -885,22 +1059,42 @@ async function loadAiModels(): Promise<void> {
       response = await fetch(url, { headers: { ...headers, Authorization: `Bearer ${aiKey}` } })
     }
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    const ids = chatModelIds(await response.json(), provider)
-    if (!ids.length) throw new Error('No chat models returned.')
+    const payload = await response.json()
+    const chatIds = chatModelIds(payload, provider)
+    const targets = aiImageTargetsFrom(payload, provider)
+    const imageListUrl = aiImageModelsUrl(provider)
+    if (imageListUrl) {
+      // A missing image list must not break chat, so this fetch is best effort.
+      try {
+        const imageResponse = await fetch(imageListUrl, { headers })
+        if (imageResponse.ok) Object.assign(targets, aiImageTargetsFrom(await imageResponse.json(), provider))
+      } catch {
+        // Chat still works with whatever target list we already have.
+      }
+    }
+    const ids = [...chatIds, ...Object.keys(targets).filter((id) => !chatIds.includes(id))]
+    if (!ids.length) throw new Error('No models returned.')
     // A slow reply for the previous provider must not replace the current list.
     if (provider !== aiProvider) return
     aiModels = ids
+    aiImageTargets = targets
     aiModelsLoaded = true
     if (!ids.includes(aiModel)) {
       const fallback = aiDefaultModel(provider)
       aiModel = ids.includes(fallback) ? fallback : (ids[0] ?? fallback)
     }
     renderAiModels()
-    setAiSettingsStatus(`${ids.length} chat models loaded.`)
+    const imageCount = Object.keys(targets).length
+    setAiSettingsStatus(
+      imageCount
+        ? `${ids.length} models loaded (${imageCount} can generate images).`
+        : `${ids.length} chat models loaded.`,
+    )
   } catch (error) {
     if (provider !== aiProvider) return
     aiModelsLoaded = false
     aiModels = []
+    aiImageTargets = {}
     renderAiModels()
     setAiSettingsStatus(`Could not load models: ${aiErrorText(error)}`, true)
   }
@@ -1007,6 +1201,11 @@ async function sendAi(): Promise<void> {
     setAiSettingsStatus('Pick a model first.', true)
     return
   }
+  const imageTarget = aiImageTargets[aiModel]
+  if (imageTarget && aiAttachments.length) {
+    setAiStatus('Image models take a text prompt, not attachments.', true)
+    return
+  }
 
   const run = ++aiRun
   const startedAt = Date.now()
@@ -1031,17 +1230,25 @@ async function sendAi(): Promise<void> {
   const controller = new AbortController()
   aiAbort = controller
   let answer = ''
+  let cost = 0
+  let listCost = 0
+  let replyTokens = 0
   let bubble: HTMLDivElement | null = null
   let bubbleText: HTMLDivElement | null = null
-  const finishReply = (): void => {
+  const finishReply = (images?: string[]): void => {
     const reply: AiMessage = {
       role: 'assistant',
       content: answer,
       at: Date.now(),
       ms: Date.now() - startedAt,
     }
+    if (images?.length) reply.images = images
+    if (cost > 0) reply.cost = cost
+    else if (listCost > 0) reply.listCost = listCost
+    if (replyTokens > 0) reply.tokens = replyTokens
     aiMessages.push(reply)
     bubble?.append(aiMessageMeta(reply))
+    renderAiContext()
   }
 
   try {
@@ -1050,6 +1257,34 @@ async function sendAi(): Promise<void> {
       'Content-Type': 'application/json',
     }
     if (aiProvider === 'go' || aiProvider === 'payg') headers['x-opencode-session'] = aiSession
+    if (imageTarget) {
+      const created = createAiBubble('assistant', 'Generating image...')
+      bubble = created.bubble
+      bubbleText = created.text
+      const response = await fetch(imageTarget.url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(aiImageBody(imageTarget, aiModel, text)),
+        signal: controller.signal,
+      })
+      if (!response.ok) throw new Error(await aiHttpError(response))
+      const result = aiImageResult(await response.json(), imageTarget.style)
+      if (!result.images.length) throw new Error(result.text || 'The model returned no image.')
+      if (result.cost) cost = result.cost
+      if (result.tokens) replyTokens = result.tokens
+      const images = await Promise.all(result.images.map((src) => aiImageSource(src)))
+      answer = result.text
+      if (bubbleText) {
+        renderAiText(bubbleText, answer)
+        bubbleText.hidden = !answer
+      }
+      if (bubble) {
+        appendAiImages(bubble, images)
+        finishReply(images)
+      }
+      setAiStatus('')
+      return
+    }
     const response = await fetch(aiChatUrl(aiProvider), {
       method: 'POST',
       headers,
@@ -1077,12 +1312,16 @@ async function sendAi(): Promise<void> {
         if (event.type === 'done') return true
         if (event.type === 'usage') {
           aiTokens = event.tokens
+          replyTokens = event.replyTokens ?? event.tokens
+          if (typeof event.cost === 'number' && event.cost > 0) cost += event.cost
+          else if (typeof event.listCost === 'number' && event.listCost > 0)
+            listCost += event.listCost
           renderAiContext()
           continue
         }
         if (event.type === 'error') throw new Error(event.message)
         answer += event.text
-        if (bubbleText) bubbleText.textContent = answer
+        if (bubbleText) renderAiText(bubbleText, answer)
       }
       return false
     }

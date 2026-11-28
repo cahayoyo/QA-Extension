@@ -6,6 +6,14 @@ export type AiMessage = {
   role: AiRole
   content: string
   attachments?: AiAttachment[]
+  // Generated images as data URLs; history keeps them out of the request.
+  images?: string[]
+  // Billed USD for this reply, when the provider reports it.
+  cost?: number
+  // List price for a reply covered by a plan (cost stays 0).
+  listCost?: number
+  // Tokens billed for this reply.
+  tokens?: number
   at?: number
   ms?: number
 }
@@ -23,7 +31,14 @@ export type AiChat = {
 
 export type AiStreamEvent =
   | { type: 'text'; text: string }
-  | { type: 'usage'; tokens: number }
+  | {
+      type: 'usage'
+      tokens: number
+      // Tokens the reply itself produced, separate from the prompt.
+      replyTokens: number | null
+      cost: number | null
+      listCost: number | null
+    }
   | { type: 'error'; message: string }
   | { type: 'done' }
 
@@ -40,6 +55,7 @@ export const AI_MAX_MESSAGES = 40
 export const AI_MAX_CHATS = 20
 export const AI_MAX_ATTACHMENTS = 3
 export const AI_MAX_ATTACHMENT_BYTES = 1_000_000
+export const AI_MAX_IMAGES = 4
 export const AI_SYSTEM_PROMPT =
   "You are the AI assistant inside MEA Toolkit, a QA & Developer helper for Linkreator. Be concise and practical. Answer in the user's language."
 
@@ -68,6 +84,115 @@ export function aiChatUrl(provider: AiProvider): string {
 export function aiModelsUrl(provider: AiProvider): string {
   if (provider === 'openrouter' || provider === 'commandcode') return `${aiBaseUrl(provider)}/models`
   return `${aiBaseUrl(provider)}/v1/models`
+}
+
+export type AiImageStyle = 'openai' | 'google'
+// Where one model generates images. OpenRouter has a single images endpoint;
+// the OpenCode gateway spreads providers over /openai, /xai and /google bases.
+export type AiImageTarget = { url: string; style: AiImageStyle }
+
+export function aiImageModelsUrl(provider: AiProvider): string | null {
+  // OpenRouter hides image-only models from /models, so they need their own list.
+  return provider === 'openrouter' ? `${AI_OPENROUTER_BASE}/images/models` : null
+}
+
+export function aiImageTargetsFrom(
+  payload: unknown,
+  provider: AiProvider,
+): Record<string, AiImageTarget> {
+  const data = record(payload)?.data
+  const out: Record<string, AiImageTarget> = {}
+  if (!Array.isArray(data)) return out
+  for (const item of data) {
+    const model = record(item)
+    if (!model || typeof model.id !== 'string' || !model.id) continue
+    if (provider === 'openrouter') {
+      const outputs = record(model.architecture)?.output_modalities
+      if (!Array.isArray(outputs) || !outputs.includes('image')) continue
+      out[model.id] = { url: `${AI_OPENROUTER_BASE}/images`, style: 'openai' }
+      continue
+    }
+    if (provider !== 'payg' || model.type !== 'image') continue
+    const images = record(record(model.api)?.images)
+    const base = typeof images?.base_url === 'string' ? images.base_url : ''
+    if (!base) continue
+    out[model.id] = base.includes('/google/')
+      ? { url: `${base}/models/${model.id}:generateContent`, style: 'google' }
+      : { url: `${base}/images/generations`, style: 'openai' }
+  }
+  return out
+}
+
+export function aiImageTargetsFromStored(value: unknown): Record<string, AiImageTarget> {
+  const map = record(value)
+  const out: Record<string, AiImageTarget> = {}
+  if (!map) return out
+  for (const [id, raw] of Object.entries(map)) {
+    const item = record(raw)
+    const url = typeof item?.url === 'string' ? item.url : ''
+    if (!id || !url) continue
+    out[id] = { url, style: item?.style === 'google' ? 'google' : 'openai' }
+  }
+  return out
+}
+
+export function aiImageBody(target: AiImageTarget, model: string, prompt: string): unknown {
+  if (target.style === 'google') {
+    return {
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
+    }
+  }
+  return { model, prompt }
+}
+
+export function aiImageResult(
+  payload: unknown,
+  style: AiImageStyle,
+): { text: string; images: string[]; cost: number | null; tokens: number | null } {
+  const body = record(payload) ?? {}
+  const images: string[] = []
+  const texts: string[] = []
+  const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
+  if (style === 'google') {
+    for (const part of list(record(record(list(body.candidates)[0])?.content)?.parts)) {
+      const item = record(part) ?? {}
+      const inline = record(item.inlineData ?? item.inline_data)
+      if (typeof inline?.data === 'string' && inline.data) {
+        const mime =
+          typeof inline.mimeType === 'string'
+            ? inline.mimeType
+            : typeof inline.mime_type === 'string'
+              ? inline.mime_type
+              : 'image/png'
+        images.push(`data:${mime};base64,${inline.data}`)
+      } else if (typeof item.text === 'string' && item.text.trim()) {
+        texts.push(item.text)
+      }
+    }
+  } else {
+    for (const entry of list(body.data)) {
+      const item = record(entry) ?? {}
+      const mime = typeof item.media_type === 'string' ? item.media_type : 'image/png'
+      if (typeof item.b64_json === 'string' && item.b64_json) {
+        images.push(`data:${mime};base64,${item.b64_json}`)
+      } else if (typeof item.url === 'string' && item.url) {
+        images.push(item.url)
+      }
+    }
+  }
+  const usage = record(body.usage)
+  return {
+    text: texts.join('\n').trim(),
+    images: images.slice(0, AI_MAX_IMAGES),
+    cost: typeof usage?.cost === 'number' ? usage.cost : null,
+    tokens:
+      typeof usage?.completion_tokens === 'number'
+        ? usage.completion_tokens
+        : typeof usage?.total_tokens === 'number'
+          ? usage.total_tokens
+          : null,
+  }
 }
 
 export function newAiSession(): string {
@@ -124,7 +249,19 @@ export function parseSseEvent(data: string): AiStreamEvent | null {
   }
 
   const usage = record(body?.usage)
-  if (typeof usage?.total_tokens === 'number') return { type: 'usage', tokens: usage.total_tokens }
+  if (typeof usage?.total_tokens === 'number') {
+    const billed = typeof usage.cost === 'number' && usage.cost > 0 ? usage.cost : null
+    // Plan allowances bill 0 but still report what the request is worth.
+    const list = record(usage.opencode)?.list_cost
+    return {
+      type: 'usage',
+      tokens: usage.total_tokens,
+      replyTokens:
+        typeof usage.completion_tokens === 'number' ? usage.completion_tokens : usage.total_tokens,
+      cost: billed,
+      listCost: billed || typeof list !== 'number' || list <= 0 ? null : list,
+    }
+  }
   return null
 }
 
@@ -160,6 +297,14 @@ export function aiAttachmentsFrom(value: unknown): AiAttachment[] {
   return out
 }
 
+// Generated images arrive as data URLs or, before download, as signed links.
+function aiImageList(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value
+    .filter((item): item is string => typeof item === 'string' && /^(data:image\/|https?:\/\/)/.test(item))
+    .slice(0, AI_MAX_IMAGES)
+}
+
 export function aiMessagesFrom(value: unknown): AiMessage[] {
   if (!Array.isArray(value)) return []
   const out: AiMessage[] = []
@@ -169,12 +314,26 @@ export function aiMessagesFrom(value: unknown): AiMessage[] {
     const content = message?.content
     if ((role !== 'user' && role !== 'assistant') || typeof content !== 'string') continue
     const attachments = aiAttachmentsFrom(message?.attachments)
-    if (!content && !attachments.length) continue
-    const entry: AiMessage = attachments.length ? { role, content, attachments } : { role, content }
+    const images = aiImageList(message?.images)
+    if (!content && !attachments.length && !images.length) continue
+    const entry: AiMessage = { role, content }
+    if (attachments.length) entry.attachments = attachments
+    if (images.length) entry.images = images
     if (typeof message?.at === 'number' && message.at > 0) entry.at = message.at
-    // Duration belongs to assistant replies only.
+    // Duration and cost belong to assistant replies only.
     if (role === 'assistant' && typeof message?.ms === 'number' && message.ms >= 0)
       entry.ms = message.ms
+    if (role === 'assistant' && typeof message?.cost === 'number' && message.cost > 0)
+      entry.cost = message.cost
+    if (
+      role === 'assistant' &&
+      !entry.cost &&
+      typeof message?.listCost === 'number' &&
+      message.listCost > 0
+    )
+      entry.listCost = message.listCost
+    if (role === 'assistant' && typeof message?.tokens === 'number' && message.tokens > 0)
+      entry.tokens = message.tokens
     out.push(entry)
   }
   return out.slice(-AI_MAX_MESSAGES)
@@ -192,6 +351,132 @@ function aiMessageContent(message: AiMessage): string | AiContentPart[] {
     }
   }
   return parts
+}
+
+// Session spend is derived from the replies, so a reload can never drift.
+// Plan-covered replies fall back to their list price.
+export function aiMessagesCost(messages: AiMessage[]): number {
+  return messages.reduce((sum, message) => sum + (message.cost ?? message.listCost ?? 0), 0)
+}
+
+// Small markdown subset for chat replies: fences, headings, lists, code,
+// bold and italic. Anything else stays literal.
+export type AiInline = { kind: 'text' | 'code' | 'bold' | 'italic'; text: string }
+
+export function aiInlineParts(text: string): AiInline[] {
+  const out: AiInline[] = []
+  const pattern = /(`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g
+  let last = 0
+  for (const match of text.matchAll(pattern)) {
+    const at = match.index ?? 0
+    if (at > last) out.push({ kind: 'text', text: text.slice(last, at) })
+    const raw = match[0]
+    if (raw.startsWith('`')) out.push({ kind: 'code', text: raw.slice(1, -1) })
+    else if (raw.startsWith('**')) out.push({ kind: 'bold', text: raw.slice(2, -2) })
+    else out.push({ kind: 'italic', text: raw.slice(1, -1) })
+    last = at + raw.length
+  }
+  if (last < text.length) out.push({ kind: 'text', text: text.slice(last) })
+  return out
+}
+
+export type AiBlock =
+  | { kind: 'code'; lang: string; text: string }
+  | { kind: 'heading'; level: number; text: string }
+  | { kind: 'list'; ordered: boolean; items: string[] }
+  | { kind: 'paragraph'; text: string }
+
+const FENCE = /^\s*```(\S*)\s*$/
+const HEADING = /^(#{1,6})\s+(.*)$/
+const BULLET = /^\s*[-*+]\s+(.*)$/
+const NUMBERED = /^\s*\d+[.)]\s+(.*)$/
+
+export function aiBlocks(text: string): AiBlock[] {
+  const lines = text.replace(/\r\n?/g, '\n').split('\n')
+  const out: AiBlock[] = []
+  let i = 0
+  while (i < lines.length) {
+    const line = lines[i] ?? ''
+    const fence = line.match(FENCE)
+    if (fence) {
+      const body: string[] = []
+      i++
+      while (i < lines.length) {
+        const next = lines[i] ?? ''
+        if (FENCE.test(next)) break
+        body.push(next)
+        i++
+      }
+      i++
+      out.push({ kind: 'code', lang: fence[1] ?? '', text: body.join('\n') })
+      continue
+    }
+    const heading = line.match(HEADING)
+    if (heading) {
+      out.push({
+        kind: 'heading',
+        level: (heading[1] ?? '').length,
+        text: (heading[2] ?? '').trim(),
+      })
+      i++
+      continue
+    }
+    const bullet = line.match(BULLET)
+    const numbered = line.match(NUMBERED)
+    if (bullet || numbered) {
+      const ordered = !bullet
+      const items: string[] = []
+      while (i < lines.length) {
+        const next = lines[i] ?? ''
+        const item = ordered ? next.match(NUMBERED) : next.match(BULLET)
+        if (!item) break
+        items.push((item[1] ?? '').trim())
+        i++
+      }
+      out.push({ kind: 'list', ordered, items })
+      continue
+    }
+    if (!line.trim()) {
+      i++
+      continue
+    }
+    const body: string[] = []
+    while (i < lines.length) {
+      const next = lines[i] ?? ''
+      if (!next.trim() || FENCE.test(next) || HEADING.test(next)) break
+      if (BULLET.test(next) || NUMBERED.test(next)) break
+      body.push(next)
+      i++
+    }
+    out.push({ kind: 'paragraph', text: body.join('\n') })
+  }
+  return out
+}
+
+// Totals for a history row: reply tokens plus spend, falling back to the
+// stored context size for chats recorded before per-reply tokens existed.
+export function aiChatTotals(chat: AiChat): { tokens: number; cost: number; billed: boolean } {
+  let tokens = 0
+  let cost = 0
+  let billed = false
+  for (const message of chat.messages) {
+    tokens += message.tokens ?? 0
+    if (typeof message.cost === 'number') {
+      cost += message.cost
+      billed = true
+    } else {
+      cost += message.listCost ?? 0
+    }
+  }
+  return { tokens: tokens || chat.tokens, cost, billed }
+}
+
+export function aiCostText(cost: number): string {
+  const trim = (digits: number): string =>
+    `$${cost.toFixed(digits).replace(/0+$/, '').replace(/\.$/, '')}`
+  if (cost <= 0) return '$0'
+  if (cost < 0.001) return trim(6)
+  return trim(4)
 }
 
 export function aiRequestMessages(messages: AiMessage[]): AiRequestMessage[] {
