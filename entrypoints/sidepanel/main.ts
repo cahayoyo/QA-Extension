@@ -5,18 +5,21 @@ import {
   AI_MAX_ATTACHMENT_BYTES,
   AI_MAX_CHATS,
   AI_MAX_MESSAGES,
+  AI_PROVIDERS,
   AI_STORE_KEY,
   aiChatUrl,
   aiChatsFrom,
+  aiDefaultModel,
   aiMessagesFrom,
   aiModelsUrl,
+  aiProviderFrom,
   aiRequestMessages,
   chatModelIds,
   newAiSession,
   parseSseChunk,
   parseSseEvent,
 } from '../../utils/ai-chat'
-import type { AiAttachment, AiChat, AiMessage, AiPlan } from '../../utils/ai-chat'
+import type { AiAttachment, AiChat, AiMessage, AiProvider } from '../../utils/ai-chat'
 import { clipboardHtml, clipboardText } from '../../utils/clipboard'
 import { envLabel } from '../../utils/env'
 import { SHOT_EDIT_KEY, type ShotEditPayload } from '../../utils/shot-edit'
@@ -346,6 +349,7 @@ const ui = {
   aiSettings: el<HTMLDetailsElement>('ai-settings'),
   aiSettingsStatus: el<HTMLDivElement>('ai-settings-status'),
   aiPlan: el<HTMLSelectElement>('ai-plan'),
+  aiBadge: el<HTMLSpanElement>('ai-badge'),
   aiKey: el<HTMLInputElement>('ai-key'),
   aiModel: el<HTMLSelectElement>('ai-model'),
   aiSave: el<HTMLButtonElement>('ai-save'),
@@ -378,8 +382,11 @@ function setBrand(next: 'linkreator' | 'jarvis'): void {
   ui.brandJarvis.hidden = isLinkreator
 }
 
-let aiPlan: AiPlan = 'go'
+let aiProvider: AiProvider = 'go'
 let aiKey = ''
+// Keys and model choice are remembered per provider so switching never loses them.
+let aiKeys: Partial<Record<AiProvider, string>> = {}
+let aiModelsByProvider: Partial<Record<AiProvider, string>> = {}
 let aiModel = AI_DEFAULT_MODEL
 let aiMessages: AiMessage[] = []
 let aiChats: AiChat[] = []
@@ -690,6 +697,18 @@ function loadAiChat(session: string): void {
   ui.aiInput.focus()
 }
 
+function aiProviderLabel(): string {
+  if (aiProvider === 'openrouter') return 'OpenRouter'
+  if (aiProvider === 'commandcode') return 'Command Code'
+  return 'OpenCode'
+}
+
+function renderAiProvider(): void {
+  ui.aiBadge.textContent = aiProviderLabel()
+  ui.aiKey.placeholder =
+    aiProvider === 'openrouter' ? 'sk-or-v1-...' : aiProvider === 'commandcode' ? 'cmd_...' : 'oc_sk_...'
+}
+
 function renderAiModels(): void {
   const ids = aiModels.length ? aiModels : [aiModel]
   ui.aiModel.replaceChildren()
@@ -699,19 +718,24 @@ function renderAiModels(): void {
     option.textContent = id
     ui.aiModel.append(option)
   }
-  if (!ids.includes(aiModel)) aiModel = ids[0] ?? aiModel
+  if (!ids.includes(aiModel)) {
+    const fallback = aiDefaultModel(aiProvider)
+    aiModel = ids.includes(fallback) ? fallback : (ids[0] ?? fallback)
+  }
   ui.aiModel.value = aiModel
   ui.aiModelLabel.textContent = aiModel
   renderAiContext()
 }
 
 async function saveAi(): Promise<boolean> {
+  aiKeys[aiProvider] = aiKey
+  aiModelsByProvider[aiProvider] = aiModel
   try {
     await browser.storage.local.set({
       [AI_STORE_KEY]: {
-        plan: aiPlan,
-        key: aiKey,
-        model: aiModel,
+        provider: aiProvider,
+        keys: aiKeys,
+        models: aiModelsByProvider,
         messages: aiMessages.slice(-AI_MAX_MESSAGES),
         session: aiSession,
         tokens: aiTokens,
@@ -729,9 +753,25 @@ async function loadAi(): Promise<void> {
   try {
     const stored = (await browser.storage.local.get(AI_STORE_KEY))[AI_STORE_KEY] as unknown
     const data = stored && typeof stored === 'object' ? (stored as Record<string, unknown>) : {}
-    aiPlan = data.plan === 'payg' ? 'payg' : 'go'
-    if (typeof data.key === 'string') aiKey = data.key
-    if (typeof data.model === 'string' && data.model) aiModel = data.model
+    const keys =
+      data.keys && typeof data.keys === 'object' ? (data.keys as Record<string, unknown>) : {}
+    const models =
+      data.models && typeof data.models === 'object'
+        ? (data.models as Record<string, unknown>)
+        : {}
+    for (const provider of AI_PROVIDERS) {
+      const key = keys[provider]
+      if (typeof key === 'string' && key) aiKeys[provider] = key
+      const model = models[provider]
+      if (typeof model === 'string' && model) aiModelsByProvider[provider] = model
+    }
+    // Older profiles stored a single plan/key/model.
+    const legacy = aiProviderFrom(data.plan)
+    if (typeof data.key === 'string' && data.key) aiKeys[legacy] ??= data.key
+    if (typeof data.model === 'string' && data.model) aiModelsByProvider[legacy] ??= data.model
+    aiProvider = aiProviderFrom(data.provider ?? data.plan)
+    aiKey = aiKeys[aiProvider] ?? ''
+    aiModel = aiModelsByProvider[aiProvider] ?? aiDefaultModel(aiProvider)
     aiMessages = aiMessagesFrom(data.messages)
     aiChats = aiChatsFrom(data.chats)
     if (typeof data.session === 'string' && data.session) aiSession = data.session
@@ -739,32 +779,40 @@ async function loadAi(): Promise<void> {
   } catch {
     // A fresh profile can have no storage yet; defaults are fine.
   }
-  ui.aiPlan.value = aiPlan
+  ui.aiPlan.value = aiProvider
   ui.aiKey.value = aiKey
+  renderAiProvider()
   renderAiModels()
   renderAiMessages()
   syncAiSend()
 }
 
 async function loadAiModels(): Promise<void> {
+  const provider = aiProvider
   try {
-    const url = aiModelsUrl(aiPlan)
-    const headers: Record<string, string> = { 'x-opencode-session': aiSession }
+    const url = aiModelsUrl(provider)
+    const headers: Record<string, string> = {}
+    if (provider === 'go' || provider === 'payg') headers['x-opencode-session'] = aiSession
     // The list is public; only send the key if a future gate asks for it.
     let response = await fetch(url, { headers })
     if (!response.ok && aiKey && (response.status === 401 || response.status === 403)) {
       response = await fetch(url, { headers: { ...headers, Authorization: `Bearer ${aiKey}` } })
     }
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    const ids = chatModelIds(await response.json())
+    const ids = chatModelIds(await response.json(), provider)
     if (!ids.length) throw new Error('No chat models returned.')
+    // A slow reply for the previous provider must not replace the current list.
+    if (provider !== aiProvider) return
     aiModels = ids
     aiModelsLoaded = true
-    if (!ids.includes(aiModel))
-      aiModel = ids.includes(AI_DEFAULT_MODEL) ? AI_DEFAULT_MODEL : (ids[0] ?? AI_DEFAULT_MODEL)
+    if (!ids.includes(aiModel)) {
+      const fallback = aiDefaultModel(provider)
+      aiModel = ids.includes(fallback) ? fallback : (ids[0] ?? fallback)
+    }
     renderAiModels()
     setAiSettingsStatus(`${ids.length} chat models loaded.`)
   } catch (error) {
+    if (provider !== aiProvider) return
     aiModelsLoaded = false
     aiModels = []
     renderAiModels()
@@ -773,10 +821,11 @@ async function loadAiModels(): Promise<void> {
 }
 
 async function saveAiSettings(): Promise<void> {
-  aiPlan = ui.aiPlan.value === 'payg' ? 'payg' : 'go'
+  aiProvider = aiProviderFrom(ui.aiPlan.value)
   aiKey = ui.aiKey.value.trim()
-  aiModel = ui.aiModel.value || AI_DEFAULT_MODEL
+  aiModel = ui.aiModel.value || aiDefaultModel(aiProvider)
   ui.aiModelLabel.textContent = aiModel
+  renderAiProvider()
   if (await saveAi()) {
     ui.aiSettings.open = false
     setAiSettingsStatus('Saved.')
@@ -815,7 +864,7 @@ function showAi(open: boolean): void {
     if (!aiModelsLoaded) void loadAiModels()
     if (!aiKey) {
       ui.aiSettings.open = true
-      setAiSettingsStatus('Paste your OpenCode Console API key to start.')
+      setAiSettingsStatus(`Paste your ${aiProviderLabel()} API key to start.`)
     }
     // A live stream keeps its bubble while the panel is closed.
     if (!aiStreaming) renderAiMessages()
@@ -837,10 +886,25 @@ async function aiHttpError(response: Response): Promise<string> {
   } catch {
     // Some errors have no JSON body.
   }
-  if (response.status === 401) return 'API key rejected (401). Check your Console key.'
-  if (response.status === 403)
-    return detail || 'This key cannot use that model (403). Go or credits required.'
-  if (response.status === 429) return 'Usage limit reached (429). Check Console usage.'
+  const openrouter = aiProvider === 'openrouter'
+  if (response.status === 401)
+    return `API key rejected (401). Check your ${aiProviderLabel()} key.`
+  if (response.status === 402) return detail || 'Insufficient credits (402).'
+  if (response.status === 403) {
+    if (detail) return detail
+    if (aiProvider === 'commandcode')
+      return 'No API access (403). Check your Command Code plan or credits.'
+    if (openrouter)
+      return 'This key or model is blocked (403). Check OpenRouter privacy settings and credits.'
+    return 'This key cannot use that model (403). Go or credits required.'
+  }
+  if (response.status === 413) return 'Request too large (413). Remove some image attachments.'
+  if (response.status === 429) {
+    if (aiProvider === 'commandcode') return 'Rate limit reached (429). Retry shortly.'
+    if (openrouter)
+      return 'Rate limit reached (429). Check OpenRouter credits or free-model limits.'
+    return 'Usage limit reached (429). Check Console usage.'
+  }
   return detail || `Request failed (${response.status}).`
 }
 
@@ -879,13 +943,14 @@ async function sendAi(): Promise<void> {
   let bubble: HTMLDivElement | null = null
 
   try {
-    const response = await fetch(aiChatUrl(aiPlan), {
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${aiKey}`,
+      'Content-Type': 'application/json',
+    }
+    if (aiProvider === 'go' || aiProvider === 'payg') headers['x-opencode-session'] = aiSession
+    const response = await fetch(aiChatUrl(aiProvider), {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${aiKey}`,
-        'Content-Type': 'application/json',
-        'x-opencode-session': aiSession,
-      },
+      headers,
       body: JSON.stringify({
         model: aiModel,
         stream: true,
@@ -3142,13 +3207,21 @@ ui.aiInput.addEventListener('keydown', (event) => {
 ui.aiSave.addEventListener('click', () => void saveAiSettings())
 ui.aiModelsRefresh.addEventListener('click', () => void loadAiModels())
 ui.aiPlan.addEventListener('change', () => {
-  aiPlan = ui.aiPlan.value === 'payg' ? 'payg' : 'go'
+  aiKeys[aiProvider] = aiKey
+  aiModelsByProvider[aiProvider] = aiModel
+  aiProvider = aiProviderFrom(ui.aiPlan.value)
+  aiKey = aiKeys[aiProvider] ?? ''
+  aiModel = aiModelsByProvider[aiProvider] ?? aiDefaultModel(aiProvider)
+  ui.aiKey.value = aiKey
+  renderAiProvider()
+  aiModels = []
   aiModelsLoaded = false
+  renderAiModels()
   void saveAi()
   void loadAiModels()
 })
 ui.aiModel.addEventListener('change', () => {
-  aiModel = ui.aiModel.value || AI_DEFAULT_MODEL
+  aiModel = ui.aiModel.value || aiDefaultModel(aiProvider)
   ui.aiModelLabel.textContent = aiModel
   void saveAi()
 })

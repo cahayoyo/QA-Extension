@@ -1,4 +1,4 @@
-export type AiPlan = 'go' | 'payg'
+export type AiProvider = 'go' | 'payg' | 'openrouter' | 'commandcode'
 export type AiRole = 'user' | 'assistant'
 // image attachments hold a data URL; text attachments hold the file text.
 export type AiAttachment = { name: string; image: boolean; data: string }
@@ -22,9 +22,14 @@ export type AiStreamEvent =
   | { type: 'done' }
 
 export const AI_STORE_KEY = 'qa:ai-chat'
+export const AI_PROVIDERS: readonly AiProvider[] = ['go', 'payg', 'openrouter', 'commandcode']
 export const AI_GO_BASE = 'https://opencode.ai/inference/go'
 export const AI_PAYG_BASE = 'https://opencode.ai/inference'
+export const AI_OPENROUTER_BASE = 'https://openrouter.ai/api/v1'
+export const AI_COMMANDCODE_BASE = 'https://api.commandcode.ai/provider/v1'
 export const AI_DEFAULT_MODEL = 'deepseek-v4.1-flash'
+export const AI_OPENROUTER_DEFAULT_MODEL = 'openrouter/auto'
+export const AI_COMMANDCODE_DEFAULT_MODEL = 'deepseek/deepseek-v4-flash'
 export const AI_MAX_MESSAGES = 40
 export const AI_MAX_CHATS = 20
 export const AI_MAX_ATTACHMENTS = 3
@@ -32,16 +37,31 @@ export const AI_MAX_ATTACHMENT_BYTES = 1_000_000
 export const AI_SYSTEM_PROMPT =
   "You are the AI assistant inside MEA Toolkit, a QA helper for Linkreator. Be concise and practical. Answer in the user's language."
 
-export function aiBaseUrl(plan: AiPlan): string {
-  return plan === 'payg' ? AI_PAYG_BASE : AI_GO_BASE
+export function aiProviderFrom(value: unknown): AiProvider {
+  return value === 'payg' || value === 'openrouter' || value === 'commandcode' ? value : 'go'
 }
 
-export function aiChatUrl(plan: AiPlan): string {
-  return `${aiBaseUrl(plan)}/openai/v1/chat/completions`
+export function aiDefaultModel(provider: AiProvider): string {
+  if (provider === 'openrouter') return AI_OPENROUTER_DEFAULT_MODEL
+  if (provider === 'commandcode') return AI_COMMANDCODE_DEFAULT_MODEL
+  return AI_DEFAULT_MODEL
 }
 
-export function aiModelsUrl(plan: AiPlan): string {
-  return `${aiBaseUrl(plan)}/v1/models`
+export function aiBaseUrl(provider: AiProvider): string {
+  if (provider === 'openrouter') return AI_OPENROUTER_BASE
+  if (provider === 'commandcode') return AI_COMMANDCODE_BASE
+  return provider === 'payg' ? AI_PAYG_BASE : AI_GO_BASE
+}
+
+export function aiChatUrl(provider: AiProvider): string {
+  if (provider === 'openrouter' || provider === 'commandcode')
+    return `${aiBaseUrl(provider)}/chat/completions`
+  return `${aiBaseUrl(provider)}/openai/v1/chat/completions`
+}
+
+export function aiModelsUrl(provider: AiProvider): string {
+  if (provider === 'openrouter' || provider === 'commandcode') return `${aiBaseUrl(provider)}/models`
+  return `${aiBaseUrl(provider)}/v1/models`
 }
 
 export function newAiSession(): string {
@@ -102,14 +122,23 @@ export function parseSseEvent(data: string): AiStreamEvent | null {
   return null
 }
 
-export function chatModelIds(payload: unknown): string[] {
+export function chatModelIds(payload: unknown, provider: AiProvider = 'go'): string[] {
   const data = record(payload)?.data
   if (!Array.isArray(data)) return []
   const ids: string[] = []
   for (const item of data) {
     const model = record(item)
-    if (!model || model.type !== 'chat' || typeof model.id !== 'string') continue
-    if (!ids.includes(model.id)) ids.push(model.id)
+    if (!model || typeof model.id !== 'string' || ids.includes(model.id)) continue
+    if (provider === 'openrouter') {
+      // OpenRouter ships no type field and lists image/audio models too.
+      const outputs = record(model.architecture)?.output_modalities
+      if (!Array.isArray(outputs) || !outputs.includes('text')) continue
+    } else if (provider === 'commandcode') {
+      // Claude models only answer on /messages; chat needs /chat/completions.
+      const endpoints = model.supported_endpoints
+      if (!Array.isArray(endpoints) || !endpoints.includes('/chat/completions')) continue
+    } else if (model.type !== 'chat') continue
+    ids.push(model.id)
   }
   return ids
 }

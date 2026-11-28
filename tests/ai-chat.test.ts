@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict'
 import {
+  AI_COMMANDCODE_DEFAULT_MODEL,
   AI_DEFAULT_MODEL,
+  AI_OPENROUTER_DEFAULT_MODEL,
   aiChatUrl,
   aiChatsFrom,
+  aiDefaultModel,
   aiMessagesFrom,
   aiModelsUrl,
+  aiProviderFrom,
   aiRequestMessages,
   chatModelIds,
   parseSseChunk,
@@ -13,9 +17,22 @@ import {
 
 assert.equal(aiChatUrl('go'), 'https://opencode.ai/inference/go/openai/v1/chat/completions')
 assert.equal(aiChatUrl('payg'), 'https://opencode.ai/inference/openai/v1/chat/completions')
+assert.equal(aiChatUrl('openrouter'), 'https://openrouter.ai/api/v1/chat/completions')
+assert.equal(aiChatUrl('commandcode'), 'https://api.commandcode.ai/provider/v1/chat/completions')
 assert.equal(aiModelsUrl('go'), 'https://opencode.ai/inference/go/v1/models')
 assert.equal(aiModelsUrl('payg'), 'https://opencode.ai/inference/v1/models')
+assert.equal(aiModelsUrl('openrouter'), 'https://openrouter.ai/api/v1/models')
+assert.equal(aiModelsUrl('commandcode'), 'https://api.commandcode.ai/provider/v1/models')
 assert.equal(AI_DEFAULT_MODEL, 'deepseek-v4.1-flash')
+assert.equal(AI_OPENROUTER_DEFAULT_MODEL, 'openrouter/auto')
+assert.equal(AI_COMMANDCODE_DEFAULT_MODEL, 'deepseek/deepseek-v4-flash')
+assert.equal(aiDefaultModel('openrouter'), AI_OPENROUTER_DEFAULT_MODEL)
+assert.equal(aiDefaultModel('commandcode'), AI_COMMANDCODE_DEFAULT_MODEL)
+assert.equal(aiDefaultModel('payg'), AI_DEFAULT_MODEL)
+assert.equal(aiProviderFrom('payg'), 'payg')
+assert.equal(aiProviderFrom('openrouter'), 'openrouter')
+assert.equal(aiProviderFrom('commandcode'), 'commandcode')
+assert.equal(aiProviderFrom('nope'), 'go')
 
 // Chunks split mid-frame stay buffered until the blank line arrives.
 let buffer = ''
@@ -67,6 +84,40 @@ assert.deepEqual(
   ['a'],
 )
 assert.deepEqual(chatModelIds({ data: 'nope' }), [])
+
+// OpenRouter lists no type field; keep text-output models only.
+assert.deepEqual(
+  chatModelIds(
+    {
+      data: [
+        { id: 'openai/gpt', architecture: { output_modalities: ['text'] } },
+        { id: 'img', architecture: { output_modalities: ['image'] } },
+        { id: 'both', architecture: { output_modalities: ['text', 'image'] } },
+        { id: 'no-architecture' },
+      ],
+    },
+    'openrouter',
+  ),
+  ['openai/gpt', 'both'],
+)
+
+// Command Code serves Claude only on /messages; keep chat-completions models.
+assert.deepEqual(
+  chatModelIds(
+    {
+      data: [
+        { id: 'deepseek/deepseek-v4-flash', supported_endpoints: ['/chat/completions', '/responses'] },
+        { id: 'claude-sonnet-5', supported_endpoints: ['/messages'] },
+        { id: 'no-endpoints' },
+      ],
+    },
+    'commandcode',
+  ),
+  ['deepseek/deepseek-v4-flash'],
+)
+
+// OpenRouter interleaves SSE comments with data frames.
+assert.deepEqual(parseSseChunk('', ': OPENROUTER PROCESSING\n\ndata: hi\n\n').events, ['hi'])
 
 assert.deepEqual(
   aiMessagesFrom([
