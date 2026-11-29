@@ -1045,8 +1045,7 @@ function showAiModelMenu(open: boolean): void {
   // Only OpenRouter prices come with the model list.
   ui.aiModelSort.hidden = aiProvider !== 'openrouter'
   renderAiModels()
-  // OpenRouter changes model prices; refresh on open so the list is current.
-  if (aiProvider === 'openrouter') void loadAiModels()
+  // Prices refresh only on an explicit Refresh models click or a provider switch.
   ui.aiModelSearch.focus()
 }
 
