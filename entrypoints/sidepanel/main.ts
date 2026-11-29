@@ -16,6 +16,7 @@ import {
   aiCostText,
   aiDefaultModel,
   aiGoUsageFrom,
+  aiGroqUsageFrom,
   aiImageBody,
   aiImageModelsUrl,
   aiImageResult,
@@ -41,6 +42,7 @@ import type {
   AiAttachment,
   AiChat,
   AiGoUsage,
+  AiGroqUsage,
   AiImageTarget,
   AiMessage,
   AiModelPrice,
@@ -444,6 +446,8 @@ let aiStreaming = false
 let aiAbort: AbortController | null = null
 let aiRun = 0
 let aiUsageRun = 0
+// Groq reports quota in response headers only, so the last reply carries it.
+let aiGroqUsage: AiGroqUsage | null = null
 
 function aiErrorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -991,6 +995,8 @@ function loadAiChat(session: string): void {
 function aiProviderLabel(): string {
   if (aiProvider === 'openrouter') return 'OpenRouter'
   if (aiProvider === 'commandcode') return 'Command Code'
+  if (aiProvider === 'gemini') return 'Gemini'
+  if (aiProvider === 'groq') return 'Groq'
   return 'OpenCode'
 }
 
@@ -998,7 +1004,15 @@ function renderAiProvider(): void {
   ui.aiBadge.textContent = aiProviderLabel()
   ui.aiBadge.dataset.provider = aiProvider
   ui.aiKey.placeholder =
-    aiProvider === 'openrouter' ? 'sk-or-v1-...' : aiProvider === 'commandcode' ? 'cmd_...' : 'oc_sk_...'
+    aiProvider === 'openrouter'
+      ? 'sk-or-v1-...'
+      : aiProvider === 'commandcode'
+        ? 'cmd_...'
+        : aiProvider === 'gemini'
+          ? 'AIza...'
+          : aiProvider === 'groq'
+            ? 'gsk_...'
+            : 'oc_sk_...'
 }
 
 function showAiModelMenu(open: boolean): void {
@@ -1011,8 +1025,10 @@ function showAiModelMenu(open: boolean): void {
   ui.aiModelSearch.value = ''
   ui.aiModelSort.value = ''
   ui.aiModelImages.setAttribute('aria-pressed', 'false')
-  // Only OpenRouter reports which models can generate images.
-  ui.aiModelFilters.hidden = aiProvider !== 'openrouter'
+  // OpenRouter and Gemini report which models can generate images.
+  ui.aiModelFilters.hidden = aiProvider !== 'openrouter' && aiProvider !== 'gemini'
+  // Only OpenRouter prices come with the model list.
+  ui.aiModelSort.hidden = aiProvider !== 'openrouter'
   renderAiModels()
   // OpenRouter changes model prices; refresh on open so the list is current.
   if (aiProvider === 'openrouter') void loadAiModels()
@@ -1146,7 +1162,9 @@ async function loadAiModels(): Promise<void> {
     const url = aiModelsUrl(provider)
     const headers: Record<string, string> = {}
     if (provider === 'go' || provider === 'payg') headers['x-opencode-session'] = aiSession
-    // The list is public; only send the key if a future gate asks for it.
+    // Gemini and Groq need the key for /models; the other lists are public.
+    if (aiKey && (provider === 'gemini' || provider === 'groq'))
+      headers.Authorization = `Bearer ${aiKey}`
     const cache = provider === 'openrouter' ? 'no-store' : 'default'
     let response = await fetch(url, { headers, cache })
     if (!response.ok && aiKey && (response.status === 401 || response.status === 403)) {
@@ -1272,11 +1290,49 @@ function renderAiOpenRouterUsage(usage: AiOpenRouterUsage): void {
   ui.aiUsageItems.replaceChildren(...chips)
 }
 
+function renderAiGroqUsage(usage: AiGroqUsage): void {
+  const chips: HTMLSpanElement[] = []
+  // Chips colour by share used, while the text shows what is left.
+  const used = (left: number | null, limit: number | null): number | undefined =>
+    left === null || !limit ? undefined : Math.min(100, Math.max(0, 100 - (left / limit) * 100))
+  if (usage.requests !== null)
+    chips.push(
+      aiUsageChip(
+        usage.requestsLimit
+          ? `RPD ${usage.requests}/${usage.requestsLimit}`
+          : `RPD ${usage.requests}`,
+        used(usage.requests, usage.requestsLimit),
+        usage.requestsReset ? `Resets in ${usage.requestsReset}` : '',
+      ),
+    )
+  if (usage.tokens !== null)
+    chips.push(
+      aiUsageChip(
+        usage.tokensLimit ? `TPM ${usage.tokens}/${usage.tokensLimit}` : `TPM ${usage.tokens}`,
+        used(usage.tokens, usage.tokensLimit),
+        usage.tokensReset ? `Resets in ${usage.tokensReset}` : '',
+      ),
+    )
+  if (!chips.length) {
+    aiUsageUnavailable()
+    return
+  }
+  ui.aiUsage.hidden = false
+  ui.aiUsageItems.replaceChildren(...chips)
+}
+
 async function loadAiUsage(): Promise<void> {
   const provider = aiProvider
   const key = aiKey
   const run = ++aiUsageRun
   ui.aiUsageRefresh.disabled = true
+  // Groq has no usage endpoint; the chips come from the last reply's headers.
+  if (provider === 'groq') {
+    ui.aiUsageRefresh.disabled = false
+    if (aiGroqUsage) renderAiGroqUsage(aiGroqUsage)
+    else hideAiUsage()
+    return
+  }
   if (!key || (provider !== 'go' && provider !== 'openrouter')) {
     hideAiUsage()
     ui.aiUsageRefresh.disabled = false
@@ -1378,10 +1434,21 @@ function showAi(open: boolean): void {
 async function aiHttpError(response: Response): Promise<string> {
   let detail = ''
   try {
-    const body = (await response.json()) as { error?: { message?: string } }
-    if (typeof body?.error?.message === 'string') detail = body.error.message
+    // Read text first: a proxy or gateway can answer with HTML, and json() would
+    // swallow the only clue about which model or path was rejected.
+    const raw = await response.text()
+    try {
+      const body = JSON.parse(raw) as { error?: { message?: string } }
+      if (typeof body?.error?.message === 'string') detail = body.error.message
+    } catch {
+      detail = raw
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 200)
+    }
   } catch {
-    // Some errors have no JSON body.
+    // Some errors have no body at all.
   }
   const openrouter = aiProvider === 'openrouter'
   if (response.status === 401)
@@ -1393,13 +1460,25 @@ async function aiHttpError(response: Response): Promise<string> {
       return 'No API access (403). Check your Command Code plan or credits.'
     if (openrouter)
       return 'This key or model is blocked (403). Check OpenRouter privacy settings and credits.'
+    if (aiProvider === 'gemini')
+      return 'This key cannot use that model (403). Check the Gemini API is enabled for its project.'
+    if (aiProvider === 'groq')
+      return 'This key cannot use that model (403). Check the model is on your Groq plan.'
     return 'This key cannot use that model (403). Go or credits required.'
   }
+  if (response.status === 404)
+    return `${detail || 'Not found (404).'} Model "${aiModel}" on ${aiProviderLabel()}.`
   if (response.status === 413) return 'Request too large (413). Remove some image attachments.'
   if (response.status === 429) {
     if (aiProvider === 'commandcode') return 'Rate limit reached (429). Retry shortly.'
     if (openrouter)
       return 'Rate limit reached (429). Check OpenRouter credits or free-model limits.'
+    if (aiProvider === 'gemini')
+      return 'Gemini quota reached (429). Wait, or use a model with a free-tier allowance.'
+    if (aiProvider === 'groq') {
+      const retry = response.headers.get('retry-after')
+      return `Groq rate limit reached (429).${retry ? ` Retry in ${retry}s.` : ''} The free tier caps tokens per minute; shorten the chat.`
+    }
     return 'Usage limit reached (429). Check Console usage.'
   }
   return detail || `Request failed (${response.status}).`
@@ -1515,6 +1594,7 @@ async function sendAi(): Promise<void> {
       signal: controller.signal,
     })
     if (!response.ok) throw new Error(await aiHttpError(response))
+    if (aiProvider === 'groq') aiGroqUsage = aiGroqUsageFrom(response.headers)
     if (!response.body) throw new Error('The response had no body.')
 
     const created = createAiBubble('assistant', '')

@@ -1393,6 +1393,18 @@ body.ai-open {
   color: #fdba74;
 }
 
+.ai-badge[data-provider='gemini'] {
+  border-color: rgba(52, 211, 153, 0.5);
+  background: rgba(52, 211, 153, 0.14);
+  color: #6ee7b7;
+}
+
+.ai-badge[data-provider='groq'] {
+  border-color: rgba(248, 113, 113, 0.5);
+  background: rgba(248, 113, 113, 0.14);
+  color: #fca5a5;
+}
+
 .ai-field-ico {
   width: 14px;
   height: 14px;

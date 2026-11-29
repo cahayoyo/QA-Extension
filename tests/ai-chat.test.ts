@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import {
   AI_COMMANDCODE_DEFAULT_MODEL,
   AI_DEFAULT_MODEL,
+  AI_GEMINI_DEFAULT_MODEL,
+  AI_GROQ_DEFAULT_MODEL,
   AI_OPENROUTER_DEFAULT_MODEL,
   aiChatUrl,
   aiChatsFrom,
@@ -10,6 +12,7 @@ import {
   aiCostText,
   aiDefaultModel,
   aiGoUsageFrom,
+  aiGroqUsageFrom,
   aiImageBody,
   aiImageResult,
   aiImageTargetsFrom,
@@ -34,10 +37,20 @@ assert.equal(aiChatUrl('go'), 'https://opencode.ai/inference/go/openai/v1/chat/c
 assert.equal(aiChatUrl('payg'), 'https://opencode.ai/inference/openai/v1/chat/completions')
 assert.equal(aiChatUrl('openrouter'), 'https://openrouter.ai/api/v1/chat/completions')
 assert.equal(aiChatUrl('commandcode'), 'https://api.commandcode.ai/provider/v1/chat/completions')
+assert.equal(
+  aiChatUrl('gemini'),
+  'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+)
+assert.equal(aiChatUrl('groq'), 'https://api.groq.com/openai/v1/chat/completions')
 assert.equal(aiModelsUrl('go'), 'https://opencode.ai/inference/go/v1/models')
 assert.equal(aiModelsUrl('payg'), 'https://opencode.ai/inference/v1/models')
 assert.equal(aiModelsUrl('openrouter'), 'https://openrouter.ai/api/v1/models')
 assert.equal(aiModelsUrl('commandcode'), 'https://api.commandcode.ai/provider/v1/models')
+assert.equal(
+  aiModelsUrl('gemini'),
+  'https://generativelanguage.googleapis.com/v1beta/openai/models',
+)
+assert.equal(aiModelsUrl('groq'), 'https://api.groq.com/openai/v1/models')
 assert.equal(aiUsageUrl('go'), 'https://opencode.ai/inference/go/v1/usage')
 assert.equal(aiUsageUrl('openrouter'), null)
 assert.deepEqual(
@@ -122,10 +135,109 @@ assert.equal(AI_COMMANDCODE_DEFAULT_MODEL, 'deepseek/deepseek-v4-flash')
 assert.equal(aiDefaultModel('openrouter'), AI_OPENROUTER_DEFAULT_MODEL)
 assert.equal(aiDefaultModel('commandcode'), AI_COMMANDCODE_DEFAULT_MODEL)
 assert.equal(aiDefaultModel('payg'), AI_DEFAULT_MODEL)
+assert.equal(aiDefaultModel('gemini'), AI_GEMINI_DEFAULT_MODEL)
+assert.equal(aiDefaultModel('groq'), AI_GROQ_DEFAULT_MODEL)
 assert.equal(aiProviderFrom('payg'), 'payg')
 assert.equal(aiProviderFrom('openrouter'), 'openrouter')
 assert.equal(aiProviderFrom('commandcode'), 'commandcode')
+assert.equal(aiProviderFrom('gemini'), 'gemini')
+assert.equal(aiProviderFrom('groq'), 'groq')
 assert.equal(aiProviderFrom('nope'), 'go')
+
+// Gemini lists non-chat models; only chat ids survive.
+assert.deepEqual(
+  chatModelIds(
+    {
+      data: [
+        { id: 'gemini-4-hydrogen' },
+        { id: 'gemini-3.5-flash-lite' },
+        { id: 'gemini-3.1-flash-image' },
+        { id: 'gemini-embedding-2' },
+        { id: 'gemini-3.8-live' },
+        { id: 'gemini-3.8-flash-tts' },
+        { id: 'not-gemini' },
+      ],
+    },
+    'gemini',
+  ),
+  ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'],
+)
+
+// Gemini's native shape prefixes names with "models/" and uses a models array.
+assert.deepEqual(
+  chatModelIds(
+    {
+      models: [
+        { name: 'models/gemini-4-hydrogen' },
+        { name: 'models/gemini-3.1-flash-image' },
+        { name: 'models/gemini-embedding-2' },
+        { name: 'models/gemini-3.8-live' },
+      ],
+    },
+    'gemini',
+  ),
+  ['gemini-4-hydrogen'],
+)
+
+// Groq quota arrives as headers on each reply, not from an endpoint.
+assert.deepEqual(
+  aiGroqUsageFrom(
+    new Headers({
+      'x-ratelimit-remaining-requests': '987',
+      'x-ratelimit-limit-requests': '1000',
+      'x-ratelimit-remaining-tokens': '7412',
+      'x-ratelimit-limit-tokens': '8000',
+      'x-ratelimit-reset-requests': '2m59.56s',
+      'x-ratelimit-reset-tokens': '7.66s',
+    }),
+  ),
+  {
+    requests: 987,
+    requestsLimit: 1000,
+    tokens: 7412,
+    tokensLimit: 8000,
+    requestsReset: '2m59.56s',
+    tokensReset: '7.66s',
+  },
+)
+assert.equal(aiGroqUsageFrom(new Headers()), null)
+assert.equal(aiGroqUsageFrom(null), null)
+
+// Groq's list has no type field; only audio and guard models are dropped.
+assert.deepEqual(
+  chatModelIds(
+    {
+      data: [
+        { id: 'openai/gpt-oss-120b' },
+        { id: 'qwen/qwen3.8-27b' },
+        { id: 'whisper-large-v3' },
+        { id: 'canopylabs/orpheus-v1-english' },
+        { id: 'meta-llama/llama-prompt-guard-2-22m' },
+      ],
+    },
+    'groq',
+  ),
+  ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b'],
+)
+
+// Gemini image models come from a fixed list and ask for base64 back.
+const geminiImages = aiImageTargetsFrom({}, 'gemini')
+assert.deepEqual(geminiImages['gemini-3.1-flash-image'], {
+  url: 'https://generativelanguage.googleapis.com/v1beta/openai/images/generations',
+  style: 'gemini',
+})
+assert.deepEqual(aiImageBody(geminiImages['gemini-3.1-flash-image']!, 'gemini-3.1-flash-image', 'a cat'), {
+  model: 'gemini-3.1-flash-image',
+  prompt: 'a cat',
+  response_format: 'b64_json',
+})
+assert.deepEqual(aiImageResult({ data: [{ b64_json: 'AAA' }] }, 'gemini').images, [
+  'data:image/png;base64,AAA',
+])
+assert.deepEqual(aiImageTargetsFromStored(geminiImages)['gemini-3.1-flash-image'], {
+  url: 'https://generativelanguage.googleapis.com/v1beta/openai/images/generations',
+  style: 'gemini',
+})
 
 // Chunks split mid-frame stay buffered until the blank line arrives.
 let buffer = ''

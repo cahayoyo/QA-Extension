@@ -1,4 +1,4 @@
-export type AiProvider = 'go' | 'payg' | 'openrouter' | 'commandcode'
+export type AiProvider = 'go' | 'payg' | 'openrouter' | 'commandcode' | 'gemini' | 'groq'
 export type AiRole = 'user' | 'assistant'
 // image attachments hold a data URL; text attachments hold the file text.
 export type AiAttachment = { name: string; image: boolean; data: string }
@@ -43,14 +43,26 @@ export type AiStreamEvent =
   | { type: 'done' }
 
 export const AI_STORE_KEY = 'qa:ai-chat'
-export const AI_PROVIDERS: readonly AiProvider[] = ['go', 'payg', 'openrouter', 'commandcode']
+export const AI_PROVIDERS: readonly AiProvider[] = [
+  'go',
+  'payg',
+  'openrouter',
+  'commandcode',
+  'gemini',
+  'groq',
+]
 export const AI_GO_BASE = 'https://opencode.ai/inference/go'
 export const AI_PAYG_BASE = 'https://opencode.ai/inference'
 export const AI_OPENROUTER_BASE = 'https://openrouter.ai/api/v1'
 export const AI_COMMANDCODE_BASE = 'https://api.commandcode.ai/provider/v1'
+// Gemini's OpenAI-compatible layer, not the native generateContent host.
+export const AI_GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/openai'
+export const AI_GROQ_BASE = 'https://api.groq.com/openai/v1'
 export const AI_DEFAULT_MODEL = 'deepseek-v4.1-flash'
 export const AI_OPENROUTER_DEFAULT_MODEL = 'openrouter/auto'
 export const AI_COMMANDCODE_DEFAULT_MODEL = 'deepseek/deepseek-v4-flash'
+export const AI_GEMINI_DEFAULT_MODEL = 'gemini-3.5-flash-lite'
+export const AI_GROQ_DEFAULT_MODEL = 'openai/gpt-oss-120b'
 export const AI_MAX_MESSAGES = 40
 export const AI_MAX_CHATS = 20
 export const AI_MAX_ATTACHMENTS = 3
@@ -60,30 +72,35 @@ export const AI_SYSTEM_PROMPT =
   "You are the AI assistant inside MEA Toolkit, a QA & Developer helper for Linkreator. Be concise and practical. Answer in the user's language."
 
 export function aiProviderFrom(value: unknown): AiProvider {
-  return value === 'payg' || value === 'openrouter' || value === 'commandcode' ? value : 'go'
+  return AI_PROVIDERS.includes(value as AiProvider) ? (value as AiProvider) : 'go'
 }
 
 export function aiDefaultModel(provider: AiProvider): string {
   if (provider === 'openrouter') return AI_OPENROUTER_DEFAULT_MODEL
   if (provider === 'commandcode') return AI_COMMANDCODE_DEFAULT_MODEL
+  if (provider === 'gemini') return AI_GEMINI_DEFAULT_MODEL
+  if (provider === 'groq') return AI_GROQ_DEFAULT_MODEL
   return AI_DEFAULT_MODEL
 }
 
 export function aiBaseUrl(provider: AiProvider): string {
   if (provider === 'openrouter') return AI_OPENROUTER_BASE
   if (provider === 'commandcode') return AI_COMMANDCODE_BASE
+  if (provider === 'gemini') return AI_GEMINI_BASE
+  if (provider === 'groq') return AI_GROQ_BASE
   return provider === 'payg' ? AI_PAYG_BASE : AI_GO_BASE
 }
 
+// Only the OpenCode gateway nests OpenAI's schema under /openai/v1.
 export function aiChatUrl(provider: AiProvider): string {
-  if (provider === 'openrouter' || provider === 'commandcode')
-    return `${aiBaseUrl(provider)}/chat/completions`
-  return `${aiBaseUrl(provider)}/openai/v1/chat/completions`
+  if (provider === 'go' || provider === 'payg')
+    return `${aiBaseUrl(provider)}/openai/v1/chat/completions`
+  return `${aiBaseUrl(provider)}/chat/completions`
 }
 
 export function aiModelsUrl(provider: AiProvider): string {
-  if (provider === 'openrouter' || provider === 'commandcode') return `${aiBaseUrl(provider)}/models`
-  return `${aiBaseUrl(provider)}/v1/models`
+  if (provider === 'go' || provider === 'payg') return `${aiBaseUrl(provider)}/v1/models`
+  return `${aiBaseUrl(provider)}/models`
 }
 
 export type AiUsageWindow = { percent: number; resetsAt: string | null }
@@ -117,6 +134,37 @@ export function aiGoUsageFrom(payload: unknown): AiGoUsage | null {
   return rolling && weekly && monthly ? { rolling, weekly, monthly } : null
 }
 
+export type AiGroqUsage = {
+  requests: number | null
+  requestsLimit: number | null
+  tokens: number | null
+  tokensLimit: number | null
+  requestsReset: string
+  tokensReset: string
+}
+
+// Groq has no usage endpoint; the last response's headers are the only signal.
+export function aiGroqUsageFrom(
+  headers: { get(name: string): string | null } | null,
+): AiGroqUsage | null {
+  if (!headers) return null
+  const num = (name: string): number | null => {
+    const raw = headers.get(name)
+    if (raw === null) return null
+    const value = Number(raw)
+    return Number.isFinite(value) ? value : null
+  }
+  const usage: AiGroqUsage = {
+    requests: num('x-ratelimit-remaining-requests'),
+    requestsLimit: num('x-ratelimit-limit-requests'),
+    tokens: num('x-ratelimit-remaining-tokens'),
+    tokensLimit: num('x-ratelimit-limit-tokens'),
+    requestsReset: headers.get('x-ratelimit-reset-requests') ?? '',
+    tokensReset: headers.get('x-ratelimit-reset-tokens') ?? '',
+  }
+  return usage.requests === null && usage.tokens === null ? null : usage
+}
+
 export function aiOpenRouterUsageFrom(
   keyPayload: unknown,
   creditsPayload: unknown,
@@ -137,7 +185,7 @@ export function aiOpenRouterUsageFrom(
   return { balance, keyRemaining, daily, weekly, monthly }
 }
 
-export type AiImageStyle = 'openai' | 'google'
+export type AiImageStyle = 'openai' | 'google' | 'gemini'
 // Where one model generates images. OpenRouter has a single images endpoint;
 // the OpenCode gateway spreads providers over /openai, /xai and /google bases.
 export type AiImageTarget = { url: string; style: AiImageStyle }
@@ -148,12 +196,25 @@ export function aiImageModelsUrl(provider: AiProvider): string | null {
   return provider === 'openrouter' ? `${AI_OPENROUTER_BASE}/models?output_modalities=image` : null
 }
 
+// Gemini's model list carries no output modalities, so image models are named.
+const AI_GEMINI_IMAGE_MODELS = [
+  'gemini-3.1-flash-image',
+  'gemini-3.1-flash-lite-image',
+  'gemini-3-pro-image',
+  'gemini-nano-banana-2.1',
+]
+
 export function aiImageTargetsFrom(
   payload: unknown,
   provider: AiProvider,
 ): Record<string, AiImageTarget> {
   const data = record(payload)?.data
   const out: Record<string, AiImageTarget> = {}
+  if (provider === 'gemini') {
+    for (const id of AI_GEMINI_IMAGE_MODELS)
+      out[id] = { url: `${AI_GEMINI_BASE}/images/generations`, style: 'gemini' }
+    return out
+  }
   if (!Array.isArray(data)) return out
   for (const item of data) {
     const model = record(item)
@@ -183,12 +244,18 @@ export function aiImageTargetsFromStored(value: unknown): Record<string, AiImage
     const item = record(raw)
     const url = typeof item?.url === 'string' ? item.url : ''
     if (!id || !url) continue
-    out[id] = { url, style: item?.style === 'google' ? 'google' : 'openai' }
+    const style = item?.style
+    out[id] = {
+      url,
+      style: style === 'google' ? 'google' : style === 'gemini' ? 'gemini' : 'openai',
+    }
   }
   return out
 }
 
 export function aiImageBody(target: AiImageTarget, model: string, prompt: string): unknown {
+  // Gemini's layer defaults to a link, and only base64 survives a download.
+  if (target.style === 'gemini') return { model, prompt, response_format: 'b64_json' }
   if (target.style === 'google') {
     return {
       contents: [{ parts: [{ text: prompt }] }],
@@ -317,13 +384,23 @@ export function parseSseEvent(data: string): AiStreamEvent | null {
   return null
 }
 
+const GEMINI_NON_CHAT =
+  /(embedding|image|-tts|live|transcribe|robotics|decision|deep-research|antigravity|genie|omni|lyria|veo)/
+// Groq ships no type field, so audio and guard models are named out.
+const GROQ_NON_CHAT = /(whisper|tts|orpheus|guard|playai|embed)/
+
 export function chatModelIds(payload: unknown, provider: AiProvider = 'go'): string[] {
-  const data = record(payload)?.data
+  const body = record(payload)
+  const data = Array.isArray(body?.data) ? body.data : body?.models
   if (!Array.isArray(data)) return []
   const ids: string[] = []
   for (const item of data) {
     const model = record(item)
-    if (!model || typeof model.id !== 'string' || ids.includes(model.id)) continue
+    if (!model) continue
+    // Gemini names models "models/gemini-..."; chat needs the bare id.
+    const raw = typeof model.id === 'string' ? model.id : typeof model.name === 'string' ? model.name : ''
+    const id = raw.replace(/^models\//, '')
+    if (!id || ids.includes(id)) continue
     if (provider === 'openrouter') {
       // OpenRouter ships no type field and lists image/audio models too.
       const outputs = record(model.architecture)?.output_modalities
@@ -332,8 +409,13 @@ export function chatModelIds(payload: unknown, provider: AiProvider = 'go'): str
       // Claude models only answer on /messages; chat needs /chat/completions.
       const endpoints = model.supported_endpoints
       if (!Array.isArray(endpoints) || !endpoints.includes('/chat/completions')) continue
+    } else if (provider === 'gemini') {
+      // The compatibility list mixes chat, embedding, TTS, live and media models.
+      if (!id.startsWith('gemini-') || GEMINI_NON_CHAT.test(id)) continue
+    } else if (provider === 'groq') {
+      if (GROQ_NON_CHAT.test(id)) continue
     } else if (model.type !== 'chat') continue
-    ids.push(model.id)
+    ids.push(id)
   }
   return ids
 }
