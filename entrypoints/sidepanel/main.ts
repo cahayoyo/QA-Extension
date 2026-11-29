@@ -1594,7 +1594,21 @@ async function sendAi(): Promise<void> {
   let replyTokens = 0
   let bubble: HTMLDivElement | null = null
   let bubbleText: HTMLDivElement | null = null
+  let frame = 0
+  // One render per frame: streaming re-parses the whole answer, so per-token
+  // rendering is quadratic and janks long replies.
+  const flushAiRender = (): void => {
+    if (frame) cancelAnimationFrame(frame)
+    frame = 0
+    if (!bubbleText) return
+    renderAiText(bubbleText, answer)
+    ui.aiMessages.scrollTop = ui.aiMessages.scrollHeight
+  }
+  const queueAiRender = (): void => {
+    if (!frame) frame = requestAnimationFrame(flushAiRender)
+  }
   const finishReply = (images?: string[]): void => {
+    flushAiRender()
     const reply: AiMessage = {
       role: 'assistant',
       content: answer,
@@ -1684,7 +1698,7 @@ async function sendAi(): Promise<void> {
         }
         if (event.type === 'error') throw new Error(event.message)
         answer += event.text
-        if (bubbleText) renderAiText(bubbleText, answer)
+        queueAiRender()
       }
       return false
     }
@@ -1695,7 +1709,6 @@ async function sendAi(): Promise<void> {
       const parsed = parseSseChunk(buffer, decoder.decode(read.value, { stream: true }))
       buffer = parsed.rest
       if (consume(parsed.events)) break
-      ui.aiMessages.scrollTop = ui.aiMessages.scrollHeight
     }
 
     const tail = decoder.decode()
