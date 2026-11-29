@@ -274,16 +274,38 @@ export function aiImageTargetsFromStored(value: unknown): Record<string, AiImage
   return out
 }
 
-export function aiImageBody(target: AiImageTarget, model: string, prompt: string): unknown {
+function dataUrlImage(value: string): { mimeType: string; data: string } | null {
+  const match = /^data:([^;,]+);base64,(.+)$/.exec(value)
+  return match ? { mimeType: match[1]!, data: match[2]! } : null
+}
+
+// `images` are data URLs of the user's attachments: reference images make the
+// model edit them instead of generating from the prompt alone.
+export function aiImageBody(
+  target: AiImageTarget,
+  model: string,
+  prompt: string,
+  images: string[] = [],
+): unknown {
   // Gemini's layer defaults to a link, and only base64 survives a download.
   if (target.style === 'gemini') return { model, prompt, response_format: 'b64_json' }
   if (target.style === 'google') {
+    const parts: unknown[] = []
+    for (const image of images) {
+      const inline = dataUrlImage(image)
+      if (inline) parts.push({ inlineData: inline })
+    }
+    parts.push({ text: prompt })
     return {
-      contents: [{ parts: [{ text: prompt }] }],
+      contents: [{ parts }],
       generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
     }
   }
-  return { model, prompt }
+  const body: Record<string, unknown> = { model, prompt }
+  if (images.length) {
+    body.input_references = images.map((url) => ({ type: 'image_url', image_url: { url } }))
+  }
+  return body
 }
 
 export function aiImageResult(

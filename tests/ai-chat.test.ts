@@ -562,6 +562,32 @@ assert.deepEqual(aiImageBody({ url: 'https://openrouter.ai/api/v1/images', style
   prompt: 'a cat',
 })
 
+// Attachments become reference images for edit-capable models.
+assert.deepEqual(
+  aiImageBody({ url: 'https://openrouter.ai/api/v1/images', style: 'openai' }, 'flux', 'paint it', [
+    'data:image/png;base64,AAA',
+  ]),
+  {
+    model: 'flux',
+    prompt: 'paint it',
+    input_references: [{ type: 'image_url', image_url: { url: 'data:image/png;base64,AAA' } }],
+  },
+)
+assert.deepEqual(
+  aiImageBody(
+    { url: 'https://opencode.ai/inference/google/v1beta/models/x:generateContent', style: 'google' },
+    'x',
+    'paint it',
+    ['data:image/jpeg;base64,AAA', 'not-a-data-url'],
+  ),
+  {
+    contents: [
+      { parts: [{ inlineData: { mimeType: 'image/jpeg', data: 'AAA' } }, { text: 'paint it' }] },
+    ],
+    generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
+  },
+)
+
 // OpenAI-compatible reply, inline bytes and signed URL.
 assert.deepEqual(
   aiImageResult(

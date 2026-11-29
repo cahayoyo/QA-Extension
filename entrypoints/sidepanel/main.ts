@@ -517,7 +517,7 @@ function readFileData(file: File): Promise<string> {
   })
 }
 
-async function addAiFiles(files: FileList | null): Promise<void> {
+async function addAiFiles(files: FileList | File[] | null): Promise<void> {
   if (!files) return
   for (const file of Array.from(files)) {
     if (aiAttachments.length >= AI_MAX_ATTACHMENTS) {
@@ -1564,8 +1564,14 @@ async function sendAi(): Promise<void> {
     return
   }
   const imageTarget = aiImageTargets[aiModel]
-  if (imageTarget && aiAttachments.length) {
-    setAiStatus('Image models take a text prompt, not attachments.', true)
+  const attachedImages = aiAttachments.filter((file) => file.image).map((file) => file.data)
+  if (imageTarget && aiAttachments.some((file) => !file.image)) {
+    setAiStatus('Image models take images, not text files.', true)
+    return
+  }
+  // Gemini's OpenAI-compatible image endpoint has no image input.
+  if (imageTarget?.style === 'gemini' && attachedImages.length) {
+    setAiStatus('This image model cannot edit a picture. Pick an OpenRouter edit model.', true)
     return
   }
 
@@ -1646,7 +1652,7 @@ async function sendAi(): Promise<void> {
       const response = await fetch(imageTarget.url, {
         method: 'POST',
         headers,
-        body: JSON.stringify(aiImageBody(imageTarget, aiModel, text)),
+        body: JSON.stringify(aiImageBody(imageTarget, aiModel, text, attachedImages)),
         signal: controller.signal,
       })
       if (!response.ok) throw new Error(await aiHttpError(response))
@@ -4015,6 +4021,13 @@ ui.aiForm.addEventListener('submit', (event) => {
 ui.aiInput.addEventListener('input', syncAiSend)
 ui.aiAttach.addEventListener('click', () => ui.aiFile.click())
 ui.aiFile.addEventListener('change', () => void addAiFiles(ui.aiFile.files))
+// Pasted images arrive as clipboard files; keep normal text paste untouched.
+ui.aiInput.addEventListener('paste', (event) => {
+  const files = Array.from(event.clipboardData?.files ?? [])
+  if (!files.length) return
+  event.preventDefault()
+  void addAiFiles(files)
+})
 ui.aiInput.addEventListener('keydown', (event) => {
   if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return
   event.preventDefault()
