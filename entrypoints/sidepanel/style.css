@@ -1823,6 +1823,18 @@ body.ai-open {
   gap: 3px;
 }
 
+.ai-msg-model {
+  margin-top: 3px;
+  color: #6b7590;
+}
+
+.ai-msg-model > span {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .ai-msg-meta > span svg {
   width: 11px;
   height: 11px;

@@ -586,6 +586,20 @@ assert.deepEqual(
   ],
 )
 
+// The answering model is stored with the reply so history stays labelled.
+assert.deepEqual(
+  aiMessagesFrom([
+    { role: 'assistant', content: 'hi', model: 'openai/gpt-oss-120b' },
+    { role: 'assistant', content: 'x', model: 42 },
+    { role: 'user', content: 'y', model: 'gemini-3.5-flash-lite' },
+  ]),
+  [
+    { role: 'assistant', content: 'hi', model: 'openai/gpt-oss-120b' },
+    { role: 'assistant', content: 'x' },
+    { role: 'user', content: 'y' },
+  ],
+)
+
 // Bold is the only markdown the bubble renders.
 // Inline markdown: bold, italic and code.
 assert.deepEqual(aiInlineParts('**QA / testing** — bikin test case'), [

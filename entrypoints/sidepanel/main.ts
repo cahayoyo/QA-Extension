@@ -575,6 +575,7 @@ function aiMetaItem(icon: string, text: string, title?: string): HTMLSpanElement
 }
 
 function aiMessageMeta(message: AiMessage): HTMLDivElement {
+  const wrap = document.createElement('div')
   const meta = document.createElement('div')
   meta.className = 'ai-msg-meta'
   if (message.at) meta.append(aiMetaItem('i-clock', aiTime(message.at), 'Sent at'))
@@ -604,8 +605,18 @@ function aiMessageMeta(message: AiMessage): HTMLDivElement {
   copy.setAttribute('aria-label', 'Copy message')
   copy.innerHTML = '<svg aria-hidden="true"><use href="#i-copy" /></svg>'
   copy.addEventListener('click', () => void copyAiMessage(copy, message.content))
-  meta.append(copy)
-  return meta
+  wrap.append(meta)
+  // The model gets its own line, with copy at its end, so the numbers above
+  // stay one glance wide.
+  if (message.model) {
+    const row = document.createElement('div')
+    row.className = 'ai-msg-meta ai-msg-model'
+    row.append(aiMetaItem('i-sparkles', message.model, 'Model that answered'), copy)
+    wrap.append(row)
+  } else {
+    meta.append(copy)
+  }
+  return wrap
 }
 
 function aiInlineNode(text: string): DocumentFragment {
@@ -1523,6 +1534,8 @@ async function sendAi(): Promise<void> {
 
   const controller = new AbortController()
   aiAbort = controller
+  // Read now: the picker may change aiModel while this reply streams.
+  const replyModel = aiModel
   let answer = ''
   let cost = 0
   let listCost = 0
@@ -1537,6 +1550,7 @@ async function sendAi(): Promise<void> {
       ms: Date.now() - startedAt,
     }
     if (images?.length) reply.images = images
+    if (replyModel) reply.model = replyModel
     if (cost > 0) reply.cost = cost
     else if (listCost > 0) reply.listCost = listCost
     if (replyTokens > 0) reply.tokens = replyTokens

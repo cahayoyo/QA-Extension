@@ -14,6 +14,8 @@ export type AiMessage = {
   listCost?: number
   // Tokens billed for this reply.
   tokens?: number
+  // Model that answered; kept so old replies still say who wrote them.
+  model?: string
   at?: number
   ms?: number
 }
@@ -538,6 +540,8 @@ export function aiMessagesFrom(value: unknown): AiMessage[] {
       entry.listCost = message.listCost
     if (role === 'assistant' && typeof message?.tokens === 'number' && message.tokens > 0)
       entry.tokens = message.tokens
+    if (role === 'assistant' && typeof message?.model === 'string' && message.model)
+      entry.model = message.model.slice(0, 80)
     out.push(entry)
   }
   return out.slice(-AI_MAX_MESSAGES)
