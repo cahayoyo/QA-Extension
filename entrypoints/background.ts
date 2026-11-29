@@ -119,13 +119,17 @@ async function saveState(tabId: number, state: TabState): Promise<void> {
   await browser.storage.session.set({ [stateKey(tabId)]: state })
 }
 
-async function mutate(tabId: number, change: (state: TabState) => void): Promise<void> {
+// Returning false means "nothing changed", so the write is skipped.
+async function mutate(
+  tabId: number,
+  change: (state: TabState) => boolean | void,
+): Promise<void> {
   // Every handler reads-modifies-writes the same record. Without a per-tab queue
   // overlapping saves drop entries and can reset the recording flag.
   const previous = queues.get(tabId) ?? Promise.resolve()
   const next = previous.then(async () => {
     const state = await loadState(tabId)
-    change(state)
+    if (change(state) === false) return
     await saveState(tabId, state)
   })
   queues.set(tabId, next.catch(() => undefined))
@@ -783,7 +787,7 @@ async function handle(
       if (senderTabId != null) {
         await mutate(senderTabId, (state) => {
           // logs imply steps: API groups need the clicked action they belong to
-          if (!state.recording && !state.logs) return
+          if (!state.recording && !state.logs) return false
           push(state.steps, message.payload, MAX_STEPS)
         })
       }
@@ -792,7 +796,7 @@ async function handle(
     case 'qa:console': {
       if (senderTabId != null) {
         await mutate(senderTabId, (state) => {
-          if (!state.logs) return
+          if (!state.logs) return false
           push(state.console, message.payload, MAX_CONSOLE)
         })
       }
