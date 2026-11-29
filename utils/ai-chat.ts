@@ -206,6 +206,25 @@ const AI_GEMINI_IMAGE_MODELS = [
   'gemini-nano-banana-2.1',
 ]
 
+// Image requests carry the API key, so only known provider hosts are honoured.
+const AI_IMAGE_HOSTS = [
+  AI_GO_BASE,
+  AI_PAYG_BASE,
+  AI_OPENROUTER_BASE,
+  AI_COMMANDCODE_BASE,
+  AI_GEMINI_BASE,
+  AI_GROQ_BASE,
+].map((base) => new URL(base).hostname)
+
+export function aiImageUrlAllowed(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && AI_IMAGE_HOSTS.includes(url.hostname)
+  } catch {
+    return false
+  }
+}
+
 export function aiImageTargetsFrom(
   payload: unknown,
   provider: AiProvider,
@@ -230,7 +249,7 @@ export function aiImageTargetsFrom(
     if (provider !== 'payg' || model.type !== 'image') continue
     const images = record(record(model.api)?.images)
     const base = typeof images?.base_url === 'string' ? images.base_url : ''
-    if (!base) continue
+    if (!base || !aiImageUrlAllowed(base)) continue
     out[model.id] = base.includes('/google/')
       ? { url: `${base}/models/${model.id}:generateContent`, style: 'google' }
       : { url: `${base}/images/generations`, style: 'openai' }
@@ -245,7 +264,7 @@ export function aiImageTargetsFromStored(value: unknown): Record<string, AiImage
   for (const [id, raw] of Object.entries(map)) {
     const item = record(raw)
     const url = typeof item?.url === 'string' ? item.url : ''
-    if (!id || !url) continue
+    if (!id || !url || !aiImageUrlAllowed(url)) continue
     const style = item?.style
     out[id] = {
       url,

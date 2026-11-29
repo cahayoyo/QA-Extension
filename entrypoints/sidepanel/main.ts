@@ -22,6 +22,7 @@ import {
   aiImageResult,
   aiImageTargetsFrom,
   aiImageTargetsFromStored,
+  aiImageUrlAllowed,
   aiInlineParts,
   aiMessagesCost,
   aiMessagesFrom,
@@ -693,7 +694,9 @@ function createAiBubble(
 
 function aiImageSource(src: string): Promise<string> {
   // OpenRouter can hand back a signed URL that expires in 24 hours; inline it.
-  if (!/^https?:/i.test(src)) return Promise.resolve(src)
+  // Only inline images and https provider hosts may load; anything else is dropped.
+  if (/^data:image\//i.test(src)) return Promise.resolve(src)
+  if (!aiImageUrlAllowed(src)) return Promise.reject(new Error('Blocked image source.'))
   return fetch(src)
     .then((response) => response.blob())
     .then(
@@ -1645,7 +1648,9 @@ async function sendAi(): Promise<void> {
       if (!result.images.length) throw new Error(result.text || 'The model returned no image.')
       if (result.cost) cost = result.cost
       if (result.tokens) replyTokens = result.tokens
-      const images = await Promise.all(result.images.map((src) => aiImageSource(src)))
+      const images = (
+        await Promise.all(result.images.map((src) => aiImageSource(src).catch(() => '')))
+      ).filter(Boolean)
       answer = result.text
       if (bubbleText) {
         renderAiText(bubbleText, answer)

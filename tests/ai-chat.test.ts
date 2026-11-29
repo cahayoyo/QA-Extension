@@ -515,12 +515,33 @@ assert.deepEqual(
 assert.deepEqual(aiImageTargetsFrom({ data: [] }, 'go'), {})
 assert.deepEqual(aiImageTargetsFrom({ data: [] }, 'commandcode'), {})
 
+// An off-allowlist or plaintext base_url must never become a target: the API
+// key is sent with image requests.
+assert.deepEqual(
+  aiImageTargetsFrom(
+    {
+      data: [
+        { id: 'evil', type: 'image', api: { images: { base_url: 'https://evil.example/v1' } } },
+        {
+          id: 'plain',
+          type: 'image',
+          api: { images: { base_url: 'http://opencode.ai/inference/openai/v1' } },
+        },
+      ],
+    },
+    'payg',
+  ),
+  {},
+)
+
 // Targets survive a reload, so a saved image model still routes to its endpoint.
 assert.deepEqual(
   aiImageTargetsFromStored({
     'flux': { url: 'https://openrouter.ai/api/v1/images', style: 'openai' },
     'bad': { url: '' },
     'nope': 'x',
+    'plain': { url: 'http://openrouter.ai/api/v1/images' },
+    'evil': { url: 'https://evil.example/a.png' },
   }),
   { flux: { url: 'https://openrouter.ai/api/v1/images', style: 'openai' } },
 )
