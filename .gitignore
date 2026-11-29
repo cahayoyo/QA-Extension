@@ -2,6 +2,7 @@ node_modules/
 .output/
 .wxt/
 .serena/
+.commandcode/
 dist/
 *.log
 .env
