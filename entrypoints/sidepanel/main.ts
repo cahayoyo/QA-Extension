@@ -58,6 +58,7 @@ import { envLabel } from '../../utils/env'
 import { SHOT_EDIT_KEY, type ShotEditPayload } from '../../utils/shot-edit'
 import { CAPTURE_LIMITS, startClip, type ClipSession } from '../../utils/recorder'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
+import { BOOKMARK_GROUPS } from './bookmarks'
 import { formatIdr, parseIdr, rupiahFormatter } from '../../utils/idr'
 import { JARVIS_BASE, jarvisTaskCopy } from '../../utils/jarvis'
 import { cleanLogin, findCodes, inboxUrl, loginValid } from '../../utils/yopmail'
@@ -199,6 +200,11 @@ const ui = {
   consolePage: el<HTMLElement>('console-page'),
   consoleFrame: el<HTMLIFrameElement>('console-frame'),
   consoleBack: el<HTMLButtonElement>('console-back'),
+  openBookmarks: el<HTMLButtonElement>('open-bookmarks'),
+  bookmarksPage: el<HTMLElement>('bookmarks-page'),
+  bookmarksBack: el<HTMLButtonElement>('bookmarks-back'),
+  bookmarksCount: el<HTMLSpanElement>('bookmarks-count'),
+  bookmarksGrid: el<HTMLDivElement>('bookmarks-grid'),
   autoType: el<HTMLDivElement>('auto-type'),
   autoPreset: el<HTMLDivElement>('auto-preset'),
   genPresetInfo: el<HTMLElement>('gen-preset-info'),
@@ -3336,6 +3342,92 @@ function showConsole(open: boolean): void {
   else window.scrollTo(0, consoleScrollY)
 }
 
+let bookmarksScrollY = 0
+
+function bookmarkInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter((word) => word.toLowerCase() !== 'mea')
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase() ?? '')
+    .join('')
+}
+
+function renderBookmarks(): void {
+  const total = BOOKMARK_GROUPS.reduce((sum, group) => sum + group.items.length, 0)
+  ui.bookmarksCount.textContent = String(total)
+  ui.bookmarksGrid.replaceChildren()
+  for (const group of BOOKMARK_GROUPS) {
+    const title = document.createElement('h2')
+    title.className = 'bookmarks-group'
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    icon.setAttribute('aria-hidden', 'true')
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use')
+    use.setAttribute('href', `#${group.icon}`)
+    icon.append(use)
+    title.append(icon, document.createTextNode(group.title))
+    ui.bookmarksGrid.append(title)
+    for (const bookmark of group.items) {
+      const url = /^https?:\/\//i.test(bookmark.url) ? bookmark.url : ''
+      let card: HTMLElement
+      if (url) {
+        const link = document.createElement('a')
+        link.className = 'bookmark'
+        link.href = url
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+        card = link
+      } else {
+        card = document.createElement('div')
+        card.className = 'bookmark is-empty'
+        card.title = 'URL bookmark belum diisi'
+      }
+
+      const name = document.createElement('span')
+      name.className = 'bookmark-name'
+      name.textContent = bookmark.name
+
+      const art = document.createElement('span')
+      art.className = 'bookmark-art'
+      if (bookmark.icon) {
+        const img = document.createElement('img')
+        img.src = bookmark.icon
+        img.alt = ''
+        img.loading = 'lazy'
+        art.append(img)
+      } else {
+        const mono = document.createElement('span')
+        mono.className = 'bookmark-mono'
+        mono.textContent = bookmarkInitials(bookmark.name)
+        art.append(mono)
+      }
+
+      const dot = document.createElement('span')
+      dot.className = 'bookmark-dot'
+      dot.setAttribute('aria-hidden', 'true')
+
+      card.append(name, art, dot)
+      ui.bookmarksGrid.append(card)
+    }
+  }
+}
+
+function showBookmarks(open: boolean): void {
+  if (open) {
+    bookmarksScrollY = window.scrollY
+    window.scrollTo(0, 0)
+    const header = document.querySelector('header')
+    if (header) ui.bookmarksPage.style.top = `${header.getBoundingClientRect().bottom}px`
+  }
+  ui.bookmarksPage.hidden = !open
+  ui.bookmarksBack.hidden = !open
+  document.body.classList.toggle('bookmarks-open', open)
+  if (open) ui.bookmarksPage.scrollTop = 0
+  const target = open ? ui.bookmarksBack : ui.openBookmarks
+  target.focus({ preventScroll: true })
+  if (!open) window.scrollTo(0, bookmarksScrollY)
+}
+
 function removeShot(): void {
   shotDataUrl = null
   ui.shotCard.hidden = true
@@ -3990,6 +4082,8 @@ ui.viewMobile.addEventListener('click', () => void setViewport('mobile'))
 ui.viewDesktop.addEventListener('click', () => void setViewport('desktop'))
 ui.openConsole.addEventListener('click', () => showConsole(true))
 ui.consoleBack.addEventListener('click', () => showConsole(false))
+ui.openBookmarks.addEventListener('click', () => showBookmarks(true))
+ui.bookmarksBack.addEventListener('click', () => showBookmarks(false))
 ui.genOpen.addEventListener('click', () => showGenerator(true))
 ui.genBack.addEventListener('click', () => showGenerator(false))
 ui.autoStart.addEventListener('click', () => void startAuto())
@@ -4271,6 +4365,7 @@ renderDonationKind()
 renderPreset()
 void loadJarvisTasks()
 void loadAi()
+renderBookmarks()
 void browser.storage.local.get('qa:mail-login').then((stored) => {
   const saved = stored['qa:mail-login']
   if (typeof saved === 'string' && saved) ui.mailLogin.value = saved
