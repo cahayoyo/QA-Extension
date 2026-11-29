@@ -25,6 +25,7 @@ import {
   aiModelPricesFrom,
   aiOpenRouterUsageFrom,
   aiProviderFrom,
+  aiReasoningFrom,
   aiRequestMessages,
   aiSortModels,
   aiUsageUrl,
@@ -585,6 +586,42 @@ assert.deepEqual(
     { role: 'user', content: 'y' },
   ],
 )
+
+// Effort options come from the model list, lowest first, mandatory drops None.
+assert.deepEqual(
+  aiReasoningFrom({
+    data: [
+      {
+        id: 'google/gemini-3.5-flash',
+        reasoning: {
+          supported_efforts: ['high', 'medium', 'low'],
+          default_effort: 'medium',
+          mandatory: true,
+        },
+      },
+      {
+        id: 'openai/o9',
+        reasoning: { supported_efforts: null, default_effort: 'low' },
+      },
+      { id: 'no/reasoning' },
+      { id: 'only/max-tokens', reasoning: { supports_max_tokens: true } },
+      { id: 'broken/effort', reasoning: { supported_efforts: [], default_effort: 'high' } },
+    ],
+  }),
+  {
+    'google/gemini-3.5-flash': {
+      efforts: ['low', 'medium', 'high'],
+      defaultEffort: 'medium',
+      mandatory: true,
+    },
+    'openai/o9': {
+      efforts: ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
+      defaultEffort: 'low',
+      mandatory: false,
+    },
+  },
+)
+assert.deepEqual(aiReasoningFrom('nope'), {})
 
 // The answering model is stored with the reply so history stays labelled.
 assert.deepEqual(

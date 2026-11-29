@@ -422,6 +422,50 @@ export function chatModelIds(payload: unknown, provider: AiProvider = 'go'): str
   return ids
 }
 
+export type AiModelReasoning = {
+  // Effort values the model accepts, lowest first.
+  efforts: string[]
+  defaultEffort: string
+  // A mandatory model rejects effort "none".
+  mandatory: boolean
+}
+
+// Lowest first: the picker reads like a dial, not a ranking.
+export const AI_EFFORT_ORDER = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
+
+export function aiReasoningFrom(payload: unknown): Record<string, AiModelReasoning> {
+  const data = record(payload)?.data
+  if (!Array.isArray(data)) return {}
+  const out: Record<string, AiModelReasoning> = {}
+  for (const entry of data) {
+    const model = record(entry)
+    if (!model || typeof model.id !== 'string' || !model.id) continue
+    const reasoning = record(model.reasoning)
+    // Absent means the model exposes no effort choice; null means "any".
+    if (!reasoning) continue
+    const supported = reasoning.supported_efforts
+    if (!Array.isArray(supported) && supported !== null) continue
+    const mandatory = reasoning.mandatory === true
+    const efforts = AI_EFFORT_ORDER.filter(
+      (effort) =>
+        (supported === null ||
+          (Array.isArray(supported) && supported.includes(effort))) &&
+        !(mandatory && effort === 'none'),
+    )
+    if (!efforts.length) continue
+    const wanted = reasoning.default_effort
+    out[model.id] = {
+      efforts,
+      defaultEffort:
+        typeof wanted === 'string' && efforts.includes(wanted)
+          ? wanted
+          : (efforts[0] ?? 'none'),
+      mandatory,
+    }
+  }
+  return out
+}
+
 export type AiModelPrice = {
   prompt: number | null
   completion: number | null

@@ -30,6 +30,7 @@ import {
   aiModelPricesFrom,
   aiOpenRouterUsageFrom,
   aiProviderFrom,
+  aiReasoningFrom,
   aiRequestMessages,
   aiSortModels,
   aiUsageUrl,
@@ -46,6 +47,7 @@ import type {
   AiImageTarget,
   AiMessage,
   AiModelPrice,
+  AiModelReasoning,
   AiModelSort,
   AiOpenRouterUsage,
   AiProvider,
@@ -389,6 +391,7 @@ const ui = {
   aiModelSort: el<HTMLSelectElement>('ai-model-sort'),
   aiModelList: el<HTMLDivElement>('ai-model-list'),
   aiModelSearch: el<HTMLInputElement>('ai-model-search'),
+  aiEffort: el<HTMLSelectElement>('ai-effort'),
   aiSave: el<HTMLButtonElement>('ai-save'),
   aiModelsRefresh: el<HTMLButtonElement>('ai-refresh-models'),
   aiUsage: el<HTMLDivElement>('ai-usage'),
@@ -439,6 +442,10 @@ let aiAttachments: AiAttachment[] = []
 let aiSession = newAiSession()
 let aiModels: string[] = []
 let aiModelPrices: Record<string, AiModelPrice> = {}
+// Model id -> reasoning effort options, read from OpenRouter's model list.
+let aiReasoning: Record<string, AiModelReasoning> = {}
+// "provider:model" -> chosen effort, so switching models keeps each choice.
+let aiEfforts: Record<string, string> = {}
 let aiModelsLoaded = false
 let aiTokens = 0
 let aiOpen = false
@@ -1098,6 +1105,40 @@ function renderAiModels(): void {
     ui.aiModelList.append(option)
   }
   renderAiContext()
+  renderAiEffort()
+}
+
+function aiEffortKey(): string {
+  return `${aiProvider}:${aiModel}`
+}
+
+const AI_EFFORT_LABELS: Record<string, string> = {
+  none: 'Off',
+  minimal: 'Min',
+  low: 'Low',
+  medium: 'Med',
+  high: 'High',
+  xhigh: 'XHi',
+  max: 'Max',
+}
+
+// The effort picker only exists for models whose list entry declares options.
+function renderAiEffort(): void {
+  const info = aiReasoning[aiModel]
+  ui.aiEffort.hidden = !info
+  if (!info) return
+  const saved = aiEfforts[aiEffortKey()]
+  const value = saved && info.efforts.includes(saved) ? saved : info.defaultEffort
+  ui.aiEffort.replaceChildren(
+    ...info.efforts.map((effort) => {
+      const option = document.createElement('option')
+      option.value = effort
+      // Short labels keep the composer bar narrow on a side panel.
+      option.textContent = AI_EFFORT_LABELS[effort] ?? effort
+      option.selected = effort === value
+      return option
+    }),
+  )
 }
 
 async function saveAi(): Promise<boolean> {
@@ -1111,6 +1152,7 @@ async function saveAi(): Promise<boolean> {
         provider: aiProvider,
         keys: aiKeys,
         models: aiModelsByProvider,
+        efforts: aiEfforts,
         images: aiImageTargets,
         messages: aiMessages.slice(-AI_MAX_MESSAGES),
         session: aiSession,
@@ -1140,6 +1182,11 @@ async function loadAi(): Promise<void> {
       if (typeof key === 'string' && key) aiKeys[provider] = key
       const model = models[provider]
       if (typeof model === 'string' && model) aiModelsByProvider[provider] = model
+    }
+    if (data.efforts && typeof data.efforts === 'object') {
+      for (const [key, value] of Object.entries(data.efforts as Record<string, unknown>)) {
+        if (typeof value === 'string' && value) aiEfforts[key] = value
+      }
     }
     // Older profiles stored a single plan/key/model.
     const legacy = aiProviderFrom(data.plan)
@@ -1206,6 +1253,7 @@ async function loadAiModels(): Promise<void> {
     aiModelPrices =
       provider === 'openrouter' ? { ...imagePrices, ...aiModelPricesFrom(payload) } : {}
     aiModelsLoaded = true
+    aiReasoning = aiReasoningFrom(payload)
     if (!ids.includes(aiModel)) {
       const fallback = aiDefaultModel(provider)
       aiModel = ids.includes(fallback) ? fallback : (ids[0] ?? fallback)
@@ -1223,6 +1271,7 @@ async function loadAiModels(): Promise<void> {
     aiModels = []
     aiImageTargets = {}
     aiModelPrices = {}
+    aiReasoning = {}
     renderAiModels()
     setAiSettingsStatus(`Could not load models: ${aiErrorText(error)}`, true)
   }
@@ -1536,6 +1585,9 @@ async function sendAi(): Promise<void> {
   aiAbort = controller
   // Read now: the picker may change aiModel while this reply streams.
   const replyModel = aiModel
+  const replyEffort = aiReasoning[aiModel]
+    ? (aiEfforts[aiEffortKey()] ?? aiReasoning[aiModel]!.defaultEffort)
+    : ''
   let answer = ''
   let cost = 0
   let listCost = 0
@@ -1601,6 +1653,8 @@ async function sendAi(): Promise<void> {
         stream: true,
         stream_options: { include_usage: true },
         messages: aiRequestMessages(aiMessages),
+        // Only OpenRouter normalises this across providers.
+        ...(aiProvider === 'openrouter' && replyEffort ? { reasoning: { effort: replyEffort } } : {}),
       }),
       signal: controller.signal,
     })
@@ -3867,6 +3921,7 @@ ui.aiPlan.addEventListener('change', () => {
   aiKey = aiKeys[aiProvider] ?? ''
   aiModel = aiModelsByProvider[aiProvider] ?? aiDefaultModel(aiProvider)
   aiModelPrices = {}
+  aiReasoning = {}
   ui.aiKey.value = aiKey
   aiModelQuery = ''
   aiModelImagesOnly = false
@@ -3886,6 +3941,10 @@ ui.aiPlan.addEventListener('change', () => {
 ui.aiModelSearch.addEventListener('input', () => {
   aiModelQuery = ui.aiModelSearch.value
   renderAiModels()
+})
+ui.aiEffort.addEventListener('change', () => {
+  aiEfforts[aiEffortKey()] = ui.aiEffort.value
+  void saveAi()
 })
 ui.aiModelImages.addEventListener('click', () => {
   aiModelImagesOnly = !aiModelImagesOnly
