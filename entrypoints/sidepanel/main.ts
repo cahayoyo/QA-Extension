@@ -57,7 +57,7 @@ import { envLabel } from '../../utils/env'
 import { SHOT_EDIT_KEY, type ShotEditPayload } from '../../utils/shot-edit'
 import { CAPTURE_LIMITS, startClip, type ClipSession } from '../../utils/recorder'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
-import { formatIdr, parseIdr } from '../../utils/idr'
+import { formatIdr, parseIdr, rupiahFormatter } from '../../utils/idr'
 import { JARVIS_BASE, jarvisTaskCopy } from '../../utils/jarvis'
 import { cleanLogin, findCodes, inboxUrl, loginValid } from '../../utils/yopmail'
 import {
@@ -1880,7 +1880,7 @@ function setStatus(node: HTMLSpanElement, value: string): void {
 }
 
 function rupiah(value: number): string {
-  return `Rp ${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(value)}`
+  return `Rp ${rupiahFormatter.format(value)}`
 }
 
 const MONTHS = [
