@@ -442,8 +442,12 @@ export function aiModelPricesFrom(payload: unknown): Record<string, AiModelPrice
     if (!model || typeof model.id !== 'string' || !model.id) continue
     const pricing = record(model.pricing)
     if (!pricing) continue
-    const prompt = perMillion(pricing.prompt)
-    const completion = perMillion(pricing.completion)
+    // Image-only models report 0 for text prices they never charge; a real
+    // text price needs a text output, so keep those null instead of free.
+    const outputs = record(model.architecture)?.output_modalities
+    const textOut = !Array.isArray(outputs) || outputs.includes('text')
+    const prompt = textOut ? perMillion(pricing.prompt) : null
+    const completion = textOut ? perMillion(pricing.completion) : null
     const image =
       perMillion(pricing.image_output) ?? perMillion(pricing.image_token) ?? perMillion(pricing.image)
     if (prompt === null && completion === null && image === null) continue
@@ -461,7 +465,7 @@ export function aiModelPriceLabel(price: AiModelPrice): string {
   return `${parts.join(' · ')} /1M`
 }
 
-export type AiModelSort = '' | 'in-asc' | 'in-desc' | 'out-asc' | 'out-desc'
+export type AiModelSort = '' | 'in-asc' | 'in-desc' | 'out-asc' | 'out-desc' | 'img-asc' | 'img-desc'
 
 // Models without the requested price stay last in both directions.
 export function aiSortModels(
@@ -470,7 +474,7 @@ export function aiSortModels(
   sort: AiModelSort,
 ): string[] {
   if (!sort) return ids
-  const key = sort.startsWith('in') ? 'prompt' : 'completion'
+  const key = sort.startsWith('img') ? 'image' : sort.startsWith('in') ? 'prompt' : 'completion'
   const dir = sort.endsWith('asc') ? 1 : -1
   const price = (id: string): number => {
     const value = prices[id]?.[key]

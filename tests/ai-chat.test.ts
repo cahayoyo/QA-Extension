@@ -128,6 +128,41 @@ assert.deepEqual(aiSortModels(sortIds, sortPrices, 'in-asc'), ['cheap', 'dear', 
 assert.deepEqual(aiSortModels(sortIds, sortPrices, 'in-desc'), ['dear', 'cheap', 'noprice'])
 assert.deepEqual(aiSortModels(sortIds, sortPrices, 'out-asc'), ['dear', 'cheap', 'noprice'])
 assert.deepEqual(aiSortModels(sortIds, sortPrices, 'out-desc'), ['cheap', 'dear', 'noprice'])
+// Image-only models report 0 for text prices; that must not read as free input.
+assert.deepEqual(
+  aiModelPricesFrom({
+    data: [
+      {
+        id: 'flux-pro',
+        architecture: { output_modalities: ['image'] },
+        pricing: { prompt: '0', completion: '0', image_output: '0.000014' },
+      },
+      {
+        id: 'gemini-image',
+        architecture: { output_modalities: ['text', 'image'] },
+        pricing: { prompt: '0.0000003', completion: '0.0000025', image_output: '0.00003' },
+      },
+    ],
+  }),
+  {
+    'flux-pro': { prompt: null, completion: null, image: 14 },
+    'gemini-image': { prompt: 0.3, completion: 2.5, image: 30 },
+  },
+)
+
+// Image sort ranks by image price and keeps unpriced models last.
+assert.deepEqual(
+  aiSortModels(
+    ['dear-img', 'text-model', 'cheap-img'],
+    {
+      'dear-img': { prompt: null, completion: null, image: 9 },
+      'text-model': { prompt: 2, completion: 3, image: 30 },
+      'cheap-img': { prompt: null, completion: null, image: 1 },
+    },
+    'img-asc',
+  ),
+  ['cheap-img', 'dear-img', 'text-model'],
+)
 assert.deepEqual(aiModelPricesFrom('nope'), {})
 assert.equal(AI_DEFAULT_MODEL, 'deepseek-v4.1-flash')
 assert.equal(AI_OPENROUTER_DEFAULT_MODEL, 'openrouter/auto')

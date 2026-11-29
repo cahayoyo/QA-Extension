@@ -1019,12 +1019,9 @@ function showAiModelMenu(open: boolean): void {
   ui.aiModelMenu.hidden = !open
   ui.aiModelToggle.setAttribute('aria-expanded', String(open))
   if (!open) return
-  aiModelQuery = ''
-  aiModelImagesOnly = false
-  aiModelSort = ''
-  ui.aiModelSearch.value = ''
-  ui.aiModelSort.value = ''
-  ui.aiModelImages.setAttribute('aria-pressed', 'false')
+  // Search, IMG and sort stay as the user left them; only re-sync the actions.
+  ui.aiModelSort.value = aiModelSort
+  ui.aiModelImages.setAttribute('aria-pressed', String(aiModelImagesOnly))
   // OpenRouter and Gemini report which models can generate images.
   ui.aiModelFilters.hidden = aiProvider !== 'openrouter' && aiProvider !== 'gemini'
   // Only OpenRouter prices come with the model list.
