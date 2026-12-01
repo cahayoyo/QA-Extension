@@ -1361,10 +1361,12 @@ async function registerQaMenus(): Promise<void> {
 }
 
 export default defineBackground(() => {
-  // Open from the action click so activeTab is granted for screenshots.
-  browser.action.onClicked.addListener((tab) => {
-    void browser.sidePanel.open({ windowId: tab.windowId }).catch(() => undefined)
-  })
+  // Chrome's own action-click toggle is the only way to close the panel:
+  // sidePanel has an open() but no close(). Enabling it here means a second
+  // click on the toolbar icon closes the panel, like every other extension.
+  void browser.sidePanel
+    .setPanelBehavior({ openPanelOnActionClick: true })
+    .catch(() => undefined)
 
   browser.tabs.onRemoved.addListener((tabId) => {
     pending.delete(tabId)
