@@ -4194,14 +4194,44 @@ li {
   padding: 10px 12px 0;
 }
 
+/* Password and phone embed their button in the field so the row is as wide as
+   the name and email inputs above. */
 .reg-inline {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 2px;
+  padding-right: 3px;
+  background: #0d1220;
+  border: 1px solid #2c3550;
+  border-radius: 7px;
 }
 
-.reg-inline input {
+.reg-inline:focus-within {
+  border-color: #7c63f6;
+  box-shadow: 0 0 0 2px rgba(124, 99, 246, 0.22);
+}
+
+.reg-inline input,
+.reg-inline input:focus {
   flex: 1;
   min-width: 0;
+  padding: 8px 10px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.reg-inline .icon-btn {
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  border-color: transparent;
+}
+
+.reg-inline .icon-btn:hover {
+  background: #1a2033;
+  border-color: #353e57;
 }
 
 #reg-password-toggle .eye-off {
