@@ -40,9 +40,7 @@ body {
   padding: 24px 20px 48px;
   font: 13px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--ink);
-  background:
-    radial-gradient(70% 55% at 50% -10%, rgba(76, 43, 224, 0.16), rgba(76, 43, 224, 0) 65%),
-    var(--bg);
+  background: var(--bg);
   min-height: 100vh;
 }
 
@@ -68,9 +66,31 @@ p {
 }
 
 .head-title h1 {
-  font-size: 17px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
   font-weight: 700;
+  letter-spacing: -0.015em;
   color: #ffffff;
+}
+
+.title-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+.title-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .head-title p {
@@ -122,9 +142,24 @@ p {
 }
 
 .card h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   font-size: 13px;
   font-weight: 700;
   color: #ffffff;
+}
+
+.card-ico {
+  width: 14px;
+  height: 14px;
+  color: #a78bfa;
+}
+
+/* The channel picker card carries the action, so it gets a lifted surface. */
+.va-card {
+  background: linear-gradient(180deg, rgba(30, 34, 58, 0.86), rgba(14, 17, 30, 0.92));
+  border-color: rgba(148, 163, 184, 0.18);
 }
 
 .card-head {
@@ -138,15 +173,110 @@ p {
 .form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 9px;
-  margin-top: 10px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.va-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 10px 0 8px;
+  background: #0b0f1c;
+  border: 1px solid #3c455f;
+  border-radius: 10px;
+  transition: border-color 0.15s ease;
+}
+
+.va-field:focus-within {
+  border-color: #8a77fb;
+}
+
+.va-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font-size: 13.5px;
+  letter-spacing: 0.06em;
+}
+
+.va-field input:focus-visible {
+  outline: none;
+}
+
+.va-prefix {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 20px;
+  padding: 0 6px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #c4b5fd;
+  background: rgba(167, 139, 250, 0.14);
+  border: 1px solid rgba(167, 139, 250, 0.28);
+  border-radius: 5px;
+}
+
+#inquiry {
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
 }
 
 .channels {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.ch-group {
+  display: grid;
+  gap: 6px;
+}
+
+/* Group headers use the same hue as the badge on their chips. */
+.ch-group-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ch-group-label::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.ch-group-label[data-kind="snap"] {
+  color: #67e8f9;
+}
+
+.ch-group-label[data-kind="non-snap"] {
+  color: #fbbf24;
+}
+
+.ch-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
+  gap: 7px;
 }
 
 .amount-row {
@@ -159,25 +289,72 @@ p {
 }
 
 .channel {
-  height: 26px;
-  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
   font-size: 11.5px;
   font-weight: 600;
   color: var(--muted);
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 999px;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+
+.channel .ch-bank {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.channel .ch-kind {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 5px;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+  border-radius: 999px;
+}
+
+.ch-kind[data-kind="snap"] {
+  color: #a5f3fc;
+  background: rgba(34, 211, 238, 0.14);
+  border-color: rgba(34, 211, 238, 0.35);
+}
+
+.ch-kind[data-kind="non-snap"] {
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.12);
+  border-color: rgba(251, 191, 36, 0.32);
 }
 
 .channel:hover {
   color: var(--ink);
   border-color: #536182;
+  transform: translateY(-1px);
 }
 
 .channel[aria-pressed="true"] {
   color: #ffffff;
-  background: rgba(124, 92, 255, 0.22);
-  border-color: #8a77fb;
+  background: linear-gradient(180deg, #8a77fb, #6f56ee);
+  border-color: #9b8aff;
+}
+
+/* The selected chip is purple, so its badge drops to a neutral outline. */
+.channel[aria-pressed="true"] .ch-kind {
+  color: #ffffff;
+  background: rgba(8, 6, 24, 0.3);
+  border-color: rgba(255, 255, 255, 0.32);
 }
 
 .clear {
@@ -371,5 +548,12 @@ body.embed .head {
 }
 
 body.embed .head-title h1 {
-  font-size: 14px;
+  font-size: 17px;
+  gap: 8px;
+}
+
+body.embed .title-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
 }

@@ -11,16 +11,28 @@
       <img class="brand" src="../../assets/logo-mea-dark.png" alt="MEA" />
       <img class="doku" src="../../assets/logo-doku.png" alt="DOKU" />
       <div class="head-title">
-        <h1>VA Sandbox</h1>
+        <h1>
+          <span class="title-icon" aria-hidden="true">
+            <img src="../../assets/logo-doku.png" alt="" />
+          </span>
+          DOKU VA Sandbox
+        </h1>
         <p>Inquiry and pay a bank virtual account without opening the DOKU simulator.</p>
       </div>
       <span id="channel-pill" class="pill">BCA · Non-SNAP</span>
     </header>
 
     <main>
-      <section class="card">
+      <section class="card va-card">
         <div class="card-head">
-          <h2>Virtual Account</h2>
+          <h2>
+            <svg class="card-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="5" width="20" height="14" rx="3" />
+              <path d="M2 10h20" />
+              <path d="M6 14h4" />
+            </svg>
+            Virtual Account
+          </h2>
           <button id="clear" class="clear" type="button" hidden>
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 6h18" />
@@ -32,23 +44,36 @@
           </button>
         </div>
         <div id="channels" class="channels" role="group" aria-label="Bank channel">
-          <button class="channel" type="button" data-channel="bca" aria-pressed="true">BCA Non-SNAP</button>
-          <button class="channel" type="button" data-channel="bca-snap" aria-pressed="false">BCA SNAP</button>
-          <button class="channel" type="button" data-channel="bri-snap" aria-pressed="false">BRI SNAP</button>
-          <button class="channel" type="button" data-channel="bni-snap" aria-pressed="false">BNI SNAP</button>
-          <button class="channel" type="button" data-channel="bsi-snap" aria-pressed="false">BSI SNAP</button>
-          <button class="channel" type="button" data-channel="permata-snap" aria-pressed="false">PERMATA SNAP</button>
-          <button class="channel" type="button" data-channel="mandiri-snap" aria-pressed="false">MANDIRI SNAP</button>
+          <div class="ch-group">
+            <span class="ch-group-label" data-kind="non-snap">Non-SNAP</span>
+            <div class="ch-row">
+              <button class="channel" type="button" data-channel="bca" aria-pressed="true"><span class="ch-bank">BCA</span><span class="ch-kind" data-kind="non-snap">Non-SNAP</span></button>
+            </div>
+          </div>
+          <div class="ch-group">
+            <span class="ch-group-label" data-kind="snap">SNAP</span>
+            <div class="ch-row">
+              <button class="channel" type="button" data-channel="bca-snap" aria-pressed="false"><span class="ch-bank">BCA</span><span class="ch-kind" data-kind="snap">SNAP</span></button>
+              <button class="channel" type="button" data-channel="bri-snap" aria-pressed="false"><span class="ch-bank">BRI</span><span class="ch-kind" data-kind="snap">SNAP</span></button>
+              <button class="channel" type="button" data-channel="bni-snap" aria-pressed="false"><span class="ch-bank">BNI</span><span class="ch-kind" data-kind="snap">SNAP</span></button>
+              <button class="channel" type="button" data-channel="bsi-snap" aria-pressed="false"><span class="ch-bank">BSI</span><span class="ch-kind" data-kind="snap">SNAP</span></button>
+              <button class="channel" type="button" data-channel="permata-snap" aria-pressed="false"><span class="ch-bank">PERMATA</span><span class="ch-kind" data-kind="snap">SNAP</span></button>
+              <button class="channel" type="button" data-channel="mandiri-snap" aria-pressed="false"><span class="ch-bank">MANDIRI</span><span class="ch-kind" data-kind="snap">SNAP</span></button>
+            </div>
+          </div>
         </div>
         <form id="va-form" class="form" autocomplete="off">
-          <input
-            id="va"
-            inputmode="numeric"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="1900800000388430"
-            aria-label="Virtual account number"
-          />
+          <label class="va-field">
+            <span class="va-prefix" aria-hidden="true">VA</span>
+            <input
+              id="va"
+              inputmode="numeric"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="1900800000388430"
+              aria-label="Virtual account number"
+            />
+          </label>
           <button id="inquiry" class="primary" type="submit">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="11" cy="11" r="8" />
