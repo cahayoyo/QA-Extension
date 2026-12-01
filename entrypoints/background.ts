@@ -707,11 +707,13 @@ function cancelYopmail(requestId: string): { ok: true } | { ok: false; error: st
 
 // DOKU's edge WAF answers 403 to any request carrying a chrome-extension://
 // origin, so a session rule strips Origin and Referer from simulator calls.
+// urlFilter keeps the rule off DOKU's own checkout POSTs, which run from
+// staging.doku.com to sandbox.doku.com and need Origin for CORS.
 const DOKU_HEADER_RULE_ID = 9141
 
+// Upsert every time: a session that ran an older build still holds the
+// domain-wide rule, so skipping when the id exists would keep it broken.
 async function ensureDokuRule(): Promise<void> {
-  const rules = await browser.declarativeNetRequest.getSessionRules()
-  if (rules.some((rule) => rule.id === DOKU_HEADER_RULE_ID)) return
   await browser.declarativeNetRequest.updateSessionRules({
     removeRuleIds: [DOKU_HEADER_RULE_ID],
     addRules: [
@@ -726,6 +728,7 @@ async function ensureDokuRule(): Promise<void> {
         },
         condition: {
           requestDomains: ['sandbox.doku.com'],
+          urlFilter: '/doku/simulator/v1/',
           requestMethods: ['post'],
           resourceTypes: ['xmlhttprequest', 'other'],
         },
@@ -1363,6 +1366,7 @@ export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(() => {
     void clearAllNetwork().catch(() => undefined)
     void browser.storage.session.remove(JARVIS_TASKS_KEY).catch(() => undefined)
+    void ensureDokuRule().catch(() => undefined)
     void registerQaMenus().catch(() => undefined)
   })
 
