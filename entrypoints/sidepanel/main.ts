@@ -2407,10 +2407,8 @@ function accountStatus(tone: 'ok' | 'error' | 'busy', title: string, detail = ''
 }
 
 async function createAccount(): Promise<void> {
-  if (
-    current?.page?.env === 'production' &&
-    !window.confirm('This is a PRODUCTION page. Create the account anyway?')
-  ) {
+  if (current?.page?.env !== 'staging') {
+    accountStatus('error', 'Account not created', 'Account creation is staging only.')
     return
   }
   const name = ui.regName.value.trim()

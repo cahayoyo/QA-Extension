@@ -589,7 +589,12 @@ async function createProduct(
 }
 
 // The register API only reads form-encoded bodies, like the site's own signup.
+// Staging only: this fetch is same-origin, so a production page would create a
+// real production account.
 async function registerAccount(payload: RegisterPayload): Promise<RegisterResponse> {
+  if (envOf(location.href) !== 'staging') {
+    return { ok: false, error: 'Account creation is staging only.' }
+  }
   try {
     const response = await fetch('/api/register', {
       method: 'POST',
