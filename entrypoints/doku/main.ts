@@ -25,7 +25,6 @@ if (embedded) document.body.classList.add('embed')
 
 const ui = {
   channels: el<HTMLDivElement>('channels'),
-  channelPill: el<HTMLSpanElement>('channel-pill'),
   amountRow: el<HTMLLabelElement>('amount-row'),
   amount: el<HTMLInputElement>('amount'),
   clear: el<HTMLButtonElement>('clear'),
@@ -203,10 +202,6 @@ function setTab(kind: 'non-snap' | 'snap'): void {
 function setChannel(next: DokuChannel): void {
   channel = next
   const meta = DOKU_CHANNELS.find((item) => item.id === next)
-  const label = meta?.label ?? next
-  ui.channelPill.textContent = next.endsWith('-snap')
-    ? `${label.replace(/\s*SNAP$/, '')} · SNAP`
-    : `${label} · Non-SNAP`
   setTab(next.endsWith('-snap') ? 'snap' : 'non-snap')
   for (const button of ui.channels.querySelectorAll<HTMLButtonElement>('.bank')) {
     button.setAttribute('aria-pressed', String(button.dataset.channel === next))

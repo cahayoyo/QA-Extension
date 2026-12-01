@@ -94,10 +94,6 @@ p {
   color: var(--muted);
 }
 
-.head > .pill {
-  margin-left: auto;
-}
-
 .pill {
   display: inline-flex;
   align-items: center;
@@ -211,15 +207,17 @@ p {
   align-items: center;
   flex: none;
   height: 20px;
-  padding: 0 6px;
-  font-family: var(--mono);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  padding: 0 5px;
   color: #c4b5fd;
   background: rgba(167, 139, 250, 0.14);
   border: 1px solid rgba(167, 139, 250, 0.28);
   border-radius: 5px;
+}
+
+.va-prefix svg {
+  display: block;
+  width: 13px;
+  height: 13px;
 }
 
 #inquiry {
