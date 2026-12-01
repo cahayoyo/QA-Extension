@@ -17,6 +17,9 @@ import { autoName, AUTO_PROTOCOL, productPayload } from '../utils/product'
 const MATCHES = ['https://linkreator.id/*', 'https://staging.linkreator.id/*']
 const SOURCE = 'qa-linkreator'
 const USER_CACHE_MS = 30_000
+// The register API never times out on its own; an aborted fetch keeps the
+// panel from sitting on "Creating account…" forever.
+const REGISTER_TIMEOUT_MS = 15_000
 
 let cachedUser: PageInfo['user'] = null
 let cachedAt = 0
@@ -601,6 +604,7 @@ async function registerAccount(payload: RegisterPayload): Promise<RegisterRespon
         password: payload.password,
         phone: payload.phone.trim(),
       }),
+      signal: AbortSignal.timeout(REGISTER_TIMEOUT_MS),
     })
     const json = (await response.json().catch(() => null)) as {
       status?: number
@@ -626,6 +630,12 @@ async function registerAccount(payload: RegisterPayload): Promise<RegisterRespon
       email: typeof data?.email === 'string' ? data.email : payload.email.trim(),
     }
   } catch (error) {
+    if (error instanceof Error && error.name === 'TimeoutError') {
+      return {
+        ok: false,
+        error: 'The register API did not answer in 15 seconds. Try again.',
+      }
+    }
     return { ok: false, error: error instanceof Error ? error.message : String(error) }
   }
 }
