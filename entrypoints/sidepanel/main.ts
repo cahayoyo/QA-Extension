@@ -124,6 +124,13 @@ function el<T extends HTMLElement>(id: string): T {
   return node as T
 }
 
+// Generator labels carry a leading icon; replace only their text.
+function setLabelText(node: HTMLElement, text: string): void {
+  const icon = node.querySelector('svg')
+  if (icon) node.replaceChildren(icon, text)
+  else node.textContent = text
+}
+
 const ui = {
   meta: el<HTMLDetailsElement>('user-meta'),
   url: el<HTMLDivElement>('page-url'),
@@ -2736,7 +2743,7 @@ function renderDigitalSource(): void {
   ui.autoDigitalNotesField.hidden = !notes
   if (digitalSource === 'gdrive' || digitalSource === 'others') {
     const link = DIGITAL_LINKS[digitalSource]
-    ui.autoDigitalLinkLabel.textContent = link.label
+    setLabelText(ui.autoDigitalLinkLabel, link.label)
     ui.autoDigitalLink.placeholder = link.placeholder
   }
 }
@@ -2891,7 +2898,7 @@ function renderAppointmentMode(): void {
   ui.autoAppointmentPlatformField.hidden = !online
   ui.autoAppointmentPointField.hidden = !online
   const link = APPOINTMENT_ONLINE_LINKS[appointmentOnline()]
-  ui.autoAppointmentPointLabel.textContent = link.label
+  setLabelText(ui.autoAppointmentPointLabel, link.label)
   ui.autoAppointmentPoint.placeholder = link.placeholder
   const onsite = appointmentMode === 'static-onsite'
   ui.autoAppointmentOnsiteField.hidden = !onsite

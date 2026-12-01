@@ -1242,7 +1242,7 @@ body.ai-open {
   align-items: center;
   gap: 8px;
   flex: none;
-  font-size: 13.5px;
+  font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.01em;
   color: #ffffff;
@@ -2538,10 +2538,48 @@ body.bookmarks-open {
 }
 
 .gen-section {
+  position: relative;
   display: grid;
   gap: 8px;
   padding: 13px 0;
-  border-bottom: 1px solid #1e2539;
+}
+
+/* Home-page section break, drawn only between visible sections. */
+.gen-section:not([hidden]) ~ .gen-section:not([hidden])::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--line) 18%,
+    rgba(167, 139, 250, 0.55) 50%,
+    var(--line) 82%,
+    transparent
+  );
+}
+
+.gen-section:not([hidden]) ~ .gen-section:not([hidden])::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 6px;
+  height: 6px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border-radius: 1.5px;
+  background: linear-gradient(135deg, #c4b5fd, #7c5cf0);
+  box-shadow: 0 0 10px rgba(167, 139, 250, 0.45);
+}
+
+/* No break between the preset row and the product types. */
+#gen-type-section::before,
+#gen-type-section::after {
+  display: none;
 }
 
 .gen-section:first-child {
@@ -2552,23 +2590,23 @@ body.bookmarks-open {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
   color: #ffffff;
 }
 
 .gen-letter {
-  width: 15px;
+  width: 18px;
   text-align: center;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1;
   color: var(--accent);
 }
 
 .gen-ico {
-  width: 15px;
-  height: 15px;
+  width: 18px;
+  height: 18px;
   flex: none;
   fill: none;
   stroke: currentColor;
