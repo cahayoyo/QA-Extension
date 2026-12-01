@@ -70,7 +70,6 @@ import {
   eventError,
   groupChatError,
   physicalError,
-  PRODUCT_TYPE_NAMES,
   presetConfigs,
 } from '../../utils/product'
 import {
@@ -1851,7 +1850,16 @@ const APPOINTMENT_ONLINE_LINKS: Record<
   other: { label: 'Other Link', placeholder: 'https://...', value: 'linkreator.id' },
 }
 
-const TYPE_DEFAULT_NAME = PRODUCT_TYPE_NAMES
+// UI copy for the Fixed Name default; the created product name is this text.
+const TYPE_DEFAULT_NAME: Record<ProductType, string> = {
+  digital: 'Digital Product',
+  group_chat: 'Group Chat Product',
+  event: 'Event Product',
+  physical: 'Physical Product',
+  appointment: 'Appointment Product',
+  course: 'Course Product',
+  donation: 'Donation Product',
+}
 
 const DIGITAL_LINKS: Record<
   'gdrive' | 'others',
