@@ -40,6 +40,9 @@
         <rect x="3" y="5" width="18" height="14" rx="2" />
         <path d="m3 7 9 6 9-6" />
       </symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24">
+        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z" />
+      </symbol>
       <symbol id="i-chevron" viewBox="0 0 24 24">
         <path d="m6 9 6 6 6-6" />
       </symbol>
@@ -1469,15 +1472,15 @@
       </summary>
       <div class="gen-grid">
         <label class="gen-field">
-          <span class="gen-label">Name</span>
+          <span class="gen-label"><svg class="gen-ico" aria-hidden="true"><use href="#i-user" /></svg>Name</span>
           <input id="reg-name" type="text" autocomplete="off" spellcheck="false" />
         </label>
         <label class="gen-field">
-          <span class="gen-label">Email</span>
+          <span class="gen-label"><svg class="gen-ico" aria-hidden="true"><use href="#i-mail" /></svg>Email</span>
           <input id="reg-email" type="email" autocomplete="off" spellcheck="false" value="@yopmail.com" readonly />
         </label>
         <div class="gen-field">
-          <span class="gen-label">Password</span>
+          <span class="gen-label"><svg class="gen-ico" aria-hidden="true"><use href="#i-key" /></svg>Password</span>
           <span class="reg-inline">
             <input id="reg-password" type="password" autocomplete="off" spellcheck="false" value="Password123!" />
             <button id="reg-password-toggle" class="icon-btn" type="button" title="Show password" aria-label="Show password" aria-pressed="false">
@@ -1495,7 +1498,7 @@
           </span>
         </div>
         <div class="gen-field">
-          <span class="gen-label">Phone</span>
+          <span class="gen-label"><svg class="gen-ico" aria-hidden="true"><use href="#i-phone" /></svg>Phone</span>
           <span class="reg-inline">
             <input id="reg-phone" type="tel" autocomplete="off" maxlength="12" value="0812846050" />
             <button id="reg-phone-refresh" class="icon-btn" type="button" title="Random phone" aria-label="Random phone">
@@ -1505,7 +1508,10 @@
         </div>
       </div>
       <div class="actions">
-        <button id="reg-create" class="primary" type="button">Create Account</button>
+        <button id="reg-create" class="primary" type="button">
+          <svg class="gen-ico" aria-hidden="true"><use href="#i-plus" /></svg>
+          Create Account
+        </button>
       </div>
       <div id="reg-status" role="status" hidden></div>
     </details>
