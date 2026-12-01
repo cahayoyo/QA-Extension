@@ -18,6 +18,7 @@ export default defineConfig({
       'offscreen',
       'downloads',
       'system.display',
+      'declarativeNetRequestWithHostAccess',
     ],
     host_permissions: [
       '<all_urls>',
@@ -26,6 +27,7 @@ export default defineConfig({
       'https://api-sebari.linkreator.id/*',
       'https://api-sebari.staging.linkreator.id/*',
       'https://jarvis.smarketing.id/*',
+      'https://sandbox.doku.com/*',
     ],
     action: {
       default_title: 'MEA Toolkit',

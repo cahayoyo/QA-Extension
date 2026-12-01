@@ -25,10 +25,14 @@ import type {
   VideoClip,
   VideoResponse,
   VideoState,
+  DokuCallResponse,
+  DokuChannel,
+  DokuPath,
   YopmailReadMessage,
   YopmailReadResponse,
 } from '../utils/types'
 import { cleanLogin, inboxUrl, loginValid } from '../utils/yopmail'
+import { DOKU_SIM_BASE } from '../utils/doku'
 import {
   AUTO_PROTOCOL,
   appointmentError,
@@ -701,6 +705,66 @@ function cancelYopmail(requestId: string): { ok: true } | { ok: false; error: st
   return { ok: true }
 }
 
+// DOKU's edge WAF answers 403 to any request carrying a chrome-extension://
+// origin, so a session rule strips Origin and Referer from simulator calls.
+const DOKU_HEADER_RULE_ID = 9141
+
+async function ensureDokuRule(): Promise<void> {
+  const rules = await browser.declarativeNetRequest.getSessionRules()
+  if (rules.some((rule) => rule.id === DOKU_HEADER_RULE_ID)) return
+  await browser.declarativeNetRequest.updateSessionRules({
+    removeRuleIds: [DOKU_HEADER_RULE_ID],
+    addRules: [
+      {
+        id: DOKU_HEADER_RULE_ID,
+        action: {
+          type: 'modifyHeaders',
+          requestHeaders: [
+            { header: 'origin', operation: 'remove' },
+            { header: 'referer', operation: 'remove' },
+          ],
+        },
+        condition: {
+          requestDomains: ['sandbox.doku.com'],
+          requestMethods: ['post'],
+          resourceTypes: ['xmlhttprequest', 'other'],
+        },
+      },
+    ],
+  })
+}
+
+// The call runs here rather than in the panel page: a service-worker fetch is
+// what the declarativeNetRequest header rule applies to.
+async function callDoku(payload: {
+  channel: DokuChannel
+  path: DokuPath
+  body: unknown
+}): Promise<DokuCallResponse> {
+  if (payload.channel !== 'bca' && payload.channel !== 'bca-snap') {
+    return { ok: false, error: 'Unknown DOKU channel.' }
+  }
+  if (payload.path !== 'inquiry' && payload.path !== 'payment') {
+    return { ok: false, error: 'Unknown DOKU call.' }
+  }
+  await ensureDokuRule().catch(() => undefined)
+  try {
+    const res = await fetch(`${DOKU_SIM_BASE}/${payload.channel}/${payload.path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload.body),
+      signal: AbortSignal.timeout(20000),
+    })
+    return { ok: true, status: res.status, body: await res.text() }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    return {
+      ok: false,
+      error: /abort|timeout/i.test(message) ? 'DOKU did not answer within 20 seconds.' : message,
+    }
+  }
+}
+
 async function loadJarvisTasks(force: boolean): Promise<JarvisTasksResponse> {
   const stored = await browser.storage.session.get(JARVIS_TASKS_KEY)
   const cached = stored[JARVIS_TASKS_KEY] as JarvisMyTasks | undefined
@@ -766,7 +830,7 @@ async function loadJarvisTasks(force: boolean): Promise<JarvisTasksResponse> {
 async function handle(
   message: RuntimeMessage,
   sender: { tab?: { id?: number } },
-): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | VideoResponse | ActionResponse | AutoResponse | RecordResponse | NetworkListResponse | JarvisTasksResponse | YopmailReadResponse | RegisterResponse | { ok: true }> {
+): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | VideoResponse | ActionResponse | AutoResponse | RecordResponse | NetworkListResponse | JarvisTasksResponse | YopmailReadResponse | DokuCallResponse | RegisterResponse | { ok: true }> {
   const senderTabId = sender.tab?.id
 
   switch (message.type) {
@@ -1213,6 +1277,8 @@ async function handle(
       return await readYopmail(message.payload)
     case 'qa:yopmail-cancel':
       return cancelYopmail(message.payload.requestId)
+    case 'qa:doku':
+      return await callDoku(message.payload)
     default:
       return { ok: false, error: 'Unknown message' }
   }

@@ -1,0 +1,270 @@
+import { browser } from 'wxt/browser'
+import {
+  DOKU_CHANNELS,
+  cleanVa,
+  paymentPayload,
+  readBill,
+  readPayment,
+  vaValid,
+  type DokuBill,
+  type DokuPayment,
+} from '../../utils/doku'
+import { rupiahFormatter } from '../../utils/idr'
+import { jsonTokens } from '../../utils/json-highlight'
+import type { DokuCallResponse, DokuChannel, DokuPath } from '../../utils/types'
+
+function el<T extends HTMLElement>(id: string): T {
+  const node = document.getElementById(id)
+  if (!node) throw new Error(`Element #${id} not found`)
+  return node as T
+}
+
+// The side panel embeds this page and owns the logo header.
+const embedded = new URLSearchParams(location.search).get('embed') === '1'
+if (embedded) document.body.classList.add('embed')
+
+const ui = {
+  channels: el<HTMLDivElement>('channels'),
+  channelPill: el<HTMLSpanElement>('channel-pill'),
+  form: el<HTMLFormElement>('va-form'),
+  va: el<HTMLInputElement>('va'),
+  inquiry: el<HTMLButtonElement>('inquiry'),
+  status: el<HTMLParagraphElement>('status'),
+  bill: el<HTMLElement>('bill'),
+  billPill: el<HTMLSpanElement>('bill-pill'),
+  billAmount: el<HTMLParagraphElement>('bill-amount'),
+  billRows: el<HTMLDListElement>('bill-rows'),
+  billRaw: el<HTMLDivElement>('bill-raw'),
+  pay: el<HTMLButtonElement>('pay'),
+  payment: el<HTMLElement>('payment'),
+  paymentPill: el<HTMLSpanElement>('payment-pill'),
+  paymentAmount: el<HTMLParagraphElement>('payment-amount'),
+  paymentRows: el<HTMLDListElement>('payment-rows'),
+  paymentRaw: el<HTMLDivElement>('payment-raw'),
+}
+
+type Answer = {
+  status: number
+  raw: string
+  data: Record<string, unknown> | null
+  error?: string
+}
+
+let channel: DokuChannel = 'bca'
+// The queried VA rides with the bill so Pay always echoes what was inspected.
+let bill: { data: DokuBill; va: string } | null = null
+let busy = false
+
+function setStatus(text: string, kind: 'info' | 'ok' | 'warn' | 'error'): void {
+  ui.status.hidden = !text
+  ui.status.textContent = text
+  ui.status.dataset.kind = kind
+}
+
+// The background worker makes the call: DOKU's edge WAF answers 403 to any
+// request whose Origin is chrome-extension://, and the service worker lets a
+// declarativeNetRequest rule drop that header.
+async function call(path: DokuPath, body: unknown): Promise<Answer> {
+  const response = (await browser.runtime
+    .sendMessage({ type: 'qa:doku', payload: { channel, path, body } })
+    .catch(() => undefined)) as DokuCallResponse | undefined
+  if (!response) {
+    return { status: 0, raw: '', data: null, error: 'The background worker did not answer.' }
+  }
+  if (!response.ok) return { status: 0, raw: '', data: null, error: response.error }
+
+  let data: Record<string, unknown> | null = null
+  try {
+    data = JSON.parse(response.body) as Record<string, unknown>
+  } catch {
+    data = null
+  }
+  const answer: Answer = { status: response.status, raw: response.body, data }
+  if (response.status >= 400) {
+    const snippet = response.body
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 140)
+    answer.error = `DOKU answered HTTP ${response.status}.${snippet ? ` ${snippet}` : ''}`
+  }
+  return answer
+}
+
+function money(value: string): string {
+  const amount = Number(value)
+  return value && Number.isFinite(amount) ? `Rp ${rupiahFormatter.format(amount)}` : '-'
+}
+
+function fillRows(list: HTMLDListElement, entries: [string, string][]): void {
+  const fragment = document.createDocumentFragment()
+  for (const [name, value] of entries) {
+    if (!value) continue
+    const term = document.createElement('dt')
+    term.textContent = name
+    const detail = document.createElement('dd')
+    detail.textContent = value
+    fragment.append(term, detail)
+  }
+  list.replaceChildren(fragment)
+}
+
+function fillRaw(target: HTMLElement, text: string): void {
+  const pre = document.createElement('pre')
+  pre.className = 'json'
+  if (!text) pre.textContent = '-'
+  for (const token of text ? jsonTokens(text) : []) {
+    if (!token.cls) {
+      pre.append(token.text)
+      continue
+    }
+    const span = document.createElement('span')
+    span.className = token.cls
+    span.textContent = token.text
+    pre.append(span)
+  }
+  target.replaceChildren(pre)
+}
+
+function setPill(pill: HTMLElement, status: string, text: string): void {
+  const tone = status === '00' ? 'ok' : status ? 'warn' : 'error'
+  pill.dataset.kind = tone
+  pill.textContent = text || (status ? `Status ${status}` : 'Failed')
+}
+
+function reset(): void {
+  bill = null
+  ui.payment.after(ui.bill)
+  ui.bill.hidden = true
+  ui.payment.hidden = true
+  ui.billRows.replaceChildren()
+  ui.billRaw.replaceChildren()
+  ui.paymentRows.replaceChildren()
+  ui.paymentRaw.replaceChildren()
+}
+
+function renderBill(data: DokuBill, raw: string, va: string): void {
+  ui.bill.hidden = false
+  ui.payment.hidden = true
+  setPill(ui.billPill, data.status, data.reason || data.responseMessage)
+  ui.billAmount.textContent = money(data.totalAmount)
+  fillRows(ui.billRows, [
+    ['Customer', data.customerName],
+    ['Virtual Account', va],
+    ['Customer Number', data.customerNumber],
+    ['Company Code', data.companyCode],
+    ['Transaction Type', data.trxType],
+    ['Request ID', data.requestID],
+  ])
+  fillRaw(ui.billRaw, raw)
+
+  const payable = data.status === '00'
+  ui.pay.disabled = !payable
+  ui.pay.textContent = payable ? `Pay ${money(data.totalAmount)}` : 'Not payable'
+}
+
+function renderPayment(data: DokuPayment, raw: string): void {
+  ui.payment.hidden = false
+  setPill(ui.paymentPill, data.status, data.reason || data.responseMessage)
+  ui.paymentAmount.textContent = money(data.paidAmount)
+  fillRows(ui.paymentRows, [
+    ['Paid At', data.paidAt],
+    ['Response', data.responseMessage],
+  ])
+  fillRaw(ui.paymentRaw, raw)
+}
+
+function setChannel(next: DokuChannel): void {
+  channel = next
+  const label = DOKU_CHANNELS.find((item) => item.id === next)?.label ?? next
+  ui.channelPill.textContent = next === 'bca-snap' ? 'BCA · SNAP' : `${label} · Non-SNAP`
+  for (const button of ui.channels.querySelectorAll<HTMLButtonElement>('.channel')) {
+    button.setAttribute('aria-pressed', String(button.dataset.channel === next))
+  }
+  ui.va.placeholder = next === 'bca-snap' ? '1900890000201473' : '1900800000388430'
+  reset()
+  setStatus('', 'ok')
+}
+
+async function inquiry(): Promise<void> {
+  if (busy) return
+  const va = cleanVa(ui.va.value)
+  ui.va.value = va
+  reset()
+  if (!vaValid(va)) {
+    setStatus('Enter a VA number with 10 to 28 digits.', 'error')
+    return
+  }
+
+  busy = true
+  ui.inquiry.disabled = true
+  ui.va.disabled = true
+  setStatus('Sending inquiry to DOKU…', 'info')
+  const answer = await call(
+    'inquiry',
+    channel === 'bca-snap' ? { virtualAccountNo: va } : { vaNumber: va },
+  )
+  busy = false
+  ui.inquiry.disabled = false
+  ui.va.disabled = false
+
+  if (answer.error || !answer.data) {
+    setStatus(answer.error ?? 'DOKU sent a response that is not JSON.', 'error')
+    return
+  }
+  setStatus('', 'ok')
+  const data = readBill(answer.data)
+  bill = { data, va }
+  renderBill(data, answer.raw, va)
+}
+
+async function pay(): Promise<void> {
+  if (busy || !bill || bill.data.status !== '00') return
+  busy = true
+  ui.pay.disabled = true
+  ui.inquiry.disabled = true
+  ui.va.disabled = true
+  setStatus('Sending payment to DOKU…', 'info')
+  const answer = await call('payment', paymentPayload(channel, bill.data, bill.va))
+  busy = false
+  ui.inquiry.disabled = false
+  ui.va.disabled = false
+
+  if (answer.error || !answer.data) {
+    setStatus(answer.error ?? 'DOKU sent a response that is not JSON.', 'error')
+    ui.pay.disabled = false
+    return
+  }
+  const paid = readPayment(answer.data)
+  if (paid.status === '00') {
+    setStatus('', 'ok')
+    ui.pay.textContent = 'Paid'
+    // A successful payment is the answer; lift it above the bill it paid.
+    ui.bill.before(ui.payment)
+    ui.payment.scrollIntoView({ block: 'start' })
+  } else {
+    setStatus('DOKU rejected the payment.', 'warn')
+    ui.pay.disabled = false
+  }
+  renderPayment(paid, answer.raw)
+}
+
+ui.channels.addEventListener('click', (event) => {
+  const target = event.target
+  if (!(target instanceof Element)) return
+  const button = target.closest<HTMLButtonElement>('.channel')
+  const next = button?.dataset.channel
+  if (next === 'bca' || next === 'bca-snap') setChannel(next)
+})
+ui.form.addEventListener('submit', (event) => {
+  event.preventDefault()
+  void inquiry()
+})
+ui.va.addEventListener('input', () => {
+  if (ui.bill.hidden) return
+  reset()
+  setStatus('', 'ok')
+})
+ui.pay.addEventListener('click', () => void pay())
+
+ui.va.focus()

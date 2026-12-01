@@ -234,6 +234,11 @@
           <path d="m15 18-6-6 6-6" />
         </svg>
       </button>
+      <button id="doku-back" class="icon-btn hdr-back" type="button" aria-label="Back from DOKU VA" title="Back from DOKU VA" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+      </button>
       <img class="brand" src="../../assets/logo-mea-dark.png" alt="MEA Digital Marketing" />
       <span class="hdr-sep" aria-hidden="true"></span>
       <div class="hdr-tool">
@@ -1580,6 +1585,15 @@
     </div>
 
     <div class="actions center">
+      <button id="open-doku" type="button" title="Inquiry and pay BCA virtual accounts on DOKU sandbox">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <use href="#i-wallet" />
+        </svg>
+        DOKU VA
+      </button>
+    </div>
+
+    <div class="actions center">
       <button id="open-console" type="button">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m4 17 6-6-6-6" />
@@ -1754,6 +1768,10 @@
 
     <section id="console-page" class="console-page" hidden>
       <iframe id="console-frame" title="Console and API requests" src="about:blank"></iframe>
+    </section>
+
+    <section id="doku-page" class="console-page" hidden>
+      <iframe id="doku-frame" title="DOKU VA sandbox" src="about:blank"></iframe>
     </section>
 
     <script type="module" src="./main.ts"></script>

@@ -197,6 +197,10 @@ const ui = {
   record: el<HTMLButtonElement>('record'),
   viewMobile: el<HTMLButtonElement>('view-mobile'),
   viewDesktop: el<HTMLButtonElement>('view-desktop'),
+  openDoku: el<HTMLButtonElement>('open-doku'),
+  dokuPage: el<HTMLElement>('doku-page'),
+  dokuFrame: el<HTMLIFrameElement>('doku-frame'),
+  dokuBack: el<HTMLButtonElement>('doku-back'),
   openConsole: el<HTMLButtonElement>('open-console'),
   consolePage: el<HTMLElement>('console-page'),
   consoleFrame: el<HTMLIFrameElement>('console-frame'),
@@ -3478,6 +3482,26 @@ function showConsole(open: boolean): void {
   else window.scrollTo(0, consoleScrollY)
 }
 
+let dokuScrollY = 0
+
+function showDoku(open: boolean): void {
+  if (open) {
+    dokuScrollY = window.scrollY
+    window.scrollTo(0, 0)
+    const header = document.querySelector('header')
+    if (header) ui.dokuPage.style.top = `${header.getBoundingClientRect().bottom}px`
+    ui.dokuFrame.src = browser.runtime.getURL('/doku.html?embed=1')
+  } else {
+    // Unload the frame so a half-typed VA does not linger behind the panel.
+    ui.dokuFrame.src = 'about:blank'
+  }
+  ui.dokuPage.hidden = !open
+  ui.dokuBack.hidden = !open
+  document.body.classList.toggle('console-open', open)
+  if (open) ui.dokuFrame.focus()
+  else window.scrollTo(0, dokuScrollY)
+}
+
 let bookmarksScrollY = 0
 
 function bookmarkInitials(name: string): string {
@@ -4223,6 +4247,8 @@ document.addEventListener('click', (event) => {
 })
 ui.viewMobile.addEventListener('click', () => void setViewport('mobile'))
 ui.viewDesktop.addEventListener('click', () => void setViewport('desktop'))
+ui.openDoku.addEventListener('click', () => showDoku(true))
+ui.dokuBack.addEventListener('click', () => showDoku(false))
 ui.openConsole.addEventListener('click', () => showConsole(true))
 ui.consoleBack.addEventListener('click', () => showConsole(false))
 ui.openBookmarks.addEventListener('click', () => showBookmarks(true))

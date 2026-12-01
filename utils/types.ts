@@ -256,6 +256,7 @@ export type RuntimeMessage =
   | { type: 'qa:jarvis-tasks'; payload?: { force?: boolean } }
   | { type: 'qa:yopmail'; payload: { login: string; mailId?: string; requestId: string } }
   | { type: 'qa:yopmail-cancel'; payload: { requestId: string } }
+  | { type: 'qa:doku'; payload: { channel: DokuChannel; path: DokuPath; body: unknown } }
   | { type: 'qa:insert-value'; payload: { value: string } }
   | { type: 'qa:register'; payload: RegisterPayload }
 
@@ -280,6 +281,14 @@ export type YopmailReadMessage = {
 export type YopmailReadResponse =
   | { ok: true; mails: YopmailMail[]; mail: YopmailMailBody | null }
   | { ok: false; error: string; reason?: 'captcha' | 'timeout' | 'cancelled' }
+
+export type DokuChannel = 'bca' | 'bca-snap'
+
+export type DokuPath = 'inquiry' | 'payment'
+
+export type DokuCallResponse =
+  | { ok: true; status: number; body: string }
+  | { ok: false; error: string }
 
 export type JarvisFetchMessage = { type: 'jarvis:fetch' }
 
