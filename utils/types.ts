@@ -282,7 +282,14 @@ export type YopmailReadResponse =
   | { ok: true; mails: YopmailMail[]; mail: YopmailMailBody | null }
   | { ok: false; error: string; reason?: 'captcha' | 'timeout' | 'cancelled' }
 
-export type DokuChannel = 'bca' | 'bca-snap'
+export type DokuChannel =
+  | 'bca'
+  | 'bca-snap'
+  | 'bri-snap'
+  | 'bni-snap'
+  | 'bsi-snap'
+  | 'permata-snap'
+  | 'mandiri-snap'
 
 export type DokuPath = 'inquiry' | 'payment'
 

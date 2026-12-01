@@ -32,7 +32,7 @@ import type {
   YopmailReadResponse,
 } from '../utils/types'
 import { cleanLogin, inboxUrl, loginValid } from '../utils/yopmail'
-import { DOKU_SIM_BASE } from '../utils/doku'
+import { DOKU_CHANNELS, DOKU_SIM_BASE } from '../utils/doku'
 import {
   AUTO_PROTOCOL,
   appointmentError,
@@ -748,7 +748,7 @@ async function callDoku(payload: {
   path: DokuPath
   body: unknown
 }): Promise<DokuCallResponse> {
-  if (payload.channel !== 'bca' && payload.channel !== 'bca-snap') {
+  if (!DOKU_CHANNELS.some((item) => item.id === payload.channel)) {
     return { ok: false, error: 'Unknown DOKU channel.' }
   }
   if (payload.path !== 'inquiry' && payload.path !== 'payment') {

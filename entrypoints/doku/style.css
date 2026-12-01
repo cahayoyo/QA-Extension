@@ -144,8 +144,18 @@ p {
 
 .channels {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 10px;
+}
+
+.amount-row {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
 }
 
 .channel {

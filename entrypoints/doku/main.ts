@@ -26,6 +26,8 @@ if (embedded) document.body.classList.add('embed')
 const ui = {
   channels: el<HTMLDivElement>('channels'),
   channelPill: el<HTMLSpanElement>('channel-pill'),
+  amountRow: el<HTMLLabelElement>('amount-row'),
+  amount: el<HTMLInputElement>('amount'),
   clear: el<HTMLButtonElement>('clear'),
   form: el<HTMLFormElement>('va-form'),
   va: el<HTMLInputElement>('va'),
@@ -55,6 +57,12 @@ let channel: DokuChannel = 'bca'
 // The queried VA rides with the bill so Pay always echoes what was inspected.
 let bill: { data: DokuBill; va: string } | null = null
 let busy = false
+
+// Mandiri asks for the amount on inquiry, so remember the last one instead of
+// retyping it every run. 10000 is the simulator's minimum.
+const AMOUNT_KEY = 'doku:mandiri-amount'
+const MIN_AMOUNT = 10_000
+ui.amount.value = localStorage.getItem(AMOUNT_KEY) ?? String(MIN_AMOUNT)
 
 function setStatus(text: string, kind: 'info' | 'ok' | 'warn' | 'error'): void {
   ui.status.hidden = !text
@@ -157,6 +165,7 @@ function renderBill(data: DokuBill, raw: string, va: string): void {
     ['Customer Number', data.customerNumber],
     ['Company Code', data.companyCode],
     ['Transaction Type', data.trxType],
+    ['Transaction ID', data.trxId],
     ['Request ID', data.requestID],
   ])
   fillRaw(ui.billRaw, raw)
@@ -179,12 +188,16 @@ function renderPayment(data: DokuPayment, raw: string): void {
 
 function setChannel(next: DokuChannel): void {
   channel = next
-  const label = DOKU_CHANNELS.find((item) => item.id === next)?.label ?? next
-  ui.channelPill.textContent = next === 'bca-snap' ? 'BCA · SNAP' : `${label} · Non-SNAP`
+  const meta = DOKU_CHANNELS.find((item) => item.id === next)
+  const label = meta?.label ?? next
+  ui.channelPill.textContent = next.endsWith('-snap')
+    ? `${label.replace(/\s*SNAP$/, '')} · SNAP`
+    : `${label} · Non-SNAP`
   for (const button of ui.channels.querySelectorAll<HTMLButtonElement>('.channel')) {
     button.setAttribute('aria-pressed', String(button.dataset.channel === next))
   }
-  ui.va.placeholder = next === 'bca-snap' ? '1900890000201473' : '1900800000388430'
+  ui.va.placeholder = meta?.sample ?? ''
+  ui.amountRow.hidden = next !== 'mandiri-snap'
   reset()
   setStatus('', 'ok')
 }
@@ -199,13 +212,29 @@ async function inquiry(): Promise<void> {
     return
   }
 
+  // Mandiri is an open bill: DOKU builds the bill from the amount we send.
+  let amount = 0
+  if (channel === 'mandiri-snap') {
+    amount = Number(ui.amount.value.replace(/\D/g, ''))
+    if (!Number.isFinite(amount) || amount < MIN_AMOUNT) {
+      setStatus(`Mandiri needs an amount of at least Rp ${rupiahFormatter.format(MIN_AMOUNT)}.`, 'error')
+      return
+    }
+    ui.amount.value = String(amount)
+    localStorage.setItem(AMOUNT_KEY, String(amount))
+  }
+
   busy = true
   ui.inquiry.disabled = true
   ui.va.disabled = true
   setStatus('Sending inquiry to DOKU…', 'info')
   const answer = await call(
     'inquiry',
-    channel === 'bca-snap' ? { virtualAccountNo: va } : { vaNumber: va },
+    channel === 'mandiri-snap'
+      ? { virtualAccountNo: va, amount, currency: 'IDR' }
+      : channel.endsWith('-snap')
+        ? { virtualAccountNo: va }
+        : { vaNumber: va },
   )
   busy = false
   ui.inquiry.disabled = false
@@ -257,17 +286,23 @@ ui.clear.addEventListener('click', () => {
   reset()
   setStatus('', 'ok')
 })
-ui.channels.addEventListener('click', (event) => {  const target = event.target
+ui.channels.addEventListener('click', (event) => {
+  const target = event.target
   if (!(target instanceof Element)) return
   const button = target.closest<HTMLButtonElement>('.channel')
   const next = button?.dataset.channel
-  if (next === 'bca' || next === 'bca-snap') setChannel(next)
+  if (DOKU_CHANNELS.some((item) => item.id === next)) setChannel(next as DokuChannel)
 })
 ui.form.addEventListener('submit', (event) => {
   event.preventDefault()
   void inquiry()
 })
 ui.va.addEventListener('input', () => {
+  if (ui.bill.hidden) return
+  reset()
+  setStatus('', 'ok')
+})
+ui.amount.addEventListener('input', () => {
   if (ui.bill.hidden) return
   reset()
   setStatus('', 'ok')

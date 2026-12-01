@@ -12,7 +12,7 @@
       <img class="doku" src="../../assets/logo-doku.png" alt="DOKU" />
       <div class="head-title">
         <h1>VA Sandbox</h1>
-        <p>Inquiry and pay a BCA virtual account without opening the DOKU simulator.</p>
+        <p>Inquiry and pay a bank virtual account without opening the DOKU simulator.</p>
       </div>
       <span id="channel-pill" class="pill">BCA · Non-SNAP</span>
     </header>
@@ -31,9 +31,14 @@
             Clear
           </button>
         </div>
-        <div id="channels" class="channels" role="group" aria-label="BCA channel">
+        <div id="channels" class="channels" role="group" aria-label="Bank channel">
           <button class="channel" type="button" data-channel="bca" aria-pressed="true">BCA Non-SNAP</button>
           <button class="channel" type="button" data-channel="bca-snap" aria-pressed="false">BCA SNAP</button>
+          <button class="channel" type="button" data-channel="bri-snap" aria-pressed="false">BRI SNAP</button>
+          <button class="channel" type="button" data-channel="bni-snap" aria-pressed="false">BNI SNAP</button>
+          <button class="channel" type="button" data-channel="bsi-snap" aria-pressed="false">BSI SNAP</button>
+          <button class="channel" type="button" data-channel="permata-snap" aria-pressed="false">PERMATA SNAP</button>
+          <button class="channel" type="button" data-channel="mandiri-snap" aria-pressed="false">MANDIRI SNAP</button>
         </div>
         <form id="va-form" class="form" autocomplete="off">
           <input
@@ -42,7 +47,7 @@
             autocomplete="off"
             spellcheck="false"
             placeholder="1900800000388430"
-            aria-label="BCA virtual account number"
+            aria-label="Virtual account number"
           />
           <button id="inquiry" class="primary" type="submit">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -52,6 +57,16 @@
             Inquiry
           </button>
         </form>
+        <label id="amount-row" class="amount-row" hidden>
+          Open bill amount (IDR)
+          <input
+            id="amount"
+            inputmode="numeric"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Open bill amount in rupiah"
+          />
+        </label>
         <p id="status" class="status" role="status" hidden></p>
       </section>
 

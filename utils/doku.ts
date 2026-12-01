@@ -6,9 +6,14 @@ export const DOKU_SIM_BASE = 'https://sandbox.doku.com/doku/simulator/v1'
 
 export type DokuReason = { indonesian?: string; indonesia?: string; english?: string }
 
-export const DOKU_CHANNELS: { id: DokuChannel; label: string }[] = [
-  { id: 'bca', label: 'BCA' },
-  { id: 'bca-snap', label: 'BCA SNAP' },
+export const DOKU_CHANNELS: { id: DokuChannel; label: string; sample: string }[] = [
+  { id: 'bca', label: 'BCA', sample: '1900800000388430' },
+  { id: 'bca-snap', label: 'BCA SNAP', sample: '1900890000201473' },
+  { id: 'bri-snap', label: 'BRI SNAP', sample: '1392560000646779' },
+  { id: 'bni-snap', label: 'BNI SNAP', sample: '8492300000071865' },
+  { id: 'bsi-snap', label: 'BSI SNAP', sample: '2020200000007800' },
+  { id: 'permata-snap', label: 'PERMATA SNAP', sample: '8856600000703119' },
+  { id: 'mandiri-snap', label: 'MANDIRI SNAP', sample: '8618800000134449' },
 ]
 
 // Normalised inquiry, so the page renders non-SNAP and SNAP the same way.
@@ -25,6 +30,7 @@ export type DokuBill = {
   subCompany: string
   requestID: string
   trxType: string
+  trxId: string
 }
 
 export type DokuPayment = {
@@ -65,10 +71,12 @@ function currencyValue(value: unknown): string {
 
 export function readBill(data: Json): DokuBill {
   const va = vaData(data)
+  const responseCode = text(data.responseCode)
   return {
-    status: text(va.inquiryStatus),
+    // BNI SNAP sends no inquiryStatus; its success code is the only signal.
+    status: text(va.inquiryStatus) || (responseCode === '2002400' ? '00' : ''),
     reason: reasonText(va.inquiryReason),
-    responseCode: text(data.responseCode),
+    responseCode,
     responseMessage: text(data.responseMessage),
     customerName: text(va.virtualAccountName || va.customerName),
     customerNumber: text(va.customerNo || va.customerNumber),
@@ -78,15 +86,18 @@ export function readBill(data: Json): DokuBill {
     subCompany: text(va.subCompany),
     requestID: text(va.inquiryRequestId || va.requestID),
     trxType: text(va.virtualAccountTrxType),
+    trxId: text(va.trxId),
   }
 }
 
 export function readPayment(data: Json): DokuPayment {
   const va = vaData(data)
+  const responseCode = text(data.responseCode)
   return {
-    status: text(va.paymentFlagStatus),
+    // BNI SNAP sends no paymentFlagStatus; same fallback as inquiry.
+    status: text(va.paymentFlagStatus) || (responseCode === '2002500' ? '00' : ''),
     reason: reasonText(va.paymentFlagReason),
-    responseCode: text(data.responseCode),
+    responseCode,
     responseMessage: text(data.responseMessage),
     paidAmount: amountValue(va.paidAmount),
     paidAt: text(va.trxDateTime || va.transactionDate),
@@ -104,15 +115,29 @@ export function vaValid(va: string): boolean {
 
 // The payment call echoes the bill DOKU returned. Non-SNAP drops the cents from
 // totalAmount ("199270.00" -> "199270"); SNAP sends the amount twice, with and
-// without cents, and keeps billingNumber empty for a plain VA.
+// without cents, and keeps billingNumber empty for a plain VA. Mandiri is an
+// open bill: it takes the amount as a number plus the customer name.
 export function paymentPayload(
   channel: DokuChannel,
   bill: DokuBill,
   va: string,
-): Record<string, string> {
+): Record<string, string | number> {
   const totalAmount = bill.totalAmount || '0'
   const amount = String(Number(totalAmount))
-  if (channel === 'bca-snap') {
+  if (channel === 'mandiri-snap') {
+    return {
+      amount: Number(amount),
+      paymentRequestId: bill.requestID,
+      virtualAccountName: bill.customerName,
+      virtualAccountNo: va,
+      virtualAccountTrxType: bill.trxType,
+      totalAmount: Number(amount),
+      billingNumber: '',
+      customerName: bill.customerName,
+      currency: bill.currency || 'IDR',
+    }
+  }
+  if (channel.endsWith('-snap')) {
     return {
       amount,
       paymentRequestId: bill.requestID,
@@ -121,6 +146,8 @@ export function paymentPayload(
       virtualAccountTrxType: bill.trxType,
       totalAmount,
       billingNumber: '',
+      // BNI SNAP bills the trxId from inquiry; other channels do not send it.
+      ...(bill.trxId ? { trxId: bill.trxId } : {}),
     }
   }
   const payload: Record<string, string> = {
