@@ -26,6 +26,7 @@ if (embedded) document.body.classList.add('embed')
 const ui = {
   channels: el<HTMLDivElement>('channels'),
   channelPill: el<HTMLSpanElement>('channel-pill'),
+  clear: el<HTMLButtonElement>('clear'),
   form: el<HTMLFormElement>('va-form'),
   va: el<HTMLInputElement>('va'),
   inquiry: el<HTMLButtonElement>('inquiry'),
@@ -136,6 +137,7 @@ function reset(): void {
   bill = null
   ui.payment.after(ui.bill)
   ui.bill.hidden = true
+  ui.clear.hidden = true
   ui.payment.hidden = true
   ui.billRows.replaceChildren()
   ui.billRaw.replaceChildren()
@@ -145,6 +147,7 @@ function reset(): void {
 
 function renderBill(data: DokuBill, raw: string, va: string): void {
   ui.bill.hidden = false
+  ui.clear.hidden = false
   ui.payment.hidden = true
   setPill(ui.billPill, data.status, data.reason || data.responseMessage)
   ui.billAmount.textContent = money(data.totalAmount)
@@ -249,8 +252,12 @@ async function pay(): Promise<void> {
   renderPayment(paid, answer.raw)
 }
 
-ui.channels.addEventListener('click', (event) => {
-  const target = event.target
+ui.clear.addEventListener('click', () => {
+  if (busy) return
+  reset()
+  setStatus('', 'ok')
+})
+ui.channels.addEventListener('click', (event) => {  const target = event.target
   if (!(target instanceof Element)) return
   const button = target.closest<HTMLButtonElement>('.channel')
   const next = button?.dataset.channel
