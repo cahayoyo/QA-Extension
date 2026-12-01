@@ -4,7 +4,7 @@ export default defineConfig({
   manifest: {
     name: 'MEA Toolkit',
     description: 'QA toolkit for Linkreator: capture, generate, and report bugs.',
-    version: '1.2.3',
+    version: '1.2.4',
     permissions: [
       'storage',
       'unlimitedStorage',
