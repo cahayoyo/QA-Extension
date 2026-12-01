@@ -65,7 +65,7 @@ p {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.015em;
   color: #ffffff;
@@ -141,14 +141,14 @@ p {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   color: #ffffff;
 }
 
 .card-ico {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   color: #a78bfa;
 }
 
@@ -530,7 +530,6 @@ body.embed .head {
 }
 
 body.embed .head-title h1 {
-  font-size: 17px;
   gap: 8px;
 }
 
