@@ -1056,7 +1056,6 @@ button.danger:hover {
 
 #shot,
 #record,
-#view-desktop,
 #view-mobile {
   color: #ffffff;
   border-color: rgba(255, 255, 255, 0.18);
@@ -1065,11 +1064,9 @@ button.danger:hover {
 
 #shot,
 #record,
-#view-desktop,
 #view-mobile,
 #shot svg,
 #record svg,
-#view-desktop svg,
 #view-mobile svg {
   color: #ffffff;
 }
@@ -1089,15 +1086,6 @@ button.danger:hover {
 
 #record:hover {
   background: linear-gradient(135deg, #17bdae, #0f9a90);
-  border-color: rgba(255, 255, 255, 0.34);
-}
-
-#view-desktop {
-  background: linear-gradient(135deg, #2a6fe4, #1b52c2);
-}
-
-#view-desktop:hover {
-  background: linear-gradient(135deg, #3a80f2, #2260d4);
   border-color: rgba(255, 255, 255, 0.34);
 }
 

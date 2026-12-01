@@ -50,7 +50,6 @@ import {
   listNetwork,
 } from '../utils/network-log'
 import { JARVIS_BASE, pickJarvisTasks } from '../utils/jarvis'
-import { fitWindowBounds, type ViewportSnapshot } from '../utils/viewport'
 import { QA_MENUS, qaMenuId, qaMenuLabel, qaValue, type QaMenuGroup } from '../utils/qa-data'
 
 // Steps are small, so keep enough of them that API groups from the start of a
@@ -61,10 +60,8 @@ const STATE_PREFIX = 'qa:state:'
 const AUTO_PREFIX = 'qa:auto:'
 const VIDEO_KEY = 'qa:video'
 const CLIP_KEY = 'qa:video-clip'
-const VIEWPORT_KEY = 'qa:viewport'
 const JARVIS_TASKS_KEY = 'qa:jarvis-tasks'
 const JARVIS_TTL_MS = 5 * 60 * 1000
-const MOBILE_VIEWPORT = { width: 425, height: 765 }
 // Get Data no longer needs an open tab. It opens a hidden tab, waits for the
 // content script, then closes it again, the same way the Yopmail reader works.
 const AUTO_TAB_ATTEMPTS = 30
@@ -1069,95 +1066,6 @@ async function handle(
         const text = error instanceof Error ? error.message : String(error)
         return { ok: false, error: `${text}. Click the extension icon first, then try again.` }
       }
-    }
-    case 'qa:viewport': {
-      const tabId = await activeTabId()
-      if (tabId == null) return { ok: false, error: 'No active tab to resize' }
-
-      const tab = await browser.tabs.get(tabId)
-      const windowId = tab.windowId
-      const win = await browser.windows.get(windowId)
-      const saved = (await browser.storage.session.get(VIEWPORT_KEY))[VIEWPORT_KEY] as
-        | ViewportSnapshot
-        | undefined
-
-      if (message.payload.mode === 'desktop') {
-        if (!saved || saved.windowId !== windowId) return { ok: true }
-        try {
-          if (saved.state !== 'normal') {
-            // Restore maximized/fullscreen windows through their state. Their
-            // saved bounds are the full-screen frame, so applying that width
-            // while the window keeps the mobile position (for example after it
-            // was snapped to one side) leaves less than half of it on screen,
-            // which Chrome rejects as "Invalid value for bounds".
-            await browser.windows.update(windowId, { state: saved.state as never })
-          } else {
-            const displays = await browser.system.display.getInfo()
-            await browser.windows.update(
-              windowId,
-              fitWindowBounds(
-                {
-                  left: saved.left ?? win.left ?? 0,
-                  top: saved.top,
-                  width: saved.width,
-                  height: saved.height,
-                },
-                displays,
-              ),
-            )
-          }
-        } catch (error) {
-          return { ok: false, error: `The window could not be restored: ${errorText(error)}` }
-        }
-        await browser.storage.session.remove(VIEWPORT_KEY)
-        return { ok: true }
-      }
-
-      // Window size includes browser chrome, so add the current chrome offset to
-      // get the requested viewport rather than the requested window size.
-      const page = await requestPage(tabId)
-      const chromeWidth = Math.max(0, (win.width ?? 0) - (page?.viewport.width ?? 0))
-
-      // Mobile height fills the display work area (excludes the taskbar). The
-      // panel value is only a fallback: page-level screen.availHeight scales with
-      // page zoom and overshoots, which pushes the window under the taskbar.
-      const displays = await browser.system.display.getInfo()
-      const display =
-        displays.find((d) => Math.abs((win.left ?? 0) - d.bounds.left) < d.bounds.width) ?? displays[0]
-      const height =
-        display?.workArea.height ?? message.payload.screenHeight ?? MOBILE_VIEWPORT.height
-
-      // keep the first desktop size so Desktop View restores it, not the mobile one
-      if (!saved || saved.windowId !== windowId) {
-        await browser.storage.session.set({
-          [VIEWPORT_KEY]: {
-            windowId,
-            left: win.left ?? 0,
-            width: win.width ?? 0,
-            height: win.height ?? 0,
-            top: win.top ?? 0,
-            state: win.state ?? 'normal',
-          },
-        })
-      }
-      // a maximized window ignores width/height until it is normal again
-      if (win.state && win.state !== 'normal') {
-        await browser.windows.update(windowId, { state: 'normal' })
-      }
-      try {
-        // shortcut: Chrome clamps to its own minimum window width, so 425 may
-        // not be reachable on every platform. Use debugger emulation if exact
-        // mobile viewports are required.
-        await browser.windows.update(windowId, {
-          width: MOBILE_VIEWPORT.width + chromeWidth,
-          height,
-          top: display?.workArea.top ?? 0,
-        })
-      } catch (error) {
-        const text = error instanceof Error ? error.message : String(error)
-        return { ok: false, error: `The window could not be resized: ${text}` }
-      }
-      return { ok: true }
     }
     case 'qa:tab-capture': {
       let { tabId } = message.payload

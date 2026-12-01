@@ -237,7 +237,6 @@ export type RuntimeMessage =
   | { type: 'qa:network-reset' }
   | { type: 'qa:clear' }
   | { type: 'qa:screenshot' }
-  | { type: 'qa:viewport'; payload: { mode: 'mobile' | 'desktop'; screenHeight?: number } }
   | { type: 'qa:video-start' }
   | { type: 'qa:video-source' }
   | { type: 'qa:video-stop' }
@@ -368,6 +367,11 @@ export type VideoResponse = {
   state?: VideoState | null
   clip?: VideoClip | null
 }
+
+// Toggles the device frame overlay injected into the Linkreator page itself.
+// Framing the page from its own origin keeps the login session and passes
+// X-Frame-Options: SAMEORIGIN.
+export type DevicePreviewMessage = { type: 'qa:device-preview' }
 
 export type OffscreenResponse = {
   ok: boolean

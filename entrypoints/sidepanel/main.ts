@@ -82,9 +82,9 @@ import {
   PRODUCT_NAMES,
 } from '../../utils/product-names'
 import type {
-  ActionResponse,
   AppointmentMode,
   AppointmentOnline,
+  DevicePreviewMessage,
   AutoConfig,
   AutoJob,
   AutoResponse,
@@ -202,7 +202,6 @@ const ui = {
   removeShot: el<HTMLButtonElement>('remove-shot'),
   record: el<HTMLButtonElement>('record'),
   viewMobile: el<HTMLButtonElement>('view-mobile'),
-  viewDesktop: el<HTMLButtonElement>('view-desktop'),
   openDoku: el<HTMLButtonElement>('open-doku'),
   dokuPage: el<HTMLElement>('doku-page'),
   dokuFrame: el<HTMLIFrameElement>('doku-frame'),
@@ -3462,15 +3461,23 @@ async function downloadShot(): Promise<void> {
   }
 }
 
-async function setViewport(mode: 'mobile' | 'desktop'): Promise<void> {
+// The overlay lives in the page itself so the frame is same-origin and keeps
+// the login session. The content script toggles it on a second press.
+async function openDevicePreview(): Promise<void> {
+  if (captureTabId == null) await refresh()
+  if (captureTabId == null) {
+    alert('Open a Linkreator page first.')
+    return
+  }
   try {
-    const response = (await browser.runtime.sendMessage({
-      type: 'qa:viewport',
-      payload: { mode, screenHeight: screen.availHeight },
-    })) as ActionResponse
-    if (!response?.ok) alert(response?.error ?? 'The window could not be resized')
-  } catch (error) {
-    alert(String(error))
+    // The frame opens in the page itself, so show that tab first.
+    await browser.tabs.update(captureTabId, { active: true })
+    const response = (await browser.tabs.sendMessage(captureTabId, {
+      type: 'qa:device-preview',
+    } satisfies DevicePreviewMessage)) as { ok?: boolean; error?: string } | undefined
+    if (!response?.ok) alert(response?.error ?? 'The device frame could not open on this page.')
+  } catch {
+    alert('Mobile View works on Linkreator pages. Open one, reload it, then try again.')
   }
 }
 
@@ -4258,8 +4265,7 @@ document.addEventListener('click', (event) => {
   if (ui.aiModelMenu.contains(target) || ui.aiModelToggle.contains(target)) return
   showAiModelMenu(false)
 })
-ui.viewMobile.addEventListener('click', () => void setViewport('mobile'))
-ui.viewDesktop.addEventListener('click', () => void setViewport('desktop'))
+ui.viewMobile.addEventListener('click', () => void openDevicePreview())
 ui.openDoku.addEventListener('click', () => showDoku(true))
 ui.dokuBack.addEventListener('click', () => showDoku(false))
 ui.openConsole.addEventListener('click', () => {
