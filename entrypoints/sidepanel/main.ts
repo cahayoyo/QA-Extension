@@ -365,10 +365,11 @@ const ui = {
   regName: el<HTMLInputElement>('reg-name'),
   regEmail: el<HTMLInputElement>('reg-email'),
   regPassword: el<HTMLInputElement>('reg-password'),
+  regPasswordToggle: el<HTMLButtonElement>('reg-password-toggle'),
   regPhone: el<HTMLInputElement>('reg-phone'),
   regPhoneRefresh: el<HTMLButtonElement>('reg-phone-refresh'),
   regCreate: el<HTMLButtonElement>('reg-create'),
-  regStatus: el<HTMLParagraphElement>('reg-status'),
+  regStatus: el<HTMLDivElement>('reg-status'),
   mailLogin: el<HTMLInputElement>('mail-login'),
   mailFetch: el<HTMLButtonElement>('mail-fetch'),
   mailFetchLabel: el<HTMLSpanElement>('mail-fetch-label'),
@@ -2352,30 +2353,46 @@ async function copyCode(button: HTMLButtonElement): Promise<void> {
   }
 }
 
-let regAutoEmail = ''
-
-// One phone number per account: 081 + 7 digits keeps it 10 characters.
+// One phone number per account: 081 + random digits, 10 to 12 characters.
 function randomPhone(): string {
+  const length = 10 + Math.floor(Math.random() * 3)
   let phone = '081'
-  while (phone.length < 10) phone += Math.floor(Math.random() * 10)
+  while (phone.length < length) phone += Math.floor(Math.random() * 10)
   return phone
 }
 
 function freshAccountFields(): void {
-  const name = `qa${Date.now().toString(36)}${Math.random().toString(36).slice(2, 4)}`
-  ui.regName.value = name
-  regAutoEmail = `${name}@yopmail.com`
-  ui.regEmail.value = regAutoEmail
+  ui.regName.value = ''
+  ui.regEmail.value = '@yopmail.com'
   ui.regPhone.value = randomPhone()
 }
 
-// Keep the Yopmail address in step with the name until it is edited by hand.
+// The Yopmail address always mirrors the name: name@yopmail.com.
 function syncAccountEmail(): void {
-  const email = ui.regEmail.value.trim()
-  if (email && email !== regAutoEmail) return
   const name = ui.regName.value.trim()
-  regAutoEmail = name ? `${name}@yopmail.com` : ''
-  ui.regEmail.value = regAutoEmail
+  ui.regEmail.value = name ? `${name}@yopmail.com` : '@yopmail.com'
+}
+
+function accountStatus(tone: 'ok' | 'error' | 'busy', title: string, detail = ''): void {
+  ui.regStatus.hidden = false
+  ui.regStatus.className = tone
+  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  icon.setAttribute('class', 'reg-status-ico')
+  icon.setAttribute('aria-hidden', 'true')
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use')
+  use.setAttribute('href', tone === 'ok' ? '#i-check' : tone === 'error' ? '#i-alert' : '#i-refresh')
+  icon.append(use)
+  const body = document.createElement('div')
+  body.className = 'reg-status-body'
+  const strong = document.createElement('strong')
+  strong.textContent = title
+  body.append(strong)
+  if (detail) {
+    const span = document.createElement('span')
+    span.textContent = detail
+    body.append(span)
+  }
+  ui.regStatus.replaceChildren(icon, body)
 }
 
 async function createAccount(): Promise<void> {
@@ -2386,36 +2403,33 @@ async function createAccount(): Promise<void> {
     return
   }
   const name = ui.regName.value.trim()
-  const email = ui.regEmail.value.trim() || `${name}@yopmail.com`
+  const typedEmail = ui.regEmail.value.trim()
+  const email =
+    !typedEmail || typedEmail === '@yopmail.com' ? `${name}@yopmail.com` : typedEmail
   const password = ui.regPassword.value
   const phone = ui.regPhone.value.trim()
-  const show = (message: string, error = false): void => {
-    ui.regStatus.hidden = false
-    ui.regStatus.classList.toggle('error', error)
-    ui.regStatus.textContent = message
-  }
   if (!name || !email || !password || !phone) {
-    show('Fill name, email, password, and phone.', true)
+    accountStatus('error', 'Account not created', 'Fill name, email, password, and phone.')
     return
   }
   ui.regCreate.disabled = true
   ui.regCreate.textContent = 'Creating…'
-  show(`Creating ${email}…`)
+  accountStatus('busy', 'Creating account…', email)
   try {
     const response = (await browser.runtime.sendMessage({
       type: 'qa:register',
       payload: { name, email, password, phone },
     })) as RegisterResponse | undefined
     if (!response?.ok) {
-      show(response?.error ?? 'Failed to create the account.', true)
+      accountStatus('error', 'Account not created', response?.error ?? 'The request failed.')
       return
     }
-    show(`Created ${response.email} (user ${response.userId}).`)
+    accountStatus('ok', 'Account created', `${response.email} · user ${response.userId}`)
     ui.mailLogin.value = response.email
     void browser.storage.local.set({ 'qa:mail-login': response.email })
     freshAccountFields()
   } catch (error) {
-    show(`Failed to create the account: ${String(error)}`, true)
+    accountStatus('error', 'Account not created', String(error))
   } finally {
     ui.regCreate.disabled = false
     ui.regCreate.textContent = 'Create Account'
@@ -2426,6 +2440,15 @@ freshAccountFields()
 ui.regName.addEventListener('input', syncAccountEmail)
 ui.regPhoneRefresh.addEventListener('click', () => {
   ui.regPhone.value = randomPhone()
+})
+ui.regPasswordToggle.addEventListener('click', () => {
+  const show = ui.regPassword.type === 'password'
+  ui.regPassword.type = show ? 'text' : 'password'
+  ui.regPasswordToggle.classList.toggle('shown', show)
+  const label = show ? 'Hide password' : 'Show password'
+  ui.regPasswordToggle.title = label
+  ui.regPasswordToggle.setAttribute('aria-label', label)
+  ui.regPasswordToggle.setAttribute('aria-pressed', String(show))
 })
 ui.regCreate.addEventListener('click', () => void createAccount())
 
