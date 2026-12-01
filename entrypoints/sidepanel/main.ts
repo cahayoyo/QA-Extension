@@ -3047,13 +3047,13 @@ function renderAuto(): void {
 }
 
 const PRESET_IMAGES = {
-  digital: '/preset/cover-digital.webp',
-  group_chat: '/preset/cover-groupchat.webp',
-  event: '/preset/cover-event.webp',
-  physical: '/preset/cover-fisik.webp',
-  appointment: '/preset/cover-appointment.webp',
-  course: '/preset/cover-kelasonline.webp',
-  donation: '/preset/cover-donasi.webp',
+  digital: '/preset/cover-digital.jpg',
+  group_chat: '/preset/cover-groupchat.jpg',
+  event: '/preset/cover-event.jpg',
+  physical: '/preset/cover-fisik.jpg',
+  appointment: '/preset/cover-appointment.jpg',
+  course: '/preset/cover-kelasonline.jpg',
+  donation: '/preset/cover-donasi.jpg',
 } as const satisfies Record<ProductType, string>
 
 // The site only accepts uploads from its own storage, so hand the bundled images
