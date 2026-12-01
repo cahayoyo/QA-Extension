@@ -21,6 +21,9 @@ type View = {
   phone: HTMLElement
   screen: HTMLElement
   frame: HTMLIFrameElement
+  title: HTMLElement
+  titleName: HTMLElement
+  titleSize: HTMLElement
   size: HTMLElement
   list: HTMLElement
   form: HTMLFormElement
@@ -34,13 +37,19 @@ type View = {
 const MARKUP = `
   <div class="root">
     <section class="stage" aria-label="Device preview">
-      <div class="phone">
-        <span class="side power" aria-hidden="true"></span>
-        <span class="side volup" aria-hidden="true"></span>
-        <span class="side voldown" aria-hidden="true"></span>
-        <div class="screen">
-          <iframe title="Device preview"></iframe>
-          <span class="island" aria-hidden="true"></span>
+      <div class="device">
+        <div class="device-title">
+          <span class="device-name"></span>
+          <span class="device-size"></span>
+        </div>
+        <div class="phone">
+          <span class="side power" aria-hidden="true"></span>
+          <span class="side volup" aria-hidden="true"></span>
+          <span class="side voldown" aria-hidden="true"></span>
+          <div class="screen">
+            <iframe title="Device preview"></iframe>
+            <span class="island" aria-hidden="true"></span>
+          </div>
         </div>
       </div>
     </section>
@@ -70,10 +79,6 @@ const MARKUP = `
         </div>
       </form>
       <button class="new" type="button">+ Custom preset</button>
-      <p class="hint">
-        The page runs inside its own frame, so the login session stays. Scrolling and typing
-        inside the screen control this page.
-      </p>
     </aside>
   </div>
 `
@@ -105,13 +110,18 @@ function fit(): void {
   if (!view) return
   const boxWidth = preset.width + BEZEL * 2
   const boxHeight = preset.height + BEZEL * 2
+  // The title sits above the phone and is part of screenshots, so it keeps its
+  // own size while the phone around it shrinks.
+  const chromeHeight = view.title.offsetHeight + 12
   const scale = deviceScale(
     boxWidth,
     boxHeight,
     Math.max(180, view.stage.clientWidth - 56),
-    Math.max(180, view.stage.clientHeight - 56),
+    Math.max(180, view.stage.clientHeight - 48 - chromeHeight),
   )
   view.phone.style.transform = `scale(${scale})`
+  // transform-origin is top center, so drop the unused layout height
+  view.phone.style.marginBottom = `${Math.round(-boxHeight * (1 - scale))}px`
 }
 
 function applyLayout(): void {
@@ -129,6 +139,8 @@ function applyLayout(): void {
   view.phone.classList.toggle('notch', preset.notch === true && !landscape)
   view.screen.style.width = `${width}px`
   view.screen.style.height = `${height}px`
+  view.titleName.textContent = preset.name
+  view.titleSize.textContent = `${width} × ${height}`
   view.size.textContent = `${width} × ${height}`
   fit()
 }
@@ -182,7 +194,9 @@ function group(title: string, items: DevicePreset[]): HTMLElement {
 
 function renderPresets(): void {
   if (!view) return
-  view.list.replaceChildren(group('Popular phones', DEVICE_PRESETS))
+  const personal = DEVICE_PRESETS.filter((item) => item.personal)
+  view.list.replaceChildren(group('Popular phones', DEVICE_PRESETS.filter((item) => !item.personal)))
+  if (personal.length) view.list.append(group('My devices', personal))
   if (customDevices.length) view.list.append(group('Custom', customDevices))
 }
 
@@ -271,6 +285,9 @@ async function open(): Promise<void> {
     phone: node<HTMLElement>(shadow, '.phone'),
     screen: node<HTMLElement>(shadow, '.screen'),
     frame: node<HTMLIFrameElement>(shadow, 'iframe'),
+    title: node<HTMLElement>(shadow, '.device-title'),
+    titleName: node<HTMLElement>(shadow, '.device-name'),
+    titleSize: node<HTMLElement>(shadow, '.device-size'),
     size: node<HTMLElement>(shadow, '.size'),
     list: node<HTMLElement>(shadow, '.list'),
     form: node<HTMLFormElement>(shadow, '.custom'),

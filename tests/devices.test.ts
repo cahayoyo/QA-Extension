@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict'
-import { customDevice, deviceScale, rotatePreset } from '../utils/devices.ts'
+import { DEVICE_PRESETS, customDevice, deviceScale, rotatePreset } from '../utils/devices.ts'
+
+assert.equal(new Set(DEVICE_PRESETS.map((device) => device.id)).size, DEVICE_PRESETS.length)
+assert.equal(DEVICE_PRESETS.length, 12)
+for (const device of DEVICE_PRESETS) {
+  assert.ok(device.width >= 200 && device.width <= 1200, `${device.name} width`)
+  assert.ok(device.height > device.width, `${device.name} portrait`)
+}
 
 assert.deepEqual(rotatePreset({ id: 'a', name: 'A', width: 393, height: 852 }), {
   id: 'a',

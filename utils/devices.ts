@@ -5,14 +5,24 @@ export type DevicePreset = {
   height: number
   notch?: boolean
   custom?: boolean
+  personal?: boolean
 }
 
+// Ranked by usage in Indonesia, November 2026 (StatCounter screen resolution
+// plus Counterpoint model sales); see docs/[6] Most Used Phones 2026.md.
 export const DEVICE_PRESETS: DevicePreset[] = [
-  { id: 'iphone-14-pro', name: 'iPhone 14 Pro', width: 393, height: 852, notch: true },
-  { id: 'iphone-15-pro-max', name: 'iPhone 15 Pro Max', width: 430, height: 932, notch: true },
-  { id: 'iphone-se', name: 'iPhone SE', width: 375, height: 667 },
-  { id: 'galaxy-s21', name: 'Galaxy S21', width: 360, height: 800 },
-  { id: 'pixel-7', name: 'Pixel 7', width: 412, height: 915 },
+  { id: 'galaxy-a07', name: 'Galaxy A07 4G', width: 360, height: 800 },
+  { id: 'iphone-11', name: 'iPhone 11', width: 414, height: 896 },
+  { id: 'galaxy-a17', name: 'Galaxy A17 5G', width: 384, height: 832 },
+  { id: 'redmi-note-14', name: 'Redmi Note 14', width: 393, height: 873 },
+  { id: 'iphone-13', name: 'iPhone 13', width: 390, height: 844 },
+  { id: 'oppo-a54', name: 'OPPO A54', width: 385, height: 854 },
+  { id: 'iphone-17', name: 'iPhone 17', width: 402, height: 874, notch: true },
+  { id: 'iphone-17-pro-max', name: 'iPhone 17 Pro Max', width: 440, height: 956, notch: true },
+  { id: 'iphone-16', name: 'iPhone 16', width: 393, height: 852, notch: true },
+  { id: 'galaxy-a56', name: 'Galaxy A56', width: 412, height: 892 },
+  { id: 'iphone-xr', name: 'iPhone XR', width: 414, height: 896, personal: true },
+  { id: 'redmi-15', name: 'Redmi 15', width: 393, height: 851, personal: true },
 ]
 
 export const CUSTOM_DEVICES_KEY = 'qa:device-custom'
