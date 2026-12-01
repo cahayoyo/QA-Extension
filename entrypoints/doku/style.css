@@ -61,10 +61,6 @@ p {
   height: 26px;
 }
 
-.doku {
-  height: 18px;
-}
-
 .head-title h1 {
   display: flex;
   align-items: center;
@@ -235,48 +231,68 @@ p {
 }
 
 .channels {
-  display: grid;
-  gap: 10px;
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
-.ch-group {
-  display: grid;
-  gap: 6px;
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  background: rgba(7, 9, 18, 0.7);
+  border: 1px solid var(--line);
+  border-radius: 9px;
 }
 
-/* Group headers use the same hue as the badge on their chips. */
-.ch-group-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+.tab {
+  flex: 1;
+  height: 30px;
+  font-size: 11.5px;
+  font-weight: 700;
   color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+  border-radius: 7px;
 }
 
-.ch-group-label::before {
-  content: "";
-  width: 6px;
-  height: 6px;
+.tab:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.04);
+  border-color: transparent;
+}
+
+.tab[aria-selected="true"] {
+  color: #ffffff;
+  background: linear-gradient(180deg, #2a3350, #212941);
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+.tab-dot {
+  width: 7px;
+  height: 7px;
   border-radius: 2px;
   background: currentColor;
 }
 
-.ch-group-label[data-kind="snap"] {
+.tab-dot[data-kind="snap"] {
   color: #67e8f9;
 }
 
-.ch-group-label[data-kind="non-snap"] {
+.tab-dot[data-kind="non-snap"] {
   color: #fbbf24;
 }
 
-.ch-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
+.bank-panel {
+  margin-top: 10px;
+}
+
+.bank-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+.bank-panel[data-panel="non-snap"] .bank-grid {
+  grid-template-columns: 1fr;
 }
 
 .amount-row {
@@ -288,18 +304,19 @@ p {
   color: var(--muted);
 }
 
-.channel {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 11px;
-  font-size: 11.5px;
-  font-weight: 600;
+.bank {
+  --bank: #94a3b8;
+  height: 38px;
+  padding: 0 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   color: var(--muted);
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  border-radius: 999px;
+  background: rgba(11, 15, 28, 0.85);
+  border-color: var(--line);
+  border-radius: 8px;
+  justify-content: flex-start;
   transition:
     color 0.15s ease,
     border-color 0.15s ease,
@@ -307,54 +324,33 @@ p {
     transform 0.15s ease;
 }
 
-.channel .ch-bank {
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+/* A colored dot keeps each bank identifiable without logos. */
+.bank::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bank);
 }
 
-.channel .ch-kind {
-  display: inline-flex;
-  align-items: center;
-  height: 16px;
-  padding: 0 5px;
-  font-size: 8.5px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  border: 1px solid transparent;
-  border-radius: 999px;
-}
+.bank[data-bank="bca"] { --bank: #60a5fa; }
+.bank[data-bank="bri"] { --bank: #38bdf8; }
+.bank[data-bank="bni"] { --bank: #fb923c; }
+.bank[data-bank="bsi"] { --bank: #34d399; }
+.bank[data-bank="permata"] { --bank: #f87171; }
+.bank[data-bank="mandiri"] { --bank: #fbbf24; }
 
-.ch-kind[data-kind="snap"] {
-  color: #a5f3fc;
-  background: rgba(34, 211, 238, 0.14);
-  border-color: rgba(34, 211, 238, 0.35);
-}
-
-.ch-kind[data-kind="non-snap"] {
-  color: #fde68a;
-  background: rgba(251, 191, 36, 0.12);
-  border-color: rgba(251, 191, 36, 0.32);
-}
-
-.channel:hover {
+.bank:hover {
   color: var(--ink);
   border-color: #536182;
   transform: translateY(-1px);
 }
 
-.channel[aria-pressed="true"] {
+.bank[aria-pressed="true"] {
   color: #ffffff;
   background: linear-gradient(180deg, #8a77fb, #6f56ee);
   border-color: #9b8aff;
-}
-
-/* The selected chip is purple, so its badge drops to a neutral outline. */
-.channel[aria-pressed="true"] .ch-kind {
-  color: #ffffff;
-  background: rgba(8, 6, 24, 0.3);
-  border-color: rgba(255, 255, 255, 0.32);
 }
 
 .clear {
@@ -468,7 +464,7 @@ button:disabled {
 
 .rows {
   display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
+  grid-template-columns: minmax(96px, 132px) minmax(0, 1fr);
   gap: 7px 12px;
   margin: 0;
   font-size: 12.5px;
@@ -538,7 +534,6 @@ body.embed {
 }
 
 body.embed .brand,
-body.embed .doku,
 body.embed .head-title p {
   display: none;
 }

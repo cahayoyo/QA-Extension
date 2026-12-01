@@ -9,7 +9,6 @@
   <body>
     <header class="head">
       <img class="brand" src="../../assets/logo-mea-dark.png" alt="MEA" />
-      <img class="doku" src="../../assets/logo-doku.png" alt="DOKU" />
       <div class="head-title">
         <h1>
           <span class="title-icon" aria-hidden="true">
@@ -43,25 +42,33 @@
             Clear
           </button>
         </div>
-        <div id="channels" class="channels" role="group" aria-label="Bank channel">
-          <div class="ch-group">
-            <span class="ch-group-label" data-kind="non-snap">Non-SNAP</span>
-            <div class="ch-row">
-              <button class="channel" type="button" data-channel="bca" aria-pressed="true"><span class="ch-bank">BCA</span><span class="ch-kind" data-kind="non-snap">Non-SNAP</span></button>
+
+        <div id="channels" class="channels">
+          <div class="tabs" role="tablist" aria-label="Channel type">
+            <button class="tab" type="button" role="tab" data-tab="non-snap" aria-selected="true">
+              <span class="tab-dot" data-kind="non-snap" aria-hidden="true"></span>Non-SNAP
+            </button>
+            <button class="tab" type="button" role="tab" data-tab="snap" aria-selected="false">
+              <span class="tab-dot" data-kind="snap" aria-hidden="true"></span>SNAP
+            </button>
+          </div>
+          <div class="bank-panel" data-panel="non-snap">
+            <div class="bank-grid">
+              <button class="bank" type="button" data-channel="bca" data-bank="bca" aria-pressed="true">BCA</button>
             </div>
           </div>
-          <div class="ch-group">
-            <span class="ch-group-label" data-kind="snap">SNAP</span>
-            <div class="ch-row">
-              <button class="channel" type="button" data-channel="bca-snap" aria-pressed="false"><span class="ch-bank">BCA</span><span class="ch-kind" data-kind="snap">SNAP</span></button>
-              <button class="channel" type="button" data-channel="bri-snap" aria-pressed="false"><span class="ch-bank">BRI</span><span class="ch-kind" data-kind="snap">SNAP</span></button>
-              <button class="channel" type="button" data-channel="bni-snap" aria-pressed="false"><span class="ch-bank">BNI</span><span class="ch-kind" data-kind="snap">SNAP</span></button>
-              <button class="channel" type="button" data-channel="bsi-snap" aria-pressed="false"><span class="ch-bank">BSI</span><span class="ch-kind" data-kind="snap">SNAP</span></button>
-              <button class="channel" type="button" data-channel="permata-snap" aria-pressed="false"><span class="ch-bank">PERMATA</span><span class="ch-kind" data-kind="snap">SNAP</span></button>
-              <button class="channel" type="button" data-channel="mandiri-snap" aria-pressed="false"><span class="ch-bank">MANDIRI</span><span class="ch-kind" data-kind="snap">SNAP</span></button>
+          <div class="bank-panel" data-panel="snap" hidden>
+            <div class="bank-grid">
+              <button class="bank" type="button" data-channel="bca-snap" data-bank="bca" aria-pressed="false">BCA</button>
+              <button class="bank" type="button" data-channel="bri-snap" data-bank="bri" aria-pressed="false">BRI</button>
+              <button class="bank" type="button" data-channel="bni-snap" data-bank="bni" aria-pressed="false">BNI</button>
+              <button class="bank" type="button" data-channel="bsi-snap" data-bank="bsi" aria-pressed="false">BSI</button>
+              <button class="bank" type="button" data-channel="permata-snap" data-bank="permata" aria-pressed="false">PERMATA</button>
+              <button class="bank" type="button" data-channel="mandiri-snap" data-bank="mandiri" aria-pressed="false">MANDIRI</button>
             </div>
           </div>
         </div>
+
         <form id="va-form" class="form" autocomplete="off">
           <label class="va-field">
             <span class="va-prefix" aria-hidden="true">VA</span>
@@ -105,7 +112,7 @@
         <div class="actions">
           <button id="pay" class="primary" type="button" disabled>Pay</button>
         </div>
-        <details class="raw" open>
+        <details class="raw">
           <summary>Raw response</summary>
           <div id="bill-raw"></div>
         </details>
@@ -118,7 +125,7 @@
         </div>
         <p id="payment-amount" class="amount">-</p>
         <dl id="payment-rows" class="rows"></dl>
-        <details class="raw" open>
+        <details class="raw">
           <summary>Raw response</summary>
           <div id="payment-raw"></div>
         </details>

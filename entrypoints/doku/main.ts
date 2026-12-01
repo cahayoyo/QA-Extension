@@ -186,6 +186,15 @@ function renderPayment(data: DokuPayment, raw: string): void {
   fillRaw(ui.paymentRaw, raw)
 }
 
+function setTab(kind: 'non-snap' | 'snap'): void {
+  for (const tab of ui.channels.querySelectorAll<HTMLButtonElement>('.tab')) {
+    tab.setAttribute('aria-selected', String(tab.dataset.tab === kind))
+  }
+  for (const panel of ui.channels.querySelectorAll<HTMLElement>('.bank-panel')) {
+    panel.hidden = panel.dataset.panel !== kind
+  }
+}
+
 function setChannel(next: DokuChannel): void {
   channel = next
   const meta = DOKU_CHANNELS.find((item) => item.id === next)
@@ -193,7 +202,8 @@ function setChannel(next: DokuChannel): void {
   ui.channelPill.textContent = next.endsWith('-snap')
     ? `${label.replace(/\s*SNAP$/, '')} · SNAP`
     : `${label} · Non-SNAP`
-  for (const button of ui.channels.querySelectorAll<HTMLButtonElement>('.channel')) {
+  setTab(next.endsWith('-snap') ? 'snap' : 'non-snap')
+  for (const button of ui.channels.querySelectorAll<HTMLButtonElement>('.bank')) {
     button.setAttribute('aria-pressed', String(button.dataset.channel === next))
   }
   ui.va.placeholder = meta?.sample ?? ''
@@ -289,7 +299,18 @@ ui.clear.addEventListener('click', () => {
 ui.channels.addEventListener('click', (event) => {
   const target = event.target
   if (!(target instanceof Element)) return
-  const button = target.closest<HTMLButtonElement>('.channel')
+  const tab = target.closest<HTMLButtonElement>('.tab')
+  if (tab?.dataset.tab === 'non-snap' || tab?.dataset.tab === 'snap') {
+    // Switching tabs also selects that tab's first bank, keeping the pill,
+    // placeholder and channel state in sync with what is shown.
+    const first = ui.channels.querySelector<HTMLButtonElement>(
+      `.bank-panel[data-panel="${tab.dataset.tab}"] .bank`,
+    )
+    const next = first?.dataset.channel
+    if (DOKU_CHANNELS.some((item) => item.id === next)) setChannel(next as DokuChannel)
+    return
+  }
+  const button = target.closest<HTMLButtonElement>('.bank')
   const next = button?.dataset.channel
   if (DOKU_CHANNELS.some((item) => item.id === next)) setChannel(next as DokuChannel)
 })
