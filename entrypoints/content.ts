@@ -101,7 +101,13 @@ function normalizeUser(raw: Record<string, unknown>): NonNullable<PageInfo['user
 
 function localUser(): PageInfo['user'] {
   for (const key of ['userData', 'user']) {
-    const raw = localStorage.getItem(key)
+    let raw: string | null = null
+    try {
+      raw = localStorage.getItem(key)
+    } catch {
+      // sandboxed or storage-blocked document
+      return null
+    }
     if (!raw) continue
     try {
       const user = normalizeUser(JSON.parse(raw) as Record<string, unknown>)
