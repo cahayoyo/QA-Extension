@@ -9,7 +9,7 @@ import {
   type DokuBill,
   type DokuPayment,
 } from '../../utils/doku'
-import { rupiahFormatter } from '../../utils/idr'
+import { formatIdr, rupiahFormatter } from '../../utils/idr'
 import { jsonTokens } from '../../utils/json-highlight'
 import type { DokuCallResponse, DokuChannel, DokuPath } from '../../utils/types'
 
@@ -62,7 +62,12 @@ let busy = false
 // retyping it every run. 10000 is the simulator's minimum.
 const AMOUNT_KEY = 'doku:mandiri-amount'
 const MIN_AMOUNT = 10_000
-ui.amount.value = localStorage.getItem(AMOUNT_KEY) ?? String(MIN_AMOUNT)
+ui.amount.value = formatAmountText(localStorage.getItem(AMOUNT_KEY) ?? String(MIN_AMOUNT))
+
+function formatAmountText(value: string): string {
+  const digits = value.replace(/\D/g, '')
+  return digits ? `Rp ${formatIdr(digits)}` : 'Rp 0'
+}
 
 function setStatus(text: string, kind: 'info' | 'ok' | 'warn' | 'error'): void {
   ui.status.hidden = !text
@@ -230,7 +235,7 @@ async function inquiry(): Promise<void> {
       setStatus(`Mandiri needs an amount of at least Rp ${rupiahFormatter.format(MIN_AMOUNT)}.`, 'error')
       return
     }
-    ui.amount.value = String(amount)
+    ui.amount.value = formatAmountText(String(amount))
     localStorage.setItem(AMOUNT_KEY, String(amount))
   }
 
@@ -319,11 +324,13 @@ ui.form.addEventListener('submit', (event) => {
   void inquiry()
 })
 ui.va.addEventListener('input', () => {
+  ui.va.value = cleanVa(ui.va.value)
   if (ui.bill.hidden) return
   reset()
   setStatus('', 'ok')
 })
 ui.amount.addEventListener('input', () => {
+  ui.amount.value = formatAmountText(ui.amount.value)
   if (ui.bill.hidden) return
   reset()
   setStatus('', 'ok')

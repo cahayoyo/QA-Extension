@@ -2779,7 +2779,7 @@ function moneyInput(value: string, label: string): HTMLDivElement {
   input.inputMode = 'numeric'
   input.autocomplete = 'off'
   input.value = value
-  input.placeholder = '5.000'
+  input.placeholder = '50.000'
   input.setAttribute('aria-label', label)
   input.addEventListener('input', () => {
     input.value = formatIdr(input.value)
@@ -2809,7 +2809,7 @@ function addDonationRow(amount = ''): void {
   ui.autoDonationOptions.append(row)
 }
 
-function addTipRow(name = 'Tip', amount = '5.000'): void {
+function addTipRow(name = 'Tip', amount = '50.000'): void {
   const row = document.createElement('div')
   row.className = 'gen-row'
   const nameInput = document.createElement('input')
@@ -4539,7 +4539,7 @@ renderAppointmentMode()
 renderDigitalSource()
 renderEventPlatform()
 renderGroupMembership()
-addDonationRow('5.000')
+addDonationRow('50.000')
 addTipRow()
 renderDonationKind()
 renderPreset()
