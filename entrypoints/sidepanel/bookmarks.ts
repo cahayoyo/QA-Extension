@@ -35,7 +35,7 @@ export const BOOKMARK_GROUPS: BookmarkGroup[] = [
       {
         name: 'Unleash MEA',
         url: 'https://unleash.smarketing.id/projects',
-        icon: new URL('../../assets/logo-unleash.gif', import.meta.url).href,
+        icon: new URL('../../assets/logo-unleash.png', import.meta.url).href,
       },
       {
         name: 'Figma Linkreator',
