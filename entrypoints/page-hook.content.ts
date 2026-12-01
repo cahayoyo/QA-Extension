@@ -1,4 +1,10 @@
-const MATCHES = ['https://linkreator.id/*', 'https://staging.linkreator.id/*']
+const MATCHES = [
+  'https://linkreator.id/*',
+  'https://staging.linkreator.id/*',
+  // Payment QA: the checkout redirect lands on DOKU and its console must be
+  // recorded in the same tab run.
+  'https://sandbox.doku.com/*',
+]
 const SOURCE = 'qa-linkreator'
 // Chrome records console.error calls made by content script code as extension
 // runtime errors, even when the message came from page code. These globals let
@@ -48,6 +54,8 @@ function apiUrl(url: string): string | null {
     const parsed = new URL(url, location.href)
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null
     if (/^api-sebari\./.test(parsed.hostname)) return parsed.href
+    // DOKU has no /api prefix; every fetch/XHR it makes is a payment API call.
+    if (parsed.hostname === 'sandbox.doku.com') return parsed.href
     return parsed.pathname.startsWith('/api/') ? parsed.href : null
   } catch {
     return null

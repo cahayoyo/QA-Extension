@@ -516,10 +516,14 @@ async function refreshTabPage(tabId: number): Promise<PageInfo | null> {
   if (!page) {
     // content script may be missing after an extension reload; inject it once
     try {
+      const tab = await browser.tabs.get(tabId).catch(() => null)
+      const file = /^https:\/\/sandbox\.doku\.com\//.test(tab?.url ?? '')
+        ? 'content-scripts/doku-hook.js'
+        : 'content-scripts/content.js'
       await browser.scripting.executeScript({
         target: { tabId },
         // WXT types force a leading slash, Chrome expects it relative to the extension root.
-        files: ['content-scripts/content.js'] as never,
+        files: [file] as never,
       })
       page = await requestPage(tabId)
     } catch {
@@ -1150,8 +1154,14 @@ async function handle(
     case 'qa:tab-capture': {
       let { tabId } = message.payload
       const known = tabId >= 0 ? await browser.tabs.get(tabId).catch(() => null) : null
-      const onLinkreator = /^https:\/\/(staging\.)?linkreator\.id\//.test(known?.url ?? '')
-      if (!onLinkreator) tabId = (await linkreatorTabId()) ?? (known ? tabId : -1)
+      // DOKU checkout and simulator pages are QA evidence too; the Linkreator
+      // fallback must not steal the console away from them.
+      const onQaPage =
+        /^https:\/\/(staging\.)?linkreator\.id\//.test(known?.url ?? '') ||
+        /^https:\/\/sandbox\.doku\.com\//.test(known?.url ?? '')
+      if (!onQaPage) {
+        tabId = (await linkreatorTabId()) ?? (known ? tabId : (await activeTabId()) ?? -1)
+      }
       const state = await loadState(tabId)
       if (!state.page && tabId >= 0) {
         // content scripts are missing after an extension reload; ask the page once

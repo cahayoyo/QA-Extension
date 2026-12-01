@@ -727,11 +727,11 @@ function render(data: CaptureData, network: NetworkLogEntry[]): void {
 
   const ready = Boolean(data.page)
   ui.statusPill.disabled = ready
-  ui.statusPill.title = ready ? '' : 'Check again for a Linkreator page'
+  ui.statusPill.title = ready ? '' : 'Check again for a Linkreator or DOKU page'
   ui.statusPill.className = `pill ${ready ? (data.logs ? 'live' : 'ready') : 'idle'}`
   ui.statusLabel.textContent = ready ? (data.logs ? 'Logging' : 'Ready') : 'No page'
   ui.statusText.textContent = !ready
-    ? 'Open a Linkreator page, then press Start.'
+    ? 'Open a Linkreator or DOKU page, then press Start.'
     : data.logs
       ? 'Logging is on. Console and API requests are being collected.'
       : 'Logging is off. Press Start to collect console and API requests.'

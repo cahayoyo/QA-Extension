@@ -4249,7 +4249,11 @@ ui.viewMobile.addEventListener('click', () => void setViewport('mobile'))
 ui.viewDesktop.addEventListener('click', () => void setViewport('desktop'))
 ui.openDoku.addEventListener('click', () => showDoku(true))
 ui.dokuBack.addEventListener('click', () => showDoku(false))
-ui.openConsole.addEventListener('click', () => showConsole(true))
+ui.openConsole.addEventListener('click', () => {
+  // Resolve the tab the user is looking at first, so the console opens on the
+  // DOKU tab instead of a stale Linkreator tab id.
+  void refresh().finally(() => showConsole(true))
+})
 ui.consoleBack.addEventListener('click', () => showConsole(false))
 ui.openBookmarks.addEventListener('click', () => showBookmarks(true))
 ui.bookmarksBack.addEventListener('click', () => showBookmarks(false))
