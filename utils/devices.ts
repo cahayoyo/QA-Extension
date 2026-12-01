@@ -22,7 +22,7 @@ export const DEVICE_PRESETS: DevicePreset[] = [
   { id: 'iphone-16', name: 'iPhone 16', width: 393, height: 852, notch: true },
   { id: 'galaxy-a56', name: 'Galaxy A56', width: 412, height: 892 },
   { id: 'iphone-xr', name: 'iPhone XR', width: 414, height: 896, personal: true },
-  { id: 'redmi-15', name: 'Redmi 15', width: 393, height: 851, personal: true },
+  { id: 'redmi-15', name: 'Redmi 15', width: 384, height: 832, personal: true },
 ]
 
 export const CUSTOM_DEVICES_KEY = 'qa:device-custom'
