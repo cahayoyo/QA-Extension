@@ -105,6 +105,7 @@ import type {
   PageUpdatedMessage,
   ProductType,
   RecordResponse,
+  RegisterResponse,
   ScreenshotResponse,
   TicketOrientation,
   TipItem,
@@ -361,6 +362,13 @@ const ui = {
   jarvisStatus: el<HTMLElement>('jarvis-status'),
   jarvisList: el<HTMLDivElement>('jarvis-list'),
   jarvisOpen: el<HTMLButtonElement>('jarvis-open'),
+  regName: el<HTMLInputElement>('reg-name'),
+  regEmail: el<HTMLInputElement>('reg-email'),
+  regPassword: el<HTMLInputElement>('reg-password'),
+  regPhone: el<HTMLInputElement>('reg-phone'),
+  regPhoneRefresh: el<HTMLButtonElement>('reg-phone-refresh'),
+  regCreate: el<HTMLButtonElement>('reg-create'),
+  regStatus: el<HTMLParagraphElement>('reg-status'),
   mailLogin: el<HTMLInputElement>('mail-login'),
   mailFetch: el<HTMLButtonElement>('mail-fetch'),
   mailFetchLabel: el<HTMLSpanElement>('mail-fetch-label'),
@@ -1777,7 +1785,7 @@ let clip: VideoClip | null = null
 let autoJob: AutoJob | null = null
 let productType: ProductType = 'digital'
 let presetMode = false
-let presetImage = ''
+let presetImages: Partial<Record<ProductType, string>> = {}
 let eventPlatform: EventPlatform = 'onsite'
 let ticketOrientation: TicketOrientation = 'landscape'
 let appointmentMode: AppointmentMode = 'static-online'
@@ -2343,6 +2351,83 @@ async function copyCode(button: HTMLButtonElement): Promise<void> {
     // clipboard may be unavailable
   }
 }
+
+let regAutoEmail = ''
+
+// One phone number per account: 081 + 7 digits keeps it 10 characters.
+function randomPhone(): string {
+  let phone = '081'
+  while (phone.length < 10) phone += Math.floor(Math.random() * 10)
+  return phone
+}
+
+function freshAccountFields(): void {
+  const name = `qa${Date.now().toString(36)}${Math.random().toString(36).slice(2, 4)}`
+  ui.regName.value = name
+  regAutoEmail = `${name}@yopmail.com`
+  ui.regEmail.value = regAutoEmail
+  ui.regPhone.value = randomPhone()
+}
+
+// Keep the Yopmail address in step with the name until it is edited by hand.
+function syncAccountEmail(): void {
+  const email = ui.regEmail.value.trim()
+  if (email && email !== regAutoEmail) return
+  const name = ui.regName.value.trim()
+  regAutoEmail = name ? `${name}@yopmail.com` : ''
+  ui.regEmail.value = regAutoEmail
+}
+
+async function createAccount(): Promise<void> {
+  if (
+    current?.page?.env === 'production' &&
+    !window.confirm('This is a PRODUCTION page. Create the account anyway?')
+  ) {
+    return
+  }
+  const name = ui.regName.value.trim()
+  const email = ui.regEmail.value.trim() || `${name}@yopmail.com`
+  const password = ui.regPassword.value
+  const phone = ui.regPhone.value.trim()
+  const show = (message: string, error = false): void => {
+    ui.regStatus.hidden = false
+    ui.regStatus.classList.toggle('error', error)
+    ui.regStatus.textContent = message
+  }
+  if (!name || !email || !password || !phone) {
+    show('Fill name, email, password, and phone.', true)
+    return
+  }
+  ui.regCreate.disabled = true
+  ui.regCreate.textContent = 'Creating…'
+  show(`Creating ${email}…`)
+  try {
+    const response = (await browser.runtime.sendMessage({
+      type: 'qa:register',
+      payload: { name, email, password, phone },
+    })) as RegisterResponse | undefined
+    if (!response?.ok) {
+      show(response?.error ?? 'Failed to create the account.', true)
+      return
+    }
+    show(`Created ${response.email} (user ${response.userId}).`)
+    ui.mailLogin.value = response.email
+    void browser.storage.local.set({ 'qa:mail-login': response.email })
+    freshAccountFields()
+  } catch (error) {
+    show(`Failed to create the account: ${String(error)}`, true)
+  } finally {
+    ui.regCreate.disabled = false
+    ui.regCreate.textContent = 'Create Account'
+  }
+}
+
+freshAccountFields()
+ui.regName.addEventListener('input', syncAccountEmail)
+ui.regPhoneRefresh.addEventListener('click', () => {
+  ui.regPhone.value = randomPhone()
+})
+ui.regCreate.addEventListener('click', () => void createAccount())
 
 function renderMailBusy(): void {
   ui.mailFetch.classList.toggle('loading', mailBusy)
@@ -2921,29 +3006,51 @@ function renderAuto(): void {
   )
 }
 
-const PRESET_IMAGE = '/preset/logo-persib.jpg'
+const PRESET_IMAGES = {
+  digital: '/preset/cover-digital.webp',
+  group_chat: '/preset/cover-groupchat.webp',
+  event: '/preset/cover-event.webp',
+  physical: '/preset/cover-fisik.webp',
+  appointment: '/preset/cover-appointment.webp',
+  course: '/preset/cover-kelasonline.webp',
+  donation: '/preset/cover-donasi.webp',
+} as const satisfies Record<ProductType, string>
 
-// The site only accepts uploads from its own storage, so hand the bundled image
-// to the content script as a data URL and let it upload like a picked file.
-async function loadPresetImage(): Promise<string> {
-  if (presetImage) return presetImage
-  const response = await fetch(browser.runtime.getURL(PRESET_IMAGE))
-  if (!response.ok) throw new Error(`Preset image not found: ${PRESET_IMAGE}`)
-  const blob = await response.blob()
-  presetImage = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result ?? ''))
-    reader.onerror = () => reject(reader.error ?? new Error('Could not read preset image'))
-    reader.readAsDataURL(blob)
-  })
-  return presetImage
+// The site only accepts uploads from its own storage, so hand the bundled images
+// to the content script as data URLs and let it upload them like picked files.
+async function loadPresetImages(): Promise<Record<ProductType, string>> {
+  await Promise.all(
+    (Object.keys(PRESET_IMAGES) as ProductType[]).map(async (type) => {
+      if (presetImages[type]) return
+      const path = PRESET_IMAGES[type]
+      const response = await fetch(browser.runtime.getURL(path))
+      if (!response.ok) throw new Error(`Preset image not found: ${path}`)
+      const blob = await response.blob()
+      presetImages[type] = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result ?? ''))
+        reader.onerror = () => reject(reader.error ?? new Error(`Could not read ${path}`))
+        reader.readAsDataURL(blob)
+      })
+    }),
+  )
+  return presetImages as Record<ProductType, string>
 }
 
 async function startAuto(): Promise<void> {
   if (current?.page?.env === 'production' && !window.confirm('This is a PRODUCTION page. Generate products anyway?')) {
     return
   }
-  const imageUrl = productType === 'course' ? pickedCourseLogo : pickedImage
+  let imageUrl = productType === 'course' ? pickedCourseLogo : pickedImage
+  // Bundled per-type cover doubles as the image when nothing was picked.
+  if (!imageUrl) {
+    try {
+      imageUrl = (await loadPresetImages())[productType]
+    } catch (error) {
+      return autoError(error instanceof Error ? error.message : String(error))
+    }
+  }
+  const instructorPhoto = pickedInstructorPhoto || imageUrl
   const stock = Number(ui.autoStock.value)
   const weight = Number(ui.autoWeight.value)
   const length = Number(ui.autoLength.value)
@@ -2986,7 +3093,7 @@ async function startAuto(): Promise<void> {
       imageUrl,
       instructorName: ui.autoCourseInstructor.value,
       instructorBio: ui.autoCourseBio.value,
-      instructorPhoto: pickedInstructorPhoto,
+      instructorPhoto,
       instructorRole: ui.autoCourseRole.value,
       certificateTitle: ui.autoCourseCertificate.value,
       organizerName: ui.autoCourseOrganizer.value,
@@ -3042,7 +3149,7 @@ async function startAuto(): Promise<void> {
     appointmentSeller: ui.autoAppointmentSeller.value,
     instructorName: ui.autoCourseInstructor.value,
     instructorBio: ui.autoCourseBio.value,
-    instructorPhoto: pickedInstructorPhoto,
+    instructorPhoto,
     instructorRole: ui.autoCourseRole.value,
     certificateTitle: ui.autoCourseCertificate.value,
     organizerName: ui.autoCourseOrganizer.value,
@@ -3057,7 +3164,7 @@ async function startAuto(): Promise<void> {
   let configs: AutoConfig[] = [payload]
   if (presetMode) {
     try {
-      configs = presetConfigs(payload, await loadPresetImage())
+      configs = presetConfigs(payload, await loadPresetImages())
     } catch (error) {
       return autoError(error instanceof Error ? error.message : String(error))
     }

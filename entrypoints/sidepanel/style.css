@@ -4108,6 +4108,29 @@ li {
   padding: 12px 12px 0;
 }
 
+/* The panel body has no padding, so the account form spaces its own children. */
+#reg-panel .gen-grid {
+  padding: 12px 12px 0;
+}
+
+#reg-panel .actions {
+  padding: 10px 12px 0;
+}
+
+.reg-phone {
+  display: flex;
+  gap: 6px;
+}
+
+.reg-phone input {
+  flex: 1;
+  min-width: 0;
+}
+
+#reg-status {
+  margin: 8px 12px 10px;
+}
+
 .mail-form input {
   flex: 1;
   min-width: 0;

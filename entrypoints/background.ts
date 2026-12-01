@@ -19,6 +19,7 @@ import type {
   PageInfo,
   RuntimeMessage,
   RecordResponse,
+  RegisterResponse,
   ScreenshotResponse,
   StepEvent,
   VideoClip,
@@ -765,7 +766,7 @@ async function loadJarvisTasks(force: boolean): Promise<JarvisTasksResponse> {
 async function handle(
   message: RuntimeMessage,
   sender: { tab?: { id?: number } },
-): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | VideoResponse | ActionResponse | AutoResponse | RecordResponse | NetworkListResponse | JarvisTasksResponse | YopmailReadResponse | { ok: true }> {
+): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | VideoResponse | ActionResponse | AutoResponse | RecordResponse | NetworkListResponse | JarvisTasksResponse | YopmailReadResponse | RegisterResponse | { ok: true }> {
   const senderTabId = sender.tab?.id
 
   switch (message.type) {
@@ -1091,6 +1092,18 @@ async function handle(
         return { ok: true, data: await loadState(tabId), tabId }
       }
       return { ok: true, data: state, tabId }
+    }
+    case 'qa:register': {
+      const tabId = await linkreatorTabId()
+      if (tabId == null) return { ok: false, error: 'Open Linkreator in a tab first.' }
+      try {
+        const response = (await browser.tabs.sendMessage(tabId, message)) as
+          | RegisterResponse
+          | undefined
+        return response ?? { ok: false, error: 'No response from the page.' }
+      } catch {
+        return { ok: false, error: 'Reload the Linkreator page, then try again.' }
+      }
     }
     case 'qa:auto-start': {
       const tabId = await activeTabId()

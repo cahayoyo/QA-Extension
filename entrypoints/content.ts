@@ -6,6 +6,8 @@ import type {
   NetworkEntry,
   PageInfo,
   PageStats,
+  RegisterPayload,
+  RegisterResponse,
   StepEvent,
 } from '../utils/types'
 import { envOf } from '../utils/env'
@@ -511,8 +513,13 @@ async function prepareCourse(config: AutoConfig): Promise<AutoConfig> {
   const response = await fetch('/api/course/instructor', {
     method: 'POST',
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json', 'Request-From': 'user' },
-    body: JSON.stringify({
+    // The site's endpoint only reads form-encoded bodies; JSON creates an
+    // instructor the product page cannot resolve.
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Request-From': 'user',
+    },
+    body: new URLSearchParams({
       name: config.instructorName.trim(),
       biography: config.instructorBio.trim(),
       photo,
@@ -575,6 +582,51 @@ async function createProduct(
     return { index, name, ok: true, id }
   } catch (error) {
     return { index, name, ok: false, error: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+// The register API only reads form-encoded bodies, like the site's own signup.
+async function registerAccount(payload: RegisterPayload): Promise<RegisterResponse> {
+  try {
+    const response = await fetch('/api/register', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Request-From': 'user',
+      },
+      body: new URLSearchParams({
+        name: payload.name.trim(),
+        email: payload.email.trim(),
+        password: payload.password,
+        phone: payload.phone.trim(),
+      }),
+    })
+    const json = (await response.json().catch(() => null)) as {
+      status?: number
+      message?: string
+      data?: unknown
+    } | null
+    const data = recordOf(json?.data)
+    const userId = Number(data?.user_id)
+    if (
+      !response.ok ||
+      (typeof json?.status === 'number' && json.status >= 300) ||
+      !Number.isFinite(userId) ||
+      userId <= 0
+    ) {
+      return {
+        ok: false,
+        error: json?.message || `Register failed (status ${json?.status ?? response.status})`,
+      }
+    }
+    return {
+      ok: true,
+      userId,
+      email: typeof data?.email === 'string' ? data.email : payload.email.trim(),
+    }
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) }
   }
 }
 
@@ -686,6 +738,15 @@ export default defineContentScript({
         const value = (message as { payload?: { value?: unknown } }).payload?.value
         sendResponse({ ok: typeof value === 'string' && insertQaValue(value) })
         return
+      }
+      if (type === 'qa:register') {
+        const payload = (message as { payload?: RegisterPayload }).payload
+        if (!payload) {
+          sendResponse({ ok: false, error: 'Account details are missing.' })
+          return
+        }
+        void registerAccount(payload).then(sendResponse)
+        return true
       }
       if (type !== 'qa:refresh') return
       void refreshPage().then(sendResponse)

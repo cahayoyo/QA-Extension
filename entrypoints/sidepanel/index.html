@@ -988,7 +988,7 @@
             </button>
           </div>
           <p id="gen-preset-info" class="hint" hidden>
-            Creates 7 products (1 per type) with preset/logo-persib.jpg for every required image.
+            Creates 7 products (1 per type), each with its own cover image from preset/.
           </p>
         </section>
 
@@ -1461,6 +1461,40 @@
     </section>
 
     <div class="divider section" role="separator"></div>
+
+    <details id="reg-panel" class="section panel">
+      <summary class="section-head">
+        <span class="label"><svg class="hdr-ico" aria-hidden="true"><use href="#i-user" /></svg>Create Account</span>
+        <span class="section-side"><span class="count">Linkreator</span><svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg></span>
+      </summary>
+      <div class="gen-grid">
+        <label class="gen-field">
+          <span class="gen-label">Name</span>
+          <input id="reg-name" type="text" autocomplete="off" spellcheck="false" />
+        </label>
+        <label class="gen-field">
+          <span class="gen-label">Email</span>
+          <input id="reg-email" type="email" autocomplete="off" spellcheck="false" />
+        </label>
+        <label class="gen-field">
+          <span class="gen-label">Password</span>
+          <input id="reg-password" type="text" autocomplete="off" spellcheck="false" value="Password123!" />
+        </label>
+        <div class="gen-field">
+          <span class="gen-label">Phone</span>
+          <span class="reg-phone">
+            <input id="reg-phone" type="tel" autocomplete="off" value="0812846050" />
+            <button id="reg-phone-refresh" class="icon-btn" type="button" title="Random phone" aria-label="Random phone">
+              <svg aria-hidden="true"><use href="#i-refresh" /></svg>
+            </button>
+          </span>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="reg-create" class="primary" type="button">Create Account</button>
+      </div>
+      <p id="reg-status" class="hint" hidden></p>
+    </details>
 
     <details id="mail-panel" class="section panel" open>
       <summary class="section-head">

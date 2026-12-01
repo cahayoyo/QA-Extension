@@ -2,7 +2,7 @@ import type { AutoConfig, ProductType } from './types'
 
 // Bump when the content script's product generation contract changes, so the
 // panel refuses to run on a stale content script from an older build.
-export const AUTO_PROTOCOL = 17
+export const AUTO_PROTOCOL = 18
 
 // One-click preset: one product of every type, in this creation order.
 export const PRESET_TYPES: ProductType[] = [
@@ -26,8 +26,12 @@ export const PRODUCT_TYPE_NAMES: Record<ProductType, string> = {
 }
 
 // Names must stay unique per account, so callers keep numbering across types.
-export function presetConfigs(base: AutoConfig, imageUrl: string): AutoConfig[] {
+export function presetConfigs(
+  base: AutoConfig,
+  images: Partial<Record<ProductType, string>> = {},
+): AutoConfig[] {
   return PRESET_TYPES.map((type) => {
+    const imageUrl = images[type] ?? base.imageUrl
     const config: AutoConfig = {
       ...base,
       type,
@@ -48,6 +52,10 @@ export function presetConfigs(base: AutoConfig, imageUrl: string): AutoConfig[] 
       if (config.donationKind === 'tip' && config.tipItems.length === 0) {
         config.donationKind = 'donation'
         config.donationCustomAmount = false
+      }
+      // Donation has no price field; the preset price becomes its one nominal.
+      if (config.donationKind === 'donation' && config.price > 0) {
+        config.donationOptions = [config.price]
       }
       if (
         config.donationKind === 'donation' &&

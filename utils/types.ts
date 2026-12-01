@@ -257,6 +257,7 @@ export type RuntimeMessage =
   | { type: 'qa:yopmail'; payload: { login: string; mailId?: string; requestId: string } }
   | { type: 'qa:yopmail-cancel'; payload: { requestId: string } }
   | { type: 'qa:insert-value'; payload: { value: string } }
+  | { type: 'qa:register'; payload: RegisterPayload }
 
 export type YopmailMail = {
   id: string
@@ -329,6 +330,17 @@ export type ScreenshotResponse =
 export type ActionResponse = { ok: true } | { ok: false; error: string }
 
 export type AutoResponse = { ok: true; job?: AutoJob | null } | { ok: false; error: string }
+
+export type RegisterPayload = {
+  name: string
+  email: string
+  password: string
+  phone: string
+}
+
+export type RegisterResponse =
+  | { ok: true; userId: number; email: string }
+  | { ok: false; error: string }
 
 export type JarvisTasksResponse =
   | { ok: true; data: JarvisMyTasks }
