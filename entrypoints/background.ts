@@ -517,14 +517,22 @@ async function refreshTabPage(tabId: number): Promise<PageInfo | null> {
     // content script may be missing after an extension reload; inject it once
     try {
       const tab = await browser.tabs.get(tabId).catch(() => null)
-      const file = /^https:\/\/sandbox\.doku\.com\//.test(tab?.url ?? '')
-        ? 'content-scripts/doku-hook.js'
-        : 'content-scripts/content.js'
+      const doku = /^https:\/\/sandbox\.doku\.com\//.test(tab?.url ?? '')
       await browser.scripting.executeScript({
         target: { tabId },
         // WXT types force a leading slash, Chrome expects it relative to the extension root.
-        files: [file] as never,
+        files: [doku ? 'content-scripts/doku-hook.js' : 'content-scripts/content.js'] as never,
       })
+      if (doku) {
+        // A DOKU tab opened before the extension was installed has no page-world
+        // hook, so console logs and API calls stay invisible until it reloads.
+        // The script's own flag keeps a live hook from wrapping twice.
+        await browser.scripting.executeScript({
+          target: { tabId },
+          world: 'MAIN',
+          files: ['content-scripts/page-hook.js'],
+        } as never).catch(() => undefined)
+      }
       page = await requestPage(tabId)
     } catch {
       page = null
