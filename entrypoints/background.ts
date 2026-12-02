@@ -5,6 +5,7 @@ import type {
   AutoJob,
   AutoResponse,
   CaptureData,
+  CaptureCrop,
   CaptureResponse,
   ConsoleEntry,
   JarvisFetchMessage,
@@ -496,7 +497,7 @@ async function saveVideo(url: string, filename: string): Promise<void> {
   await browser.downloads.download({ url, filename, saveAs: false })
 }
 
-function videoFilename(page: PageInfo | null, tabId: number): string {
+function videoFilename(page: PageInfo | null, tabId: number, label?: string): string {
   let host = ''
   try {
     host = new URL(page?.url ?? '').hostname
@@ -507,7 +508,20 @@ function videoFilename(page: PageInfo | null, tabId: number): string {
   const pad = (value: number): string => String(value).padStart(2, '0')
   const date = `${pad(now.getDate())}${pad(now.getMonth() + 1)}${now.getFullYear()}`
   const time = `${pad(now.getHours())}${pad(now.getMinutes())}`
-  return `video-evidence-${host || `tab-${tabId}`}-${date}-${time}`
+  const name = label ? label.replace(/[^a-z0-9-]+/gi, '-').replace(/^-+|-+$/g, '') : ''
+  return `video-evidence-${name || host || `tab-${tabId}`}-${date}-${time}`
+}
+
+// Crosses a message boundary: keep only a sane viewport-area crop.
+function readCrop(value: unknown): CaptureCrop | undefined {
+  const crop = value as CaptureCrop | null
+  if (!crop) return undefined
+  const parts = [crop.x, crop.y, crop.width, crop.height]
+  if (!parts.every((part) => typeof part === 'number' && part >= 0 && part <= 1)) return undefined
+  if (crop.width <= 0 || crop.height <= 0) return undefined
+  // Fractions from a division can overshoot 1 by a float ulp.
+  if (crop.x + crop.width > 1.000001 || crop.y + crop.height > 1.000001) return undefined
+  return crop
 }
 
 async function finishVideoForClosedTab(tabId: number): Promise<void> {
@@ -1066,7 +1080,9 @@ async function handle(
       const existing = await loadVideo()
       if (existing) return { ok: true, state: existing }
 
-      const tabId = await captureTabId()
+      // A page overlay records its own tab; the panel has no tab and falls back
+      // to the Linkreator tab.
+      const tabId = senderTabId ?? (await captureTabId())
       if (tabId == null) return { ok: false, error: 'No active tab to record' }
 
       try {
@@ -1074,12 +1090,13 @@ async function handle(
         await ensureOffscreen()
         const state = await loadState(tabId)
         const streamId = await browser.tabCapture.getMediaStreamId({ targetTabId: tabId })
-        const base = videoFilename(state.page, tabId)
+        const base = videoFilename(state.page, tabId, message.payload?.label)
         const started = await sendOffscreen({
           target: 'offscreen',
           type: 'start',
           streamId,
           base,
+          crop: readCrop(message.payload?.crop),
         })
         if (!started?.ok) {
           await closeOffscreen()
@@ -1161,7 +1178,8 @@ async function handle(
     }
     case 'qa:screenshot': {
       try {
-        const tabId = await captureTabId()
+        // The Mobile View overlay captures its own tab; the panel has none.
+        const tabId = senderTabId ?? (await captureTabId())
         if (tabId == null) return { ok: false, error: 'Open a Linkreator tab first.' }
         const tab = await browser.tabs.get(tabId)
         // a background tab cannot be captured; bring it to the front first

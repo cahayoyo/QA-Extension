@@ -124,6 +124,10 @@ export type CaptureData = {
 // row instead of duplicating it in an open console.
 export type NetworkLogEntry = NetworkEntry & { id: number; rev: number }
 
+// Fractions of the viewport, so a crop survives the recorder downscaling the
+// captured tab to fit its encoder.
+export type CaptureCrop = { x: number; y: number; width: number; height: number }
+
 export type VideoState = {
   tabId: number
   startedAt: number
@@ -237,7 +241,7 @@ export type RuntimeMessage =
   | { type: 'qa:network-reset' }
   | { type: 'qa:clear' }
   | { type: 'qa:screenshot' }
-  | { type: 'qa:video-start' }
+  | { type: 'qa:video-start'; payload?: { crop?: CaptureCrop; label?: string } }
   | { type: 'qa:video-source' }
   | { type: 'qa:video-stop' }
   | { type: 'qa:video-state' }
@@ -334,7 +338,7 @@ export type JarvisFetchResponse =
   | { ok: false; status: number; step: 'me' | 'sprint'; error: string }
 
 export type OffscreenMessage =
-  | { target: 'offscreen'; type: 'start'; streamId: string; base: string }
+  | { target: 'offscreen'; type: 'start'; streamId: string; base: string; crop?: CaptureCrop }
   | { target: 'offscreen'; type: 'stop' }
   | { target: 'offscreen'; type: 'revoke'; url: string }
 

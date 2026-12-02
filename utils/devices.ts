@@ -1,3 +1,5 @@
+import type { CaptureCrop } from './types'
+
 export type DevicePreset = {
   id: string
   name: string
@@ -42,6 +44,21 @@ export function deviceScale(width: number, height: number, availWidth: number, a
 
 export function rotatePreset(preset: DevicePreset): DevicePreset {
   return { ...preset, width: preset.height, height: preset.width }
+}
+
+// The device frame and its title, as viewport fractions so a screenshot or the
+// recorder can map it onto an image scaled to any size. A frame hanging off the
+// edge is clamped instead of cropping outside the capture.
+export function captureCrop(
+  area: { left: number; top: number; right: number; bottom: number },
+  viewport: { width: number; height: number },
+): CaptureCrop {
+  const clamp = (value: number): number => Math.min(1, Math.max(0, value))
+  const left = viewport.width > 0 ? clamp(area.left / viewport.width) : 0
+  const top = viewport.height > 0 ? clamp(area.top / viewport.height) : 0
+  const right = viewport.width > 0 ? clamp(area.right / viewport.width) : 0
+  const bottom = viewport.height > 0 ? clamp(area.bottom / viewport.height) : 0
+  return { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) }
 }
 
 export function customDevice(name: string, width: number, height: number): DevicePreset | null {

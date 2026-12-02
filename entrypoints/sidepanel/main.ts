@@ -3463,6 +3463,41 @@ async function downloadShot(): Promise<void> {
 
 // The overlay lives in the page itself so the frame is same-origin and keeps
 // the login session. The content script toggles it on a second press.
+const PREVIEW_SCRIPT = 'content-scripts/device-preview.js'
+
+async function previewOpen(tabId: number): Promise<boolean> {
+  try {
+    const [result] = await browser.scripting.executeScript({
+      target: { tabId },
+      func: () => document.getElementById('mea-device-preview') !== null,
+    })
+    return result?.result === true
+  } catch {
+    return false
+  }
+}
+
+// A page that loaded before the last extension reload keeps an old copy, or none
+// at all. Re-running the current file avoids refreshing the page.
+async function injectPreview(tabId: number): Promise<void> {
+  try {
+    await browser.scripting.executeScript({
+      target: { tabId },
+      // WXT types force a leading slash, Chrome expects it relative to the extension root.
+      files: [PREVIEW_SCRIPT] as never,
+    })
+  } catch {
+    // chrome:// pages and the Web Store refuse injection
+  }
+}
+
+async function togglePreview(tabId: number): Promise<void> {
+  const response = (await browser.tabs.sendMessage(tabId, {
+    type: 'qa:device-preview',
+  } satisfies DevicePreviewMessage)) as { ok?: boolean; error?: string } | undefined
+  if (!response?.ok) alert(response?.error ?? 'The device frame could not open on this page.')
+}
+
 async function openDevicePreview(): Promise<void> {
   // The active tab may differ from the last capture tab, so resolve it fresh.
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true })
@@ -3472,12 +3507,17 @@ async function openDevicePreview(): Promise<void> {
     return
   }
   try {
-    const response = (await browser.tabs.sendMessage(tabId, {
-      type: 'qa:device-preview',
-    } satisfies DevicePreviewMessage)) as { ok?: boolean; error?: string } | undefined
-    if (!response?.ok) alert(response?.error ?? 'The device frame could not open on this page.')
+    if (!(await previewOpen(tabId))) await injectPreview(tabId)
+    await togglePreview(tabId)
   } catch {
-    alert('Mobile View cannot run on this page. Reload the page, then try again.')
+    try {
+      // An extension reload can leave an overlay whose listener is gone; the
+      // fresh script clears it before opening.
+      await injectPreview(tabId)
+      await togglePreview(tabId)
+    } catch {
+      alert('Mobile View cannot run on this page. Reload the page, then try again.')
+    }
   }
 }
 

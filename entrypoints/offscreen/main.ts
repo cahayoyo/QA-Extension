@@ -1,6 +1,6 @@
 import { browser } from 'wxt/browser'
 import { CAPTURE_LIMITS, startClip, type ClipSession, type RecordedClip } from '../../utils/recorder'
-import type { OffscreenMessage, OffscreenResponse, VideoClip } from '../../utils/types'
+import type { CaptureCrop, OffscreenMessage, OffscreenResponse, VideoClip } from '../../utils/types'
 
 const MAX_MS = 5 * 60 * 1000
 
@@ -22,13 +22,13 @@ function tabConstraints(streamId: string): MediaStreamConstraints {
   return { audio: false, video: source } as unknown as MediaStreamConstraints
 }
 
-async function start(streamId: string, name: string): Promise<void> {
+async function start(streamId: string, name: string, crop?: CaptureCrop): Promise<void> {
   if (session) return
 
   base = name
   const media = await navigator.mediaDevices.getUserMedia(tabConstraints(streamId))
   try {
-    session = await startClip(media)
+    session = await startClip(media, crop)
   } catch (error) {
     media.getTracks().forEach((track) => track.stop())
     throw error
@@ -86,7 +86,7 @@ browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (msg?.target !== 'offscreen') return
 
   if (msg.type === 'start') {
-    start(msg.streamId, msg.base)
+    start(msg.streamId, msg.base, msg.crop)
       .then(() => sendResponse({ ok: true } satisfies OffscreenResponse))
       .catch((error: unknown) => sendResponse({ ok: false, error: errorText(error) } satisfies OffscreenResponse))
     return true

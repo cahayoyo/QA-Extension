@@ -1,4 +1,5 @@
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer'
+import type { CaptureCrop } from './types'
 
 // OBS-like defaults: 1080p60 output encoded in H.264 quantizer mode, so static
 // screen frames cost almost nothing while text stays sharp. The old
@@ -33,17 +34,17 @@ export function evenSize(value: number): number {
   return Math.max(2, Math.floor(value / 2) * 2)
 }
 
-export async function startClip(stream: MediaStream): Promise<ClipSession> {
+export async function startClip(stream: MediaStream, crop?: CaptureCrop): Promise<ClipSession> {
   try {
-    return await startWebCodecs(stream)
+    return await startWebCodecs(stream, crop)
   } catch {
     // shortcut: Chrome without a usable H.264 encoder falls back to the old
     // MediaRecorder path; WebCodecs-only once Chrome 117+ is the floor.
-    return startMediaRecorder(stream)
+    return startMediaRecorder(stream, crop)
   }
 }
 
-async function startWebCodecs(stream: MediaStream): Promise<ClipSession> {
+async function startWebCodecs(stream: MediaStream, crop?: CaptureCrop): Promise<ClipSession> {
   const track = stream.getVideoTracks()[0]
   if (!track) throw new Error('No video track to record')
   if (typeof VideoEncoder === 'undefined' || typeof MediaStreamTrackProcessor === 'undefined') {
@@ -55,8 +56,8 @@ async function startWebCodecs(stream: MediaStream): Promise<ClipSession> {
   if (first.done || !first.value) throw new Error('The video stream ended before recording started')
 
   const firstFrame = first.value
-  const width = evenSize(firstFrame.displayWidth)
-  const height = evenSize(firstFrame.displayHeight)
+  const width = evenSize(firstFrame.displayWidth * (crop?.width ?? 1))
+  const height = evenSize(firstFrame.displayHeight * (crop?.height ?? 1))
   const codec = await pickAvcCodec(width, height)
   if (!codec) {
     firstFrame.close()
@@ -84,18 +85,33 @@ async function startWebCodecs(stream: MediaStream): Promise<ClipSession> {
   let canvas: OffscreenCanvas | null = null
   let canvasCtx: OffscreenCanvasRenderingContext2D | null = null
   // A resize while recording (window snap, mobile viewport) changes the frame
-  // size, but the encoder is fixed. Scale those frames onto a fixed 1080p canvas
-  // instead of breaking the MP4 track.
-  const scale = (src: VideoFrame): VideoFrame | null => {
+  // size, but the encoder is fixed. Redraw onto a fixed canvas instead of
+  // breaking the MP4 track; with a crop, only the phone area is kept.
+  const draw = (src: VideoFrame): VideoFrame | null => {
     canvas ??= new OffscreenCanvas(width, height)
     canvasCtx ??= canvas.getContext('2d')
     if (!canvasCtx) return null
-    canvasCtx.fillStyle = '#000'
-    canvasCtx.fillRect(0, 0, width, height)
-    const factor = Math.min(width / src.displayWidth, height / src.displayHeight)
-    const w = Math.round(src.displayWidth * factor)
-    const h = Math.round(src.displayHeight * factor)
-    canvasCtx.drawImage(src, Math.round((width - w) / 2), Math.round((height - h) / 2), w, h)
+    if (crop) {
+      // Fractions, so the same area stays framed after a resize.
+      canvasCtx.drawImage(
+        src,
+        src.displayWidth * crop.x,
+        src.displayHeight * crop.y,
+        src.displayWidth * crop.width,
+        src.displayHeight * crop.height,
+        0,
+        0,
+        width,
+        height,
+      )
+    } else {
+      canvasCtx.fillStyle = '#000'
+      canvasCtx.fillRect(0, 0, width, height)
+      const factor = Math.min(width / src.displayWidth, height / src.displayHeight)
+      const w = Math.round(src.displayWidth * factor)
+      const h = Math.round(src.displayHeight * factor)
+      canvasCtx.drawImage(src, Math.round((width - w) / 2), Math.round((height - h) / 2), w, h)
+    }
     return new VideoFrame(canvas, { timestamp: src.timestamp, duration: FRAME_US })
   }
 
@@ -116,7 +132,8 @@ async function startWebCodecs(stream: MediaStream): Promise<ClipSession> {
       // frame gets an explicit duration.
       const out = new VideoFrame(frame, { timestamp: ts, duration: FRAME_US })
       frame.close()
-      const sized = out.displayWidth === width && out.displayHeight === height ? out : scale(out)
+      const sized =
+        !crop && out.displayWidth === width && out.displayHeight === height ? out : draw(out)
       if (sized !== out) out.close()
       if (sized) {
         while (encoder.encodeQueueSize > 8 && !failure) {
@@ -178,11 +195,48 @@ async function pickAvcCodec(width: number, height: number): Promise<VideoEncoder
   return null
 }
 
-function startMediaRecorder(stream: MediaStream): ClipSession {
+async function startMediaRecorder(stream: MediaStream, crop?: CaptureCrop): Promise<ClipSession> {
   const chunks: Blob[] = []
+  let source = stream
+  let release = (): void => undefined
+  if (crop) {
+    const video = document.createElement('video')
+    video.muted = true
+    video.srcObject = stream
+    await video.play()
+    if (!video.videoWidth) {
+      await new Promise((resolve) => video.addEventListener('loadedmetadata', resolve, { once: true }))
+    }
+    const canvas = document.createElement('canvas')
+    canvas.width = evenSize(video.videoWidth * crop.width)
+    canvas.height = evenSize(video.videoHeight * crop.height)
+    const context = canvas.getContext('2d')
+    // An offscreen document may never paint, so a timer drives the canvas.
+    const timer = window.setInterval(() => {
+      context?.drawImage(
+        video,
+        video.videoWidth * crop.x,
+        video.videoHeight * crop.y,
+        video.videoWidth * crop.width,
+        video.videoHeight * crop.height,
+        0,
+        0,
+        canvas.width,
+        canvas.height,
+      )
+    }, Math.round(FRAME_US / 1000))
+    source = canvas.captureStream(CAPTURE_LIMITS.maxFrameRate)
+    release = () => {
+      window.clearInterval(timer)
+      video.pause()
+      video.srcObject = null
+      source.getTracks().forEach((track) => track.stop())
+    }
+  }
+
   const candidates = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
   const mimeType = candidates.find((type) => MediaRecorder.isTypeSupported(type))
-  const recorder = new MediaRecorder(stream, {
+  const recorder = new MediaRecorder(source, {
     ...(mimeType ? { mimeType } : {}),
     videoBitsPerSecond: FALLBACK_BPS,
   })
@@ -194,13 +248,19 @@ function startMediaRecorder(stream: MediaStream): ClipSession {
   return {
     stop: () =>
       new Promise((resolve, reject) => {
-        if (recorder.state === 'inactive') {
+        const done = (): void => {
+          release()
           resolve({ blob: new Blob(chunks, { type: 'video/webm' }), extension: 'webm' })
+        }
+        if (recorder.state === 'inactive') {
+          done()
           return
         }
-        recorder.onstop = () =>
-          resolve({ blob: new Blob(chunks, { type: 'video/webm' }), extension: 'webm' })
-        recorder.onerror = () => reject(new Error('The recording could not be saved'))
+        recorder.onstop = done
+        recorder.onerror = () => {
+          release()
+          reject(new Error('The recording could not be saved'))
+        }
         recorder.stop()
       }),
   }

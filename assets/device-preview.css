@@ -130,6 +130,99 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Sits outside the capture area: screenshots and recordings cover the title and
+   the phone only, so the controls never end up in the evidence. */
+.shot-bar {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px;
+  border: 1px solid #252d43;
+  border-radius: 999px;
+  background: rgba(10, 13, 22, 0.92);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.shot-bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.shot-bar .shot {
+  border-color: #7c5cf0;
+  background: linear-gradient(180deg, #7c5cf0, #4527bd);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 6px 16px rgba(79, 48, 210, 0.32);
+}
+
+.shot-bar .shot:hover:not(:disabled) {
+  border-color: #a48cff;
+  background: linear-gradient(180deg, #8d70f7, #5332d6);
+}
+
+.shot-bar .rec {
+  border-color: #ef4444;
+  background: linear-gradient(180deg, #f05a5a, #b91c1c);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 6px 16px rgba(185, 28, 28, 0.3);
+}
+
+.shot-bar .rec:hover:not(:disabled) {
+  border-color: #fca5a5;
+  background: linear-gradient(180deg, #f87171, #c81e1e);
+}
+
+.rec .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25);
+}
+
+.recording .rec {
+  border-color: #fecaca;
+  background: linear-gradient(180deg, #ef4444, #991b1b);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 0 0 1px rgba(254, 202, 202, 0.35),
+    0 6px 20px rgba(239, 68, 68, 0.45);
+}
+
+.recording .rec .dot {
+  animation: blink 1s ease-in-out infinite;
+}
+
+.rec-time {
+  padding-right: 10px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #fca5a5;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* Switching device moves the captured area, so the rail waits while recording. */
+.recording .rail {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
 .phone {
   position: relative;
   flex: none;

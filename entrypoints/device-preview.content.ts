@@ -5,12 +5,17 @@ import {
   CUSTOM_DEVICES_KEY,
   DEVICE_PRESETS,
   SELECTED_DEVICE_KEY,
+  captureCrop,
   customDevice,
   deviceScale,
   rotatePreset,
   type DevicePreset,
 } from '../utils/devices'
-import type { DevicePreviewMessage } from '../utils/types'
+import type {
+  DevicePreviewMessage,
+  ScreenshotResponse,
+  VideoResponse,
+} from '../utils/types'
 
 // The frame is loaded from the page's own URL, so the browser treats it as the
 // same origin: the login session is kept and X-Frame-Options: SAMEORIGIN passes.
@@ -33,6 +38,11 @@ type View = {
   height: HTMLInputElement
   formError: HTMLElement
   newCustom: HTMLButtonElement
+  shot: HTMLButtonElement
+  rec: HTMLButtonElement
+  recLabel: HTMLElement
+  recTime: HTMLElement
+  bar: HTMLElement
 }
 
 const MARKUP = `
@@ -69,6 +79,14 @@ const MARKUP = `
           </div>
         </div>
       </div>
+      <div class="shot-bar">
+        <button class="shot" type="button" title="Save a PNG of the phone and its name">Screenshot</button>
+        <button class="rec" type="button" title="Record the phone and its name">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="rec-label">Record</span>
+        </button>
+        <span class="rec-time" hidden>0:00</span>
+      </div>
     </section>
     <aside class="rail" aria-label="Device presets">
       <div class="size-row">
@@ -98,6 +116,9 @@ let view: View | null = null
 let preset: DevicePreset = DEVICE_PRESETS[0]!
 let customDevices: DevicePreset[] = []
 let savedOverflow = ''
+let recording = false
+let recStartedAt = 0
+let recTimer: number | null = null
 
 function node<T extends HTMLElement>(root: ParentNode, selector: string): T {
   const found = root.querySelector(selector)
@@ -153,6 +174,175 @@ function applyLayout(): void {
   view.titleSize.textContent = `${width} × ${height}`
   view.size.textContent = `${width} × ${height}`
   fit()
+}
+
+// The title above the phone carries the device name and its resolution, which
+// is what a developer needs to reproduce the bug, so captures include it.
+function captureArea(): { left: number; top: number; right: number; bottom: number } {
+  if (!view) return { left: 0, top: 0, right: 0, bottom: 0 }
+  const title = view.title.getBoundingClientRect()
+  const phone = view.phone.getBoundingClientRect()
+  const pad = 24
+  return {
+    left: Math.min(title.left, phone.left) - pad,
+    top: Math.min(title.top, phone.top) - pad,
+    right: Math.max(title.right, phone.right) + pad,
+    bottom: Math.max(title.bottom, phone.bottom) + pad,
+  }
+}
+
+function slug(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'device'
+}
+
+function stamp(): string {
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  const now = new Date()
+  return `${pad(now.getDate())}${pad(now.getMonth() + 1)}${now.getFullYear()}-${pad(now.getHours())}${pad(now.getMinutes())}`
+}
+
+function deviceLabel(): string {
+  return `${slug(preset.name)}-${preset.width}x${preset.height}-${stamp()}`
+}
+
+async function takeShot(): Promise<void> {
+  if (!view) return
+  view.shot.disabled = true
+  // The toolbar sits in the tab, not in the crop; hide it so a small window
+  // can never put it inside the evidence.
+  view.bar.hidden = true
+  try {
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    )
+    const response = (await browser.runtime.sendMessage({
+      type: 'qa:screenshot',
+    })) as ScreenshotResponse
+    if (!response?.ok) {
+      alert(response?.error ?? 'The screenshot could not be taken')
+      return
+    }
+    const image = new Image()
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve()
+      image.onerror = () => reject(new Error('The screenshot could not be loaded'))
+      image.src = response.dataUrl
+    })
+
+    // The capture may be scaled (HiDPI, browser zoom), so map through its width.
+    const area = captureArea()
+    const scale = image.naturalWidth / window.innerWidth
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round((area.right - area.left) * scale))
+    canvas.height = Math.max(1, Math.round((area.bottom - area.top) * scale))
+    const context = canvas.getContext('2d')
+    if (!context) return
+    context.drawImage(
+      image,
+      area.left * scale,
+      area.top * scale,
+      (area.right - area.left) * scale,
+      (area.bottom - area.top) * scale,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    )
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+    if (!blob) {
+      alert('The screenshot could not be saved')
+      return
+    }
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `screenshot-mobile-${deviceLabel()}.png`
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  } catch (error) {
+    alert(error instanceof Error ? error.message : String(error))
+  } finally {
+    if (view) {
+      view.shot.disabled = false
+      view.bar.hidden = false
+    }
+  }
+}
+
+function tick(): void {
+  if (!view || !recording) return
+  const seconds = Math.max(0, Math.floor((Date.now() - recStartedAt) / 1000))
+  view.recTime.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+function renderRecording(): void {
+  if (!view) return
+  view.root.classList.toggle('recording', recording)
+  view.recLabel.textContent = recording ? 'Stop' : 'Record'
+  view.recTime.hidden = !recording
+  if (recTimer !== null) {
+    window.clearInterval(recTimer)
+    recTimer = null
+  }
+  if (!recording) {
+    view.recTime.textContent = '0:00'
+    return
+  }
+  tick()
+  recTimer = window.setInterval(tick, 1000)
+}
+
+async function startRecording(): Promise<void> {
+  if (!view) return
+  const crop = captureCrop(captureArea(), {
+    width: window.innerWidth,
+    height: window.innerHeight,
+  })
+  if (crop.width <= 0 || crop.height <= 0) {
+    alert('The device frame is off screen')
+    return
+  }
+  view.rec.disabled = true
+  try {
+    const response = (await browser.runtime.sendMessage({
+      type: 'qa:video-start',
+      payload: { crop, label: `mobile-${slug(preset.name)}-${preset.width}x${preset.height}` },
+    })) as VideoResponse
+    if (!response?.ok || !response.state) {
+      alert(response?.error ?? 'The recorder did not start')
+      return
+    }
+    if (!view) {
+      // the overlay closed while the recorder was starting
+      void browser.runtime.sendMessage({ type: 'qa:video-stop' }).catch(() => undefined)
+      return
+    }
+    recording = true
+    recStartedAt = response.state.startedAt
+    renderRecording()
+  } catch (error) {
+    alert(error instanceof Error ? error.message : String(error))
+  } finally {
+    if (view) view.rec.disabled = false
+  }
+}
+
+async function stopRecording(): Promise<void> {
+  if (!recording) return
+  recording = false
+  renderRecording()
+  try {
+    const response = (await browser.runtime.sendMessage({
+      type: 'qa:video-stop',
+    })) as VideoResponse
+    if (!response?.ok) {
+      alert(response?.error ?? 'The recording could not be saved')
+      return
+    }
+    await browser.runtime.sendMessage({ type: 'qa:video-download' })
+  } catch (error) {
+    alert(error instanceof Error ? error.message : String(error))
+  }
 }
 
 function presetButton(item: DevicePreset): HTMLButtonElement {
@@ -231,6 +421,11 @@ async function deleteCustom(item: DevicePreset): Promise<void> {
 function bind(): void {
   if (!view) return
   node<HTMLButtonElement>(view.root, '.close').addEventListener('click', close)
+  view.shot.addEventListener('click', () => void takeShot())
+  view.rec.addEventListener('click', () => {
+    if (recording) void stopRecording()
+    else void startRecording()
+  })
   node<HTMLButtonElement>(view.root, '.rotate').addEventListener('click', () => {
     preset = rotatePreset(preset)
     applyLayout()
@@ -277,6 +472,9 @@ function onKey(event: KeyboardEvent): void {
 
 async function open(): Promise<void> {
   if (host) return
+  // An overlay left behind by a previous extension build would cover the page
+  // but no longer answer messages, so clear it before mounting a new one.
+  document.getElementById('mea-device-preview')?.remove()
 
   const stored = await browser.storage.local.get([CUSTOM_DEVICES_KEY, SELECTED_DEVICE_KEY])
   const savedCustom = stored[CUSTOM_DEVICES_KEY]
@@ -306,6 +504,11 @@ async function open(): Promise<void> {
     height: node<HTMLInputElement>(shadow, '.c-height'),
     formError: node<HTMLElement>(shadow, '.form-error'),
     newCustom: node<HTMLButtonElement>(shadow, '.new'),
+    shot: node<HTMLButtonElement>(shadow, '.shot'),
+    rec: node<HTMLButtonElement>(shadow, '.rec'),
+    recLabel: node<HTMLElement>(shadow, '.rec-label'),
+    recTime: node<HTMLElement>(shadow, '.rec-time'),
+    bar: node<HTMLElement>(shadow, '.shot-bar'),
   }
   host = container
   savedOverflow = document.documentElement.style.overflow
@@ -339,12 +542,66 @@ async function open(): Promise<void> {
 
 function close(): void {
   if (!host) return
+  if (recording) void stopRecording()
+  if (recTimer !== null) {
+    window.clearInterval(recTimer)
+    recTimer = null
+  }
   document.removeEventListener('keydown', onKey, true)
   window.removeEventListener('resize', fit)
   host.remove()
   document.documentElement.style.overflow = savedOverflow
   host = null
   view = null
+}
+
+function onMessage(
+  message: unknown,
+  _sender: unknown,
+  sendResponse: (response: unknown) => void,
+): boolean | undefined {
+  const msg = message as DevicePreviewMessage | null
+  if (msg?.type !== 'qa:device-preview') return
+  const run = host ? Promise.resolve(close()) : open()
+  void run
+    .then(() => sendResponse({ ok: true }))
+    .catch((error: unknown) =>
+      sendResponse({ ok: false, error: error instanceof Error ? error.message : String(error) }),
+    )
+  return true
+}
+
+// The recorder stops itself at the duration cap and saves the clip; the overlay
+// still shows a running timer unless it hears about it.
+function onVideoEnded(message: unknown): void {
+  const msg = message as { type?: string } | null
+  if (msg?.type !== 'qa:video-ended' || !recording) return
+  recording = false
+  renderRecording()
+  void browser.runtime.sendMessage({ type: 'qa:video-download' }).catch(() => undefined)
+}
+
+type PreviewRuntime = { stop: () => void }
+const RUNTIME_KEY = '__meaDevicePreviewRuntime'
+
+// The panel injects this file again when a page still runs an older copy, so a
+// new instance takes over from the previous one instead of stacking a second
+// overlay and a second message listener.
+function start(): void {
+  const scope = window as unknown as Record<string, PreviewRuntime | undefined>
+  scope[RUNTIME_KEY]?.stop()
+
+  const runtime: PreviewRuntime = {
+    stop: () => {
+      close()
+      browser.runtime.onMessage.removeListener(onMessage)
+      browser.runtime.onMessage.removeListener(onVideoEnded)
+      if (scope[RUNTIME_KEY] === runtime) delete scope[RUNTIME_KEY]
+    },
+  }
+  scope[RUNTIME_KEY] = runtime
+  browser.runtime.onMessage.addListener(onMessage)
+  browser.runtime.onMessage.addListener(onVideoEnded)
 }
 
 export default defineContentScript({
@@ -354,16 +611,6 @@ export default defineContentScript({
   runAt: 'document_idle',
 
   main() {
-    browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-      const msg = message as DevicePreviewMessage | null
-      if (msg?.type !== 'qa:device-preview') return
-      const run = host ? Promise.resolve(close()) : open()
-      void run
-        .then(() => sendResponse({ ok: true }))
-        .catch((error: unknown) =>
-          sendResponse({ ok: false, error: error instanceof Error ? error.message : String(error) }),
-        )
-      return true
-    })
+    start()
   },
 })

@@ -1,6 +1,17 @@
 import { defineConfig } from 'wxt'
 
 export default defineConfig({
+  // The QA browser is loaded by hand so the Linkreator login is already there;
+  // a WXT-launched browser would open a second, signed-out copy.
+  webExt: { disabled: true },
+  dev: {
+    server: {
+      // Sub-pages are loaded by hand, so the dev server origin must not move:
+      // the extension bakes it in, and a different port silently disconnects it.
+      port: 3000,
+      strictPort: true,
+    },
+  },
   manifest: {
     name: 'MEA Toolkit',
     description: 'QA toolkit for Linkreator: capture, generate, and report bugs.',
