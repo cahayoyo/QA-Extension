@@ -338,7 +338,9 @@ function close(): void {
 }
 
 export default defineContentScript({
-  matches: ['https://linkreator.id/*', 'https://staging.linkreator.id/*'],
+  // Any site: the frame reloads the host page itself, so it stays same-origin.
+  // Browser pages, the Web Store, and PDFs still cannot host a content script.
+  matches: ['<all_urls>'],
   runAt: 'document_idle',
 
   main() {

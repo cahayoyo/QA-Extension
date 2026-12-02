@@ -3464,20 +3464,20 @@ async function downloadShot(): Promise<void> {
 // The overlay lives in the page itself so the frame is same-origin and keeps
 // the login session. The content script toggles it on a second press.
 async function openDevicePreview(): Promise<void> {
-  if (captureTabId == null) await refresh()
-  if (captureTabId == null) {
-    alert('Open a Linkreator page first.')
+  // The active tab may differ from the last capture tab, so resolve it fresh.
+  const [tab] = await browser.tabs.query({ active: true, currentWindow: true })
+  const tabId = tab?.id
+  if (tabId == null) {
+    alert('Open a page first.')
     return
   }
   try {
-    // The frame opens in the page itself, so show that tab first.
-    await browser.tabs.update(captureTabId, { active: true })
-    const response = (await browser.tabs.sendMessage(captureTabId, {
+    const response = (await browser.tabs.sendMessage(tabId, {
       type: 'qa:device-preview',
     } satisfies DevicePreviewMessage)) as { ok?: boolean; error?: string } | undefined
     if (!response?.ok) alert(response?.error ?? 'The device frame could not open on this page.')
   } catch {
-    alert('Mobile View works on Linkreator pages. Open one, reload it, then try again.')
+    alert('Mobile View cannot run on this page. Reload the page, then try again.')
   }
 }
 
