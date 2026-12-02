@@ -1,5 +1,14 @@
 import assert from 'node:assert/strict'
-import { cleanBody, cleanLogin, dayDates, findCodes, inboxUrl, loginValid } from '../utils/yopmail.ts'
+import {
+  addressLogin,
+  captchaShown,
+  cleanBody,
+  cleanLogin,
+  dayDates,
+  findCodes,
+  inboxUrl,
+  loginValid,
+} from '../utils/yopmail.ts'
 
 assert.equal(cleanLogin('  Testing@Yopmail.com '), 'testing')
 assert.equal(cleanLogin('qa+alias@yopmail.fr'), 'qa+alias')
@@ -10,6 +19,17 @@ assert.equal(loginValid('qa+alias.1'), true)
 assert.equal(loginValid('-bad'), false)
 assert.equal(loginValid('bad name'), false)
 assert.equal(loginValid(''), false)
+
+assert.equal(addressLogin('qaextbugtest@yopmail.com'), 'qaextbugtest')
+assert.equal(addressLogin(' QA+Alias@Yopmail.com '), 'qa+alias')
+assert.equal(addressLogin('alt.123@yopmail.com'), 'alt.123')
+assert.equal(addressLogin('qaextbugtest@yopmail.fr'), '')
+assert.equal(addressLogin('not an address'), '')
+
+assert.equal(captchaShown('Complete the CAPTCHA to continue.'), true)
+assert.equal(captchaShown("Confirm you're human"), true)
+assert.equal(captchaShown('Verify you are human'), true)
+assert.equal(captchaShown('This inbox is empty'), false)
 
 assert.equal(inboxUrl('qa team'), 'https://yopmail.com/en/?login=qa%20team')
 

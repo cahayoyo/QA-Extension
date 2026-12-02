@@ -13,6 +13,23 @@ export function loginValid(login: string): boolean {
   return LOGIN_RE.test(login)
 }
 
+const ADDRESS_RE = /^([a-z0-9][a-z0-9._+-]{0,93})@yopmail\.com$/i
+
+// The inbox header shows the active address in .bname; the alias next to it
+// must not be mistaken for the account being read.
+export function addressLogin(value: string): string {
+  const match = value.trim().match(ADDRESS_RE)
+  return match?.[1]?.toLowerCase() ?? ''
+}
+
+const CAPTCHA_RE = /confirm you.{0,3}re human|complete the captcha|verify you are human/i
+
+// Yopmail added a Turnstile dialog that says "Complete the CAPTCHA to
+// continue." next to Cloudflare's older "Confirm you're human" wording.
+export function captchaShown(text: string): boolean {
+  return CAPTCHA_RE.test(text)
+}
+
 export function inboxUrl(login: string): string {
   return `${YOPMAIL_BASE}/en/?login=${encodeURIComponent(login)}`
 }

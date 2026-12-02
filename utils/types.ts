@@ -274,12 +274,25 @@ export type YopmailMailBody = {
 
 export type YopmailReadMessage = {
   type: 'yopmail:read'
-  payload: { login: string; mailId?: string }
+  payload: { login: string; mailId?: string; requestId?: string }
+}
+
+export type YopmailCancelMessage = {
+  type: 'yopmail:cancel'
+  payload: { requestId: string }
 }
 
 export type YopmailReadResponse =
   | { ok: true; mails: YopmailMail[]; mail: YopmailMailBody | null }
   | { ok: false; error: string; reason?: 'captcha' | 'timeout' | 'cancelled' }
+
+export type YopmailLoginMessage = {
+  type: 'yopmail:login'
+}
+
+export type YopmailLoginResponse = {
+  login: string
+}
 
 export type DokuChannel =
   | 'bca'

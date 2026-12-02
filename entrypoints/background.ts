@@ -29,6 +29,9 @@ import type {
   DokuRequest,
   YopmailReadMessage,
   YopmailReadResponse,
+  YopmailLoginMessage,
+  YopmailLoginResponse,
+  YopmailCancelMessage,
 } from '../utils/types'
 import { cleanLogin, inboxUrl, loginValid } from '../utils/yopmail'
 import { DOKU_CHANNELS, DOKU_SIM_BASE } from '../utils/doku'
@@ -65,6 +68,10 @@ const JARVIS_TTL_MS = 5 * 60 * 1000
 // content script, then closes it again, the same way the Yopmail reader works.
 const AUTO_TAB_ATTEMPTS = 30
 const AUTO_TAB_POLL_MS = 500
+// Yopmail may take a little longer than Get Data because Cloudflare's form
+// round-trip runs before the inbox document is ready.
+const YOPMAIL_TAB_ATTEMPTS = 60
+const YOPMAIL_POLL_MS = 500
 const LINKREACTOR_FETCH_TARGETS = [
   { url: 'https://staging.linkreator.id/', prefix: 'https://staging.linkreator.id/' },
   { url: 'https://linkreator.id/', prefix: 'https://linkreator.id/' },
@@ -90,9 +97,14 @@ type TabState = {
 const pending = new Map<number, Map<string, number>>()
 const queues = new Map<number, Promise<unknown>>()
 
-// The side panel can cancel an in-flight Yopmail read. The hidden tab is the
-// unit of work, so cancelling closes it and stops the polling loop.
-type YopmailRun = { requestId: string; tabId: number | null; cancelled: boolean }
+// The side panel can cancel an in-flight Yopmail read. Only a tab this run
+// opened may be closed; a tab the user already had is left alone.
+type YopmailRun = {
+  requestId: string
+  tabId: number | null
+  owned: boolean
+  cancelled: boolean
+}
 let yopmailRun: YopmailRun | null = null
 
 // Hidden tabs opened just to read data. They must not feed the panel as the
@@ -649,6 +661,46 @@ async function loadLinkreatorMeta(): Promise<MetaResponse> {
   return { ok: true, data: null }
 }
 
+// Prefer a tab the user already has on Yopmail. It shares Cloudflare's
+// clearance cookie, so an inbox that needed verification once keeps working
+// and no extra tab is opened.
+async function findYopmailTab(login: string): Promise<number | null> {
+  const tabs = await browser.tabs.query({})
+  const usable = tabs
+    .filter(
+      (tab) =>
+        tab.id != null &&
+        !tab.discarded &&
+        yopmailRun?.tabId !== tab.id &&
+        /^https:\/\/yopmail\.com\//.test(tab.url ?? ''),
+    )
+    .sort(
+      (a, b) =>
+        Number(b.active) - Number(a.active) ||
+        Number(b.status === 'complete') - Number(a.status === 'complete'),
+    )
+
+  for (const tab of usable) {
+    if (tab.id == null) continue
+    try {
+      const message: YopmailLoginMessage = { type: 'yopmail:login' }
+      const state = (await browser.tabs.sendMessage(tab.id, message)) as
+        | YopmailLoginResponse
+        | undefined
+      if (state?.login === login) return tab.id
+    } catch {
+      // the content script may still be loading
+    }
+  }
+
+  const fallback = usable[0]
+  if (fallback?.id == null) return null
+  // The tab is already on Yopmail, so point it at the requested inbox instead
+  // of opening another tab that Cloudflare may challenge again.
+  await browser.tabs.update(fallback.id, { url: inboxUrl(login) }).catch(() => undefined)
+  return fallback.id
+}
+
 async function readYopmail(payload: {
   login: string
   mailId?: string
@@ -657,7 +709,12 @@ async function readYopmail(payload: {
   const login = cleanLogin(payload.login)
   if (!loginValid(login)) return { ok: false, error: 'Invalid email format.' }
 
-  const run: YopmailRun = { requestId: payload.requestId, tabId: null, cancelled: false }
+  const run: YopmailRun = {
+    requestId: payload.requestId,
+    tabId: null,
+    owned: false,
+    cancelled: false,
+  }
   yopmailRun = run
   const cancelled = (): YopmailReadResponse => ({
     ok: false,
@@ -666,37 +723,58 @@ async function readYopmail(payload: {
   })
 
   let tabId: number | null = null
+  let keepTab = false
   try {
     if (run.cancelled) return cancelled()
-    const tab = await browser.tabs.create({ url: inboxUrl(login), active: false })
-    tabId = tab.id ?? null
+    const existing = await findYopmailTab(login)
+    if (run.cancelled) return cancelled()
+    if (existing != null) {
+      tabId = existing
+    } else {
+      const tab = await browser.tabs.create({ url: inboxUrl(login), active: false })
+      tabId = tab.id ?? null
+      run.owned = true
+    }
     run.tabId = tabId
     if (tabId == null) return { ok: false, error: 'Could not open the Yopmail tab.' }
     if (run.cancelled) return cancelled()
 
     const message: YopmailReadMessage = {
       type: 'yopmail:read',
-      payload: { login, mailId: payload.mailId },
+      payload: { login, mailId: payload.mailId, requestId: run.requestId },
     }
-    for (let attempt = 0; attempt < 30; attempt++) {
+    for (let attempt = 0; attempt < YOPMAIL_TAB_ATTEMPTS; attempt++) {
       if (run.cancelled) return cancelled()
       try {
         const response = (await browser.tabs.sendMessage(tabId, message)) as
           | YopmailReadResponse
           | undefined
         if (run.cancelled) return cancelled()
-        if (response) return response
+        if (response) {
+          if (response.ok || response.reason !== 'captcha') return response
+          // A hidden tab cannot ask for verification. Show it, keep it open so
+          // the next Fetch reuses the now-verified session.
+          keepTab = true
+          await browser.tabs.update(tabId, { active: true }).catch(() => undefined)
+          const current = await browser.tabs.get(tabId).catch(() => null)
+          if (current?.windowId != null) {
+            await browser.windows.update(current.windowId, { focused: true }).catch(() => undefined)
+          }
+          return response
+        }
       } catch {
         // the tab is still loading, or the auto-submit navigation replaced the document
       }
       if (run.cancelled) return cancelled()
-      await new Promise((resolve) => setTimeout(resolve, 500))
+      await new Promise((resolve) => setTimeout(resolve, YOPMAIL_POLL_MS))
     }
     return run.cancelled ? cancelled() : { ok: false, error: 'Yopmail did not respond.' }
   } catch (error) {
     return run.cancelled ? cancelled() : { ok: false, error: String(error) }
   } finally {
-    if (tabId != null) await browser.tabs.remove(tabId).catch(() => undefined)
+    if (tabId != null && run.owned && !keepTab) {
+      await browser.tabs.remove(tabId).catch(() => undefined)
+    }
     if (yopmailRun === run) yopmailRun = null
   }
 }
@@ -706,9 +784,18 @@ function cancelYopmail(requestId: string): { ok: true } | { ok: false; error: st
     return { ok: false, error: 'Fetch already finished.' }
   }
   yopmailRun.cancelled = true
-  // Closing the tab aborts any in-flight content-script wait immediately.
+  // Closing a tab this run opened aborts its content-script wait immediately.
+  // A reused user tab stays open, so tell its content script to stop instead.
   if (yopmailRun.tabId != null) {
-    void browser.tabs.remove(yopmailRun.tabId).catch(() => undefined)
+    if (yopmailRun.owned) {
+      void browser.tabs.remove(yopmailRun.tabId).catch(() => undefined)
+    } else {
+      const message: YopmailCancelMessage = {
+        type: 'yopmail:cancel',
+        payload: { requestId },
+      }
+      void browser.tabs.sendMessage(yopmailRun.tabId, message).catch(() => undefined)
+    }
   }
   return { ok: true }
 }
