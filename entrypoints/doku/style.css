@@ -285,6 +285,11 @@ p {
   grid-template-columns: 1fr;
 }
 
+/* Fixed three-column rows so the bank order stays exactly as designed. */
+.bank-panel[data-panel="snap"] .bank-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .amount-row {
   display: grid;
   gap: 6px;
