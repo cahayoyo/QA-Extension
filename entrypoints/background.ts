@@ -54,6 +54,17 @@ import {
 import { JARVIS_BASE, pickJarvisTasks } from '../utils/jarvis'
 import { QA_MENUS, qaMenuId, qaMenuLabel, qaValue, type QaMenuGroup } from '../utils/qa-data'
 
+// WXT dev mode reloads every tab matching a content script after each save.
+// The device preview matches <all_urls>, so that is every tab. Keep pages
+// still; reload the tab yourself when you want the new overlay.
+if (import.meta.env.DEV) {
+  try {
+    browser.tabs.reload = async () => undefined
+  } catch {
+    // browser exposes the API object as read-only; auto reloads stay on.
+  }
+}
+
 // Steps are small, so keep enough of them that API groups from the start of a
 // long session still show the action they belong to.
 const MAX_STEPS = 1000
