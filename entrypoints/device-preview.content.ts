@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser'
 import overlayCss from '../assets/device-preview.css?raw'
+import meaLogo from '../assets/logo-mea-dark.png?inline'
 import {
   CUSTOM_DEVICES_KEY,
   DEVICE_PRESETS,
@@ -36,6 +37,22 @@ type View = {
 
 const MARKUP = `
   <div class="root">
+    <header class="topbar">
+      <img class="mea-logo" src="${meaLogo}" alt="MEA Digital Marketing" />
+      <div class="topbar-center">
+        <span class="badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <rect x="7" y="3" width="10" height="18" rx="2.6" />
+            <path d="M11 18h2" />
+          </svg>
+        </span>
+        <div class="topbar-text">
+          <h2>Device Preview</h2>
+          <p>Test and view your page on different device sizes</p>
+        </div>
+      </div>
+      <button class="close" type="button" aria-label="Close device preview">✕</button>
+    </header>
     <section class="stage" aria-label="Device preview">
       <div class="device">
         <div class="device-title">
@@ -54,13 +71,6 @@ const MARKUP = `
       </div>
     </section>
     <aside class="rail" aria-label="Device presets">
-      <div class="rail-head">
-        <div>
-          <span class="eyebrow">MEA Toolkit</span>
-          <h2>Device Preview</h2>
-        </div>
-        <button class="close" type="button" aria-label="Close device preview">✕</button>
-      </div>
       <div class="size-row">
         <span class="size"></span>
         <button class="rotate" type="button">Rotate</button>
