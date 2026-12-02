@@ -197,7 +197,6 @@ const ui = {
   shotPreview: el<HTMLImageElement>('shot-preview'),
   editShot: el<HTMLButtonElement>('edit-shot'),
   copyShot: el<HTMLButtonElement>('copy-shot'),
-  copyShotLabel: el<HTMLSpanElement>('copy-shot-label'),
   downloadShot: el<HTMLButtonElement>('download-shot'),
   removeShot: el<HTMLButtonElement>('remove-shot'),
   record: el<HTMLButtonElement>('record'),
@@ -4118,10 +4117,8 @@ async function copyShot(): Promise<void> {
     return
   }
   ui.copyShot.classList.add('done')
-  ui.copyShotLabel.textContent = 'Copied'
   window.setTimeout(() => {
     ui.copyShot.classList.remove('done')
-    ui.copyShotLabel.textContent = 'Copy'
   }, 1500)
 }
 

@@ -43,5 +43,9 @@ export default defineConfig({
     action: {
       default_title: 'MEA Toolkit',
     },
+    web_accessible_resources: [
+      // The device-preview overlay embeds this page to play a recorded clip.
+      { resources: ['clip.html'], matches: ['<all_urls>'] },
+    ],
   },
 })

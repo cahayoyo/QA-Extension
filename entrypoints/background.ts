@@ -35,6 +35,7 @@ import type {
   YopmailCancelMessage,
 } from '../utils/types'
 import { cleanLogin, inboxUrl, loginValid } from '../utils/yopmail'
+import { SHOT_EDIT_KEY } from '../utils/shot-edit'
 import { DOKU_CHANNELS, DOKU_SIM_BASE } from '../utils/doku'
 import {
   AUTO_PROTOCOL,
@@ -1107,9 +1108,19 @@ async function handle(
         return { ok: true, state: video }
       } catch (error) {
         await closeOffscreen()
+        const text = errorText(error)
+        // Chrome only captures a tab after the extension was invoked on it
+        // (activeTab); that grant is lost on reload or navigation.
+        if (/not been invoked/.test(text)) {
+          return {
+            ok: false,
+            error:
+              'Chrome needs one toolbar click first: click the MEA Toolkit icon on this tab, then press Record again.',
+          }
+        }
         return {
           ok: false,
-          error: `${errorText(error)}. Open the panel from the extension icon, then try again.`,
+          error: `${text}. Open the panel from the extension icon, then try again.`,
         }
       }
     }
@@ -1190,6 +1201,17 @@ async function handle(
         const text = error instanceof Error ? error.message : String(error)
         return { ok: false, error: `${text}. Click the extension icon first, then try again.` }
       }
+    }
+    case 'qa:shot-edit': {
+      // Content scripts cannot open tabs, so the overlay hands the image here.
+      const { dataUrl, filename } = message.payload
+      // The overlay is page-side input; only a PNG data URL reaches storage.
+      if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/') || typeof filename !== 'string') {
+        return { ok: false, error: 'Invalid screenshot' }
+      }
+      await browser.storage.local.set({ [SHOT_EDIT_KEY]: { dataUrl, filename } })
+      await browser.tabs.create({ url: browser.runtime.getURL('/editor.html') })
+      return { ok: true }
     }
     case 'qa:tab-capture': {
       let { tabId } = message.payload

@@ -241,6 +241,7 @@ export type RuntimeMessage =
   | { type: 'qa:network-reset' }
   | { type: 'qa:clear' }
   | { type: 'qa:screenshot' }
+  | { type: 'qa:shot-edit'; payload: { dataUrl: string; filename: string } }
   | { type: 'qa:video-start'; payload?: { crop?: CaptureCrop; label?: string } }
   | { type: 'qa:video-source' }
   | { type: 'qa:video-stop' }

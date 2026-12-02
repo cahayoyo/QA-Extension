@@ -11,9 +11,12 @@ import {
   rotatePreset,
   type DevicePreset,
 } from '../utils/devices'
+import { CAPTURE_LIMITS, startClip, type ClipSession } from '../utils/recorder'
 import type {
+  CaptureCrop,
   DevicePreviewMessage,
   ScreenshotResponse,
+  VideoClip,
   VideoResponse,
 } from '../utils/types'
 
@@ -42,7 +45,14 @@ type View = {
   rec: HTMLButtonElement
   recLabel: HTMLElement
   recTime: HTMLElement
-  bar: HTMLElement
+  shotCard: HTMLElement
+  shotMeta: HTMLElement
+  shotImage: HTMLImageElement
+  copy: HTMLButtonElement
+  recordCard: HTMLElement
+  recordMeta: HTMLElement
+  recordVideo: HTMLIFrameElement
+  recordPlayer: HTMLVideoElement
 }
 
 const MARKUP = `
@@ -79,14 +89,6 @@ const MARKUP = `
           </div>
         </div>
       </div>
-      <div class="shot-bar">
-        <button class="shot" type="button" title="Save a PNG of the phone and its name">Screenshot</button>
-        <button class="rec" type="button" title="Record the phone and its name">
-          <span class="dot" aria-hidden="true"></span>
-          <span class="rec-label">Record</span>
-        </button>
-        <span class="rec-time" hidden>0:00</span>
-      </div>
     </section>
     <aside class="rail" aria-label="Device presets">
       <div class="size-row">
@@ -107,6 +109,105 @@ const MARKUP = `
         </div>
       </form>
       <button class="new" type="button">+ Custom preset</button>
+      <div class="shot-bar">
+        <button class="shot" type="button" title="Capture the phone and its name">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 8.5A1.5 1.5 0 0 1 4.5 7H7l1.4-2h7.2L17 7h2.5A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z" />
+            <circle cx="12" cy="13" r="3.2" />
+          </svg>
+          Screenshot
+        </button>
+        <button class="rec" type="button" title="Record the phone and its name">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="rec-label">Record</span>
+        </button>
+        <span class="rec-time" hidden>0:00</span>
+      </div>
+
+      <section class="clip-card shot-card" hidden>
+        <div class="clip-head">
+          <span class="clip-title">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="9" y="9" width="12" height="12" rx="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+            Screenshot Preview
+          </span>
+          <span class="clip-meta"></span>
+        </div>
+        <div class="clip-stage">
+          <img class="clip-shot" alt="Screenshot preview" />
+          <button class="clip-copy" type="button" title="Copy image" aria-label="Copy image">
+            <svg class="ico-copy" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="9" y="9" width="12" height="12" rx="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+            <svg class="ico-check" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          </button>
+        </div>
+        <div class="clip-actions">
+          <button class="clip-edit primary" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+            Edit
+          </button>
+          <button class="clip-remove" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 6h18" />
+              <path d="M8 6V4h8v2" />
+              <path d="M19 6l-1 14H6L5 6" />
+              <path d="M10 11v6M14 11v6" />
+            </svg>
+            Remove
+          </button>
+          <button class="clip-download" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12" />
+              <path d="m7 10 5 5 5-5" />
+              <path d="M5 21h14" />
+            </svg>
+            Download
+          </button>
+        </div>
+      </section>
+
+      <section class="clip-card record-card" hidden>
+        <div class="clip-head">
+          <span class="clip-title">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="6" width="13" height="12" rx="2.5" />
+              <path d="m15.5 12 6-3.5v7z" />
+            </svg>
+            Recording Preview
+          </span>
+          <span class="clip-meta"></span>
+        </div>
+        <iframe class="clip-video" title="Recording preview" allow="fullscreen" allowfullscreen></iframe>
+        <video class="clip-player" controls playsinline hidden></video>
+        <div class="clip-actions">
+          <button class="clip-download" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12" />
+              <path d="m7 10 5 5 5-5" />
+              <path d="M5 21h14" />
+            </svg>
+            Download
+          </button>
+          <button class="clip-remove" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 6h18" />
+              <path d="M8 6V4h8v2" />
+              <path d="M19 6l-1 14H6L5 6" />
+              <path d="M10 11v6M14 11v6" />
+            </svg>
+            Remove
+          </button>
+        </div>
+      </section>
     </aside>
   </div>
 `
@@ -119,6 +220,14 @@ let savedOverflow = ''
 let recording = false
 let recStartedAt = 0
 let recTimer: number | null = null
+let session: ClipSession | null = null
+let media: MediaStream | null = null
+let capTimer: number | null = null
+let clipFrom: 'tab' | 'local' = 'tab'
+let clipUrl = ''
+let clipName = ''
+let shotDataUrl = ''
+let copyTimer: number | null = null
 
 function node<T extends HTMLElement>(root: ParentNode, selector: string): T {
   const found = root.querySelector(selector)
@@ -208,9 +317,6 @@ function deviceLabel(): string {
 async function takeShot(): Promise<void> {
   if (!view) return
   view.shot.disabled = true
-  // The toolbar sits in the tab, not in the crop; hide it so a small window
-  // can never put it inside the evidence.
-  view.bar.hidden = true
   try {
     await new Promise((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(resolve)),
@@ -248,24 +354,153 @@ async function takeShot(): Promise<void> {
       canvas.width,
       canvas.height,
     )
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
-    if (!blob) {
-      alert('The screenshot could not be saved')
-      return
-    }
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `screenshot-mobile-${deviceLabel()}.png`
-    link.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    const dataUrl = canvas.toDataURL('image/png')
+    showShot(dataUrl, canvas.width, canvas.height)
   } catch (error) {
     alert(error instanceof Error ? error.message : String(error))
   } finally {
-    if (view) {
-      view.shot.disabled = false
-      view.bar.hidden = false
-    }
+    if (view) view.shot.disabled = false
+  }
+}
+
+// Nothing is saved on capture: the card keeps the PNG until Download.
+function showShot(dataUrl: string, width: number, height: number): void {
+  if (!view) return
+  shotDataUrl = dataUrl
+  view.shotImage.src = dataUrl
+  view.shotMeta.textContent = `${width.toLocaleString('en-US')} × ${height.toLocaleString('en-US')} • PNG`
+  view.shotCard.hidden = false
+  view.shotCard.scrollIntoView({ block: 'nearest' })
+}
+
+function hideShot(): void {
+  if (!view) return
+  shotDataUrl = ''
+  view.shotImage.removeAttribute('src')
+  view.shotCard.hidden = true
+}
+
+function shotFilename(): string {
+  return `screenshot-mobile-${deviceLabel()}.png`
+}
+
+async function downloadShot(): Promise<void> {
+  if (!shotDataUrl) return
+  const blob = await (await fetch(shotDataUrl)).blob()
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = shotFilename()
+  link.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
+async function copyShot(): Promise<void> {
+  if (!view || !shotDataUrl) return
+  try {
+    const blob = await (await fetch(shotDataUrl)).blob()
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+  } catch {
+    alert('The screenshot could not be copied')
+    return
+  }
+  const button = view.copy
+  button.classList.add('done')
+  button.setAttribute('aria-label', 'Copied')
+  if (copyTimer !== null) window.clearTimeout(copyTimer)
+  copyTimer = window.setTimeout(() => {
+    button.classList.remove('done')
+    button.setAttribute('aria-label', 'Copy image')
+    copyTimer = null
+  }, 1500)
+}
+
+async function editShot(): Promise<void> {
+  if (!shotDataUrl) return
+  try {
+    const response = (await browser.runtime.sendMessage({
+      type: 'qa:shot-edit',
+      payload: { dataUrl: shotDataUrl, filename: shotFilename() },
+    })) as { ok?: boolean; error?: string }
+    if (!response?.ok) alert(response?.error ?? 'The editor could not be opened')
+  } catch (error) {
+    alert(error instanceof Error ? error.message : String(error))
+  }
+}
+
+function duration(ms: number): string {
+  const seconds = Math.max(0, Math.round(ms / 1000))
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+function showClip(clip: VideoClip): void {
+  if (!view) return
+  const mb = (clip.bytes / 1_048_576).toFixed(1)
+  view.recordMeta.textContent = `${duration(clip.durationMs)} • ${mb} MB`
+  // The clip is a blob in the extension origin, which this page cannot play, so
+  // a small extension page loads it inside the card. A page CSP without
+  // chrome-extension: in frame-src would block that.
+  view.recordPlayer.hidden = true
+  view.recordVideo.hidden = false
+  view.recordVideo.src = browser.runtime.getURL('/clip.html')
+  view.recordCard.hidden = false
+  view.recordCard.scrollIntoView({ block: 'nearest' })
+  clipFrom = 'tab'
+}
+
+// The share-dialog fallback records in the page, so its blob plays directly.
+function showLocalClip(url: string, durationMs: number, bytes: number): void {
+  if (!view) return
+  const mb = (bytes / 1_048_576).toFixed(1)
+  view.recordMeta.textContent = `${duration(durationMs)} • ${mb} MB`
+  view.recordVideo.hidden = true
+  view.recordPlayer.hidden = false
+  view.recordPlayer.src = url
+  view.recordCard.hidden = false
+  view.recordCard.scrollIntoView({ block: 'nearest' })
+  clipFrom = 'local'
+}
+
+function clearPreview(): void {
+  if (!view) return
+  view.recordVideo.removeAttribute('src')
+  view.recordPlayer.pause()
+  view.recordPlayer.removeAttribute('src')
+  view.recordPlayer.load()
+  view.recordCard.hidden = true
+  if (clipUrl) URL.revokeObjectURL(clipUrl)
+  clipUrl = ''
+  clipName = ''
+}
+
+function downloadBlob(url: string, filename: string): void {
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+}
+
+async function downloadClip(): Promise<void> {
+  if (clipFrom === 'local') {
+    if (clipUrl) downloadBlob(clipUrl, clipName)
+    return
+  }
+  try {
+    const response = (await browser.runtime.sendMessage({ type: 'qa:video-download' })) as VideoResponse
+    if (!response?.ok) alert(response?.error ?? 'The recording could not be downloaded')
+  } catch (error) {
+    alert(error instanceof Error ? error.message : String(error))
+  }
+}
+
+async function removeClip(): Promise<void> {
+  const fromTab = clipFrom === 'tab'
+  clearPreview()
+  if (!fromTab) return
+  try {
+    await browser.runtime.sendMessage({ type: 'qa:video-discard' })
+  } catch {
+    // the preview is already gone
   }
 }
 
@@ -292,6 +527,9 @@ function renderRecording(): void {
   recTimer = window.setInterval(tick, 1000)
 }
 
+// Silent capture records the tab in the offscreen document and crops it to the
+// device frame. Chrome only allows it after the extension was clicked in the
+// toolbar on that tab (activeTab), so the share dialog is the fallback.
 async function startRecording(): Promise<void> {
   if (!view) return
   const crop = captureCrop(captureArea(), {
@@ -308,29 +546,74 @@ async function startRecording(): Promise<void> {
       type: 'qa:video-start',
       payload: { crop, label: `mobile-${slug(preset.name)}-${preset.width}x${preset.height}` },
     })) as VideoResponse
-    if (!response?.ok || !response.state) {
+    if (response?.ok && response.state) {
+      if (!view) {
+        // the overlay closed while the recorder was starting
+        void browser.runtime.sendMessage({ type: 'qa:video-stop' }).catch(() => undefined)
+        return
+      }
+      recording = true
+      recStartedAt = response.state.startedAt
+      // Starting a recording discards any clip still waiting in the preview.
+      clearPreview()
+      renderRecording()
+      return
+    }
+    if (!/not been invoked|toolbar click/.test(response?.error ?? '')) {
       alert(response?.error ?? 'The recorder did not start')
       return
     }
-    if (!view) {
-      // the overlay closed while the recorder was starting
-      void browser.runtime.sendMessage({ type: 'qa:video-stop' }).catch(() => undefined)
-      return
-    }
-    recording = true
-    recStartedAt = response.state.startedAt
-    renderRecording()
+    await startLocalRecording(crop)
   } catch (error) {
+    // Cancelling the browser share dialog is not an error worth an alert.
+    if (error instanceof DOMException && error.name === 'NotAllowedError') return
     alert(error instanceof Error ? error.message : String(error))
   } finally {
     if (view) view.rec.disabled = false
   }
 }
 
+async function startLocalRecording(crop: CaptureCrop): Promise<void> {
+  const stream = await navigator.mediaDevices.getDisplayMedia({
+    video: { frameRate: CAPTURE_LIMITS.maxFrameRate },
+    audio: false,
+    // Chrome still shows its dialog; this only preselects the tab so the crop
+    // matches what the recorder keeps.
+    preferCurrentTab: true,
+    selfBrowserSurface: 'include',
+  } as DisplayMediaStreamOptions)
+  if (!view) {
+    stream.getTracks().forEach((track) => track.stop())
+    return
+  }
+  try {
+    session = await startClip(stream, crop)
+  } catch (error) {
+    stream.getTracks().forEach((track) => track.stop())
+    throw error
+  }
+  media = stream
+  // Chrome's own "Stop sharing" bar ends the track without touching our UI.
+  stream.getVideoTracks()[0]?.addEventListener('ended', () => void stopRecording(), { once: true })
+  recording = true
+  recStartedAt = Date.now()
+  clearPreview()
+  renderRecording()
+  capTimer = window.setTimeout(() => void stopRecording(), 5 * 60 * 1000)
+}
+
 async function stopRecording(): Promise<void> {
   if (!recording) return
   recording = false
   renderRecording()
+  if (capTimer !== null) {
+    window.clearTimeout(capTimer)
+    capTimer = null
+  }
+  if (session) {
+    await stopLocalRecording()
+    return
+  }
   try {
     const response = (await browser.runtime.sendMessage({
       type: 'qa:video-stop',
@@ -339,9 +622,35 @@ async function stopRecording(): Promise<void> {
       alert(response?.error ?? 'The recording could not be saved')
       return
     }
-    await browser.runtime.sendMessage({ type: 'qa:video-download' })
+    if (!response.clip) return
+    // Closed mid-recording: there is no card left to preview, so keep the clip.
+    if (view) showClip(response.clip)
+    else void browser.runtime.sendMessage({ type: 'qa:video-download' }).catch(() => undefined)
   } catch (error) {
     alert(error instanceof Error ? error.message : String(error))
+  }
+}
+
+async function stopLocalRecording(): Promise<void> {
+  const active = session
+  const stream = media
+  session = null
+  media = null
+  if (!active) return
+  const durationMs = Date.now() - recStartedAt
+  if (view) view.rec.disabled = true
+  try {
+    const recorded = await active.stop()
+    stream?.getTracks().forEach((track) => track.stop())
+    const url = URL.createObjectURL(recorded.blob)
+    clipUrl = url
+    clipName = `video-mobile-${deviceLabel()}.${recorded.extension}`
+    if (view) showLocalClip(url, durationMs, recorded.blob.size)
+    else downloadBlob(url, clipName)
+  } catch (error) {
+    alert(error instanceof Error ? error.message : String(error))
+  } finally {
+    if (view) view.rec.disabled = false
   }
 }
 
@@ -461,6 +770,12 @@ function bind(): void {
     view.newCustom.hidden = false
     selectPreset(device)
   })
+  node<HTMLButtonElement>(view.root, '.shot-card .clip-edit').addEventListener('click', () => void editShot())
+  node<HTMLButtonElement>(view.root, '.shot-card .clip-copy').addEventListener('click', () => void copyShot())
+  node<HTMLButtonElement>(view.root, '.shot-card .clip-download').addEventListener('click', () => void downloadShot())
+  node<HTMLButtonElement>(view.root, '.shot-card .clip-remove').addEventListener('click', hideShot)
+  node<HTMLButtonElement>(view.root, '.record-card .clip-download').addEventListener('click', () => void downloadClip())
+  node<HTMLButtonElement>(view.root, '.record-card .clip-remove').addEventListener('click', () => void removeClip())
 }
 
 function onKey(event: KeyboardEvent): void {
@@ -492,7 +807,7 @@ async function open(): Promise<void> {
     stage: node<HTMLElement>(shadow, '.stage'),
     phone: node<HTMLElement>(shadow, '.phone'),
     screen: node<HTMLElement>(shadow, '.screen'),
-    frame: node<HTMLIFrameElement>(shadow, 'iframe'),
+    frame: node<HTMLIFrameElement>(shadow, '.screen iframe'),
     title: node<HTMLElement>(shadow, '.device-title'),
     titleName: node<HTMLElement>(shadow, '.device-name'),
     titleSize: node<HTMLElement>(shadow, '.device-size'),
@@ -508,7 +823,14 @@ async function open(): Promise<void> {
     rec: node<HTMLButtonElement>(shadow, '.rec'),
     recLabel: node<HTMLElement>(shadow, '.rec-label'),
     recTime: node<HTMLElement>(shadow, '.rec-time'),
-    bar: node<HTMLElement>(shadow, '.shot-bar'),
+    shotCard: node<HTMLElement>(shadow, '.shot-card'),
+    shotMeta: node<HTMLElement>(shadow, '.shot-card .clip-meta'),
+    shotImage: node<HTMLImageElement>(shadow, '.clip-shot'),
+    copy: node<HTMLButtonElement>(shadow, '.shot-card .clip-copy'),
+    recordCard: node<HTMLElement>(shadow, '.record-card'),
+    recordMeta: node<HTMLElement>(shadow, '.record-card .clip-meta'),
+    recordVideo: node<HTMLIFrameElement>(shadow, '.clip-video'),
+    recordPlayer: node<HTMLVideoElement>(shadow, '.clip-player'),
   }
   host = container
   savedOverflow = document.documentElement.style.overflow
@@ -549,6 +871,8 @@ function close(): void {
   }
   document.removeEventListener('keydown', onKey, true)
   window.removeEventListener('resize', fit)
+  hideShot()
+  clearPreview()
   host.remove()
   document.documentElement.style.overflow = savedOverflow
   host = null
@@ -574,11 +898,11 @@ function onMessage(
 // The recorder stops itself at the duration cap and saves the clip; the overlay
 // still shows a running timer unless it hears about it.
 function onVideoEnded(message: unknown): void {
-  const msg = message as { type?: string } | null
+  const msg = message as { type?: string; payload?: VideoClip } | null
   if (msg?.type !== 'qa:video-ended' || !recording) return
   recording = false
   renderRecording()
-  void browser.runtime.sendMessage({ type: 'qa:video-download' }).catch(() => undefined)
+  if (msg.payload) showClip(msg.payload)
 }
 
 type PreviewRuntime = { stop: () => void }
