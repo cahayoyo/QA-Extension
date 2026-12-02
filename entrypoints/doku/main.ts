@@ -26,6 +26,7 @@ if (embedded) document.body.classList.add('embed')
 const ui = {
   channels: el<HTMLDivElement>('channels'),
   amountRow: el<HTMLLabelElement>('amount-row'),
+  amountLabel: el<HTMLSpanElement>('amount-label'),
   amount: el<HTMLInputElement>('amount'),
   clear: el<HTMLButtonElement>('clear'),
   form: el<HTMLFormElement>('va-form'),
@@ -54,7 +55,8 @@ type Answer = {
 
 let channel: DokuChannel = 'bca'
 // The queried VA rides with the bill so Pay always echoes what was inspected.
-let bill: { data: DokuBill; va: string } | null = null
+// Open bills also keep the amount typed on inquiry; Sampoerna's answer omits it.
+let bill: { data: DokuBill; va: string; amount?: number } | null = null
 let busy = false
 
 // Mandiri asks for the amount on inquiry, so remember the last one instead of
@@ -77,9 +79,13 @@ function setStatus(text: string, kind: 'info' | 'ok' | 'warn' | 'error'): void {
 // The background worker makes the call: DOKU's edge WAF answers 403 to any
 // request whose Origin is chrome-extension://, and the service worker lets a
 // declarativeNetRequest rule drop that header.
-async function call(path: DokuPath, body: unknown): Promise<Answer> {
+async function call(
+  path: DokuPath,
+  body: unknown,
+  options?: { method?: 'GET' | 'POST'; suffix?: string },
+): Promise<Answer> {
   const response = (await browser.runtime
-    .sendMessage({ type: 'qa:doku', payload: { channel, path, body } })
+    .sendMessage({ type: 'qa:doku', payload: { channel, path, body, ...options } })
     .catch(() => undefined)) as DokuCallResponse | undefined
   if (!response) {
     return { status: 0, raw: '', data: null, error: 'The background worker did not answer.' }
@@ -145,6 +151,18 @@ function setPill(pill: HTMLElement, status: string, text: string): void {
   pill.textContent = text || (status ? `Status ${status}` : 'Failed')
 }
 
+function meta(): (typeof DOKU_CHANNELS)[number] | undefined {
+  return DOKU_CHANNELS.find((item) => item.id === channel)
+}
+
+// Open-bill channels show the amount row before inquiry; BTN shows it only
+// after a successful inquiry, right before payment.
+function syncAmountRow(open: boolean): void {
+  const mode = meta()?.amount
+  ui.amountRow.hidden = mode === undefined || (mode === 'payment' && !open)
+  ui.amountLabel.textContent = mode === 'payment' ? 'Payment amount (IDR)' : 'Open bill amount (IDR)'
+}
+
 function reset(): void {
   bill = null
   ui.payment.after(ui.bill)
@@ -155,6 +173,7 @@ function reset(): void {
   ui.billRaw.replaceChildren()
   ui.paymentRows.replaceChildren()
   ui.paymentRaw.replaceChildren()
+  syncAmountRow(false)
 }
 
 function renderBill(data: DokuBill, raw: string, va: string): void {
@@ -201,13 +220,12 @@ function setTab(kind: 'non-snap' | 'snap'): void {
 
 function setChannel(next: DokuChannel): void {
   channel = next
-  const meta = DOKU_CHANNELS.find((item) => item.id === next)
-  setTab(next.endsWith('-snap') ? 'snap' : 'non-snap')
+  const selected = DOKU_CHANNELS.find((item) => item.id === next)
+  setTab(selected?.kind ?? 'snap')
   for (const button of ui.channels.querySelectorAll<HTMLButtonElement>('.bank')) {
     button.setAttribute('aria-pressed', String(button.dataset.channel === next))
   }
-  ui.va.placeholder = meta?.sample ?? ''
-  ui.amountRow.hidden = next !== 'mandiri-snap'
+  ui.va.placeholder = selected?.sample ?? ''
   reset()
   setStatus('', 'ok')
 }
@@ -222,12 +240,16 @@ async function inquiry(): Promise<void> {
     return
   }
 
-  // Mandiri is an open bill: DOKU builds the bill from the amount we send.
+  // Open bills ask for the amount up front: DOKU builds the bill from it.
+  const mode = meta()?.amount
   let amount = 0
-  if (channel === 'mandiri-snap') {
+  if (mode === 'inquiry') {
     amount = Number(ui.amount.value.replace(/\D/g, ''))
     if (!Number.isFinite(amount) || amount < MIN_AMOUNT) {
-      setStatus(`Mandiri needs an amount of at least Rp ${rupiahFormatter.format(MIN_AMOUNT)}.`, 'error')
+      setStatus(
+        `${meta()?.label ?? 'This channel'} needs an amount of at least Rp ${rupiahFormatter.format(MIN_AMOUNT)}.`,
+        'error',
+      )
       return
     }
     ui.amount.value = formatAmountText(String(amount))
@@ -238,13 +260,18 @@ async function inquiry(): Promise<void> {
   ui.inquiry.disabled = true
   ui.va.disabled = true
   setStatus('Sending inquiry to DOKU…', 'info')
+  // BNC reads the VA through its payment-notification feed instead of inquiry.
+  const bnc = channel === 'bnc'
   const answer = await call(
-    'inquiry',
-    channel === 'mandiri-snap'
-      ? { virtualAccountNo: va, amount, currency: 'IDR' }
-      : channel.endsWith('-snap')
+    bnc ? 'payment-notification' : 'inquiry',
+    mode === 'inquiry'
+      ? channel === 'mandiri-snap'
+        ? { virtualAccountNo: va, amount, currency: 'IDR' }
+        : { virtualAccountNo: va, amount }
+      : meta()?.kind === 'snap'
         ? { virtualAccountNo: va }
         : { vaNumber: va },
+    bnc ? { method: 'GET', suffix: va } : undefined,
   )
   busy = false
   ui.inquiry.disabled = false
@@ -256,18 +283,42 @@ async function inquiry(): Promise<void> {
   }
   setStatus('', 'ok')
   const data = readBill(answer.data)
-  bill = { data, va }
+  // Sampoerna's inquiry has no totalAmount; the entered amount is the bill.
+  if (mode === 'inquiry' && amount > 0 && !data.totalAmount) data.totalAmount = String(amount)
+  bill = { data, va, amount: mode === 'inquiry' ? amount : undefined }
   renderBill(data, answer.raw, va)
+  if (mode === 'payment' && data.status === '00') {
+    const total = Math.round(Number(data.totalAmount))
+    ui.amount.value = Number.isFinite(total) && total > 0 ? formatAmountText(String(total)) : ''
+    syncAmountRow(true)
+  }
 }
 
 async function pay(): Promise<void> {
   if (busy || !bill || bill.data.status !== '00') return
+  // BTN takes the amount after inquiry; it must be typed in before paying.
+  let manualAmount: string | undefined
+  if (meta()?.amount === 'payment') {
+    const value = Number(ui.amount.value.replace(/\D/g, ''))
+    if (!Number.isFinite(value) || value < MIN_AMOUNT) {
+      setStatus(
+        `Enter a payment amount of at least Rp ${rupiahFormatter.format(MIN_AMOUNT)}.`,
+        'error',
+      )
+      return
+    }
+    manualAmount = String(value)
+  }
+
   busy = true
   ui.pay.disabled = true
   ui.inquiry.disabled = true
   ui.va.disabled = true
   setStatus('Sending payment to DOKU…', 'info')
-  const answer = await call('payment', paymentPayload(channel, bill.data, bill.va))
+  const answer = await call(
+    channel === 'bnc' ? 'payment-notification' : 'payment',
+    paymentPayload(channel, bill.data, bill.va, manualAmount ?? bill.amount),
+  )
   busy = false
   ui.inquiry.disabled = false
   ui.va.disabled = false
@@ -278,6 +329,8 @@ async function pay(): Promise<void> {
     return
   }
   const paid = readPayment(answer.data)
+  // BNC confirms without echoing an amount; show the bill it paid.
+  if (paid.status === '00' && !paid.paidAmount) paid.paidAmount = bill.data.totalAmount
   if (paid.status === '00') {
     setStatus('', 'ok')
     ui.pay.textContent = 'Paid'
@@ -326,6 +379,9 @@ ui.va.addEventListener('input', () => {
 })
 ui.amount.addEventListener('input', () => {
   ui.amount.value = formatAmountText(ui.amount.value)
+  // BTN's amount belongs to the bill already on screen; editing it must not
+  // throw that bill away.
+  if (meta()?.amount === 'payment') return
   if (ui.bill.hidden) return
   reset()
   setStatus('', 'ok')

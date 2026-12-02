@@ -6,14 +6,34 @@ export const DOKU_SIM_BASE = 'https://sandbox.doku.com/doku/simulator/v1'
 
 export type DokuReason = { indonesian?: string; indonesia?: string; english?: string }
 
-export const DOKU_CHANNELS: { id: DokuChannel; label: string; sample: string }[] = [
-  { id: 'bca', label: 'BCA', sample: '1900800000388430' },
-  { id: 'bca-snap', label: 'BCA SNAP', sample: '1900890000201473' },
-  { id: 'bri-snap', label: 'BRI SNAP', sample: '1392560000646779' },
-  { id: 'bni-snap', label: 'BNI SNAP', sample: '8492300000071865' },
-  { id: 'bsi-snap', label: 'BSI SNAP', sample: '2020200000007800' },
-  { id: 'permata-snap', label: 'PERMATA SNAP', sample: '8856600000703119' },
-  { id: 'mandiri-snap', label: 'MANDIRI SNAP', sample: '8618800000134449' },
+export type DokuAmountMode = 'inquiry' | 'payment'
+
+export type DokuChannelMeta = {
+  id: DokuChannel
+  label: string
+  sample: string
+  kind: 'non-snap' | 'snap'
+  // 'inquiry': amount shown before inquiry; 'payment': amount shown after a
+  // successful inquiry, right before the payment call.
+  amount?: DokuAmountMode
+}
+
+export const DOKU_CHANNELS: DokuChannelMeta[] = [
+  { id: 'bca', label: 'BCA', sample: '1900800000388430', kind: 'non-snap' },
+  { id: 'bca-snap', label: 'BCA SNAP', sample: '1900890000201473', kind: 'snap' },
+  { id: 'bri-snap', label: 'BRI SNAP', sample: '1392560000646779', kind: 'snap' },
+  { id: 'bni-snap', label: 'BNI SNAP', sample: '8492300000071865', kind: 'snap' },
+  { id: 'bsi-snap', label: 'BSI SNAP', sample: '2020200000007800', kind: 'snap' },
+  { id: 'permata-snap', label: 'PERMATA SNAP', sample: '8856600000703119', kind: 'snap' },
+  { id: 'mandiri-snap', label: 'MANDIRI SNAP', sample: '8618800000134449', kind: 'snap', amount: 'inquiry' },
+  { id: 'cimb-snap', label: 'CIMB SNAP', sample: '1899000000682187', kind: 'snap' },
+  { id: 'danamon-snap', label: 'DANAMON SNAP', sample: '8922600000622442', kind: 'snap' },
+  { id: 'maybank-snap', label: 'MAYBANK SNAP', sample: '7867590000000730', kind: 'snap' },
+  { id: 'bjb-snap', label: 'BJB SNAP', sample: '12000000000000000982', kind: 'snap', amount: 'inquiry' },
+  { id: 'btn', label: 'BTN SNAP', sample: '9596260000000050549', kind: 'snap', amount: 'payment' },
+  { id: 'bnc', label: 'BNC SNAP', sample: '9034153700000838', kind: 'snap' },
+  { id: 'bss-snap', label: 'SAMPOERNA SNAP', sample: '6000100000013360', kind: 'snap', amount: 'inquiry' },
+  { id: 'sinarmas-snap', label: 'SINARMAS SNAP', sample: '8890100000000489', kind: 'snap' },
 ]
 
 // Normalised inquiry, so the page renders non-SNAP and SNAP the same way.
@@ -69,8 +89,35 @@ function currencyValue(value: unknown): string {
   return value && typeof value === 'object' ? text((value as Json).currency) : ''
 }
 
+// BTN answers with no totalAmount, only billDetails[].billAmount.
+function billDetailAmount(value: unknown): unknown {
+  if (!Array.isArray(value)) return undefined
+  const first = value[0]
+  return first && typeof first === 'object' ? (first as Json).billAmount : undefined
+}
+
 export function readBill(data: Json): DokuBill {
   const va = vaData(data)
+  // BNC's payment-notification feed is flat snake_case and carries no status;
+  // a trx_id is the signal that the VA is known and payable.
+  if (va.trx_id !== undefined || va.virtual_account !== undefined) {
+    const trxId = text(va.trx_id)
+    return {
+      status: trxId ? '00' : '',
+      reason: trxId ? 'Success' : '',
+      responseCode: '',
+      responseMessage: '',
+      customerName: text(va.customer_name),
+      customerNumber: '',
+      companyCode: '',
+      currency: text(va.currency_code) || 'IDR',
+      totalAmount: text(va.trx_amount),
+      subCompany: '',
+      requestID: trxId,
+      trxType: '',
+      trxId: '',
+    }
+  }
   const responseCode = text(data.responseCode)
   return {
     // BNI SNAP sends no inquiryStatus; its success code is the only signal.
@@ -81,8 +128,11 @@ export function readBill(data: Json): DokuBill {
     customerName: text(va.virtualAccountName || va.customerName),
     customerNumber: text(va.customerNo || va.customerNumber),
     companyCode: text(va.partnerServiceId || va.companyCode).trim(),
-    currency: text(va.currencyCode) || currencyValue(va.totalAmount),
-    totalAmount: amountValue(va.totalAmount),
+    currency:
+      text(va.currencyCode) ||
+      currencyValue(va.totalAmount) ||
+      currencyValue(billDetailAmount(va.billDetails)),
+    totalAmount: amountValue(va.totalAmount) || amountValue(billDetailAmount(va.billDetails)),
     subCompany: text(va.subCompany),
     requestID: text(va.inquiryRequestId || va.requestID),
     trxType: text(va.virtualAccountTrxType),
@@ -94,11 +144,14 @@ export function readPayment(data: Json): DokuPayment {
   const va = vaData(data)
   const responseCode = text(data.responseCode)
   return {
-    // BNI SNAP sends no paymentFlagStatus; same fallback as inquiry.
-    status: text(va.paymentFlagStatus) || (responseCode === '2002500' ? '00' : ''),
-    reason: reasonText(va.paymentFlagReason),
+    // BNI SNAP sends no paymentFlagStatus; BNC reports a flat status/message.
+    status:
+      text(va.paymentFlagStatus) ||
+      (responseCode === '2002500' ? '00' : '') ||
+      text(va.status),
+    reason: reasonText(va.paymentFlagReason) || text(va.message),
     responseCode,
-    responseMessage: text(data.responseMessage),
+    responseMessage: text(data.responseMessage) || text(va.message),
     paidAmount: amountValue(va.paidAmount),
     paidAt: text(va.trxDateTime || va.transactionDate),
   }
@@ -115,12 +168,13 @@ export function vaValid(va: string): boolean {
 
 // The payment call echoes the bill DOKU returned. Non-SNAP drops the cents from
 // totalAmount ("199270.00" -> "199270"); SNAP sends the amount twice, with and
-// without cents, and keeps billingNumber empty for a plain VA. Mandiri is an
-// open bill: it takes the amount as a number plus the customer name.
+// without cents, and keeps billingNumber empty for a plain VA. Mandiri and BJB
+// are open bills: they take the amount on inquiry. BTN takes it on payment.
 export function paymentPayload(
   channel: DokuChannel,
   bill: DokuBill,
   va: string,
+  manualAmount?: string | number,
 ): Record<string, string | number> {
   const totalAmount = bill.totalAmount || '0'
   const amount = String(Number(totalAmount))
@@ -137,13 +191,45 @@ export function paymentPayload(
       currency: bill.currency || 'IDR',
     }
   }
+  if (channel === 'bnc') {
+    // BNC's payment-notification call takes the VA and a numeric amount only.
+    return {
+      virtual_account: va,
+      amount: Number(totalAmount) || 0,
+    }
+  }
+  if (channel === 'bss-snap') {
+    // Sampoerna answers without a total, so the amount typed on inquiry is
+    // echoed back with numbers instead of the usual SNAP string fields.
+    return {
+      virtualAccountNo: va,
+      amount: manualAmount === undefined ? Number(totalAmount) : Number(manualAmount),
+      paymentRequestId: bill.requestID,
+      virtualAccountName: bill.customerName,
+    }
+  }
+  if (channel === 'btn') {
+    // BTN only answers with billDetails and sends totalAmount as "0"; the
+    // amount typed in after inquiry is what the payment call carries.
+    return {
+      amount: manualAmount === undefined ? amount : String(Number(manualAmount)),
+      paymentRequestId: bill.requestID,
+      virtualAccountName: bill.customerName,
+      virtualAccountNo: va,
+      virtualAccountTrxType: '',
+      totalAmount: '0',
+      billingNumber: '',
+    }
+  }
   if (channel.endsWith('-snap')) {
     return {
       amount,
       paymentRequestId: bill.requestID,
       virtualAccountName: bill.customerName,
       virtualAccountNo: va,
-      virtualAccountTrxType: bill.trxType,
+      // MAYBANK SNAP's simulator payment call sends an empty trxType even
+      // though inquiry returns "1"; mirror that proven payload.
+      virtualAccountTrxType: channel === 'maybank-snap' ? '' : bill.trxType,
       totalAmount,
       billingNumber: '',
       // BNI SNAP bills the trxId from inquiry; other channels do not send it.

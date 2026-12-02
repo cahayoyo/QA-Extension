@@ -1,5 +1,24 @@
 import assert from 'node:assert/strict'
-import { cleanVa, paymentPayload, readBill, readPayment, vaValid } from '../utils/doku.ts'
+import {
+  DOKU_CHANNELS,
+  cleanVa,
+  paymentPayload,
+  readBill,
+  readPayment,
+  vaValid,
+} from '../utils/doku.ts'
+
+// BTN's endpoint has no "-snap" suffix, so the UI relies on channel metadata.
+assert.equal(DOKU_CHANNELS.find((item) => item.id === 'btn')?.kind, 'snap')
+assert.equal(DOKU_CHANNELS.find((item) => item.id === 'btn')?.amount, 'payment')
+assert.equal(DOKU_CHANNELS.find((item) => item.id === 'bjb-snap')?.kind, 'snap')
+assert.equal(DOKU_CHANNELS.find((item) => item.id === 'bjb-snap')?.amount, 'inquiry')
+assert.equal(DOKU_CHANNELS.find((item) => item.id === 'bnc')?.kind, 'snap')
+assert.equal(DOKU_CHANNELS.find((item) => item.id === 'bnc')?.amount, undefined)
+assert.equal(DOKU_CHANNELS.find((item) => item.id === 'bss-snap')?.kind, 'snap')
+assert.equal(DOKU_CHANNELS.find((item) => item.id === 'bss-snap')?.amount, 'inquiry')
+assert.equal(DOKU_CHANNELS.find((item) => item.id === 'sinarmas-snap')?.kind, 'snap')
+assert.equal(DOKU_CHANNELS.find((item) => item.id === 'sinarmas-snap')?.amount, undefined)
 
 assert.equal(cleanVa('1900 8000 0038 8430'), '1900800000388430')
 assert.equal(cleanVa('1900-8000-00388430'), '1900800000388430')
@@ -417,6 +436,533 @@ const mandiriPaid = readPayment({
 assert.equal(mandiriPaid.status, '00')
 assert.equal(mandiriPaid.paidAmount, '44651')
 assert.equal(mandiriPaid.paidAt, '2026-12-01T17:29:52+07:00')
+
+// CIMB SNAP: standard SNAP shape, trxType "C".
+const cimbBill = readBill({
+  responseCode: '2002400',
+  responseMessage: 'Successful',
+  virtualAccountData: {
+    partnerServiceId: '    1899',
+    customerNo: '000000682187',
+    virtualAccountNo: '    1899000000682187',
+    inquiryRequestId: 'VA011261202103906464aP9ddrGxQc',
+    virtualAccountName: 'MarethaF cahayoyotest@gmail.com',
+    inquiryStatus: '00',
+    inquiryReason: { english: 'Successful', indonesia: 'Sukses' },
+    totalAmount: { value: '55940.00', currency: 'IDR' },
+    virtualAccountTrxType: 'C',
+  },
+})
+assert.deepEqual(cimbBill, {
+  status: '00',
+  reason: 'Sukses / Successful',
+  responseCode: '2002400',
+  responseMessage: 'Successful',
+  customerName: 'MarethaF cahayoyotest@gmail.com',
+  customerNumber: '000000682187',
+  companyCode: '1899',
+  currency: 'IDR',
+  totalAmount: '55940.00',
+  subCompany: '',
+  requestID: 'VA011261202103906464aP9ddrGxQc',
+  trxType: 'C',
+  trxId: '',
+})
+assert.deepEqual(paymentPayload('cimb-snap', cimbBill, '1899000000682187'), {
+  amount: '55940',
+  paymentRequestId: 'VA011261202103906464aP9ddrGxQc',
+  virtualAccountName: 'MarethaF cahayoyotest@gmail.com',
+  virtualAccountNo: '1899000000682187',
+  virtualAccountTrxType: 'C',
+  totalAmount: '55940.00',
+  billingNumber: '',
+})
+assert.deepEqual(
+  readPayment({
+    responseCode: '2002500',
+    responseMessage: 'Successful',
+    virtualAccountData: {
+      paymentFlagReason: { english: 'Successful', indonesia: 'Sukses' },
+      partnerServiceId: '    1899',
+      customerNo: '000000682187',
+      virtualAccountNo: '    1899000000682187',
+      virtualAccountName: 'MarethaF cahayoyotest@gmail.com',
+      paymentRequestId: 'VA011261202103906464aP9ddrGxQc',
+      paidAmount: { value: 55940.0, currency: 'IDR' },
+      totalAmount: { value: 55940.0, currency: 'IDR' },
+      trxDateTime: '2026-12-02T10:39:09+07:00',
+      referenceNo: '17961827491050008265',
+      paymentFlagStatus: '00',
+    },
+  }),
+  {
+    status: '00',
+    reason: 'Sukses / Successful',
+    responseCode: '2002500',
+    responseMessage: 'Successful',
+    paidAmount: '55940',
+    paidAt: '2026-12-02T10:39:09+07:00',
+  },
+)
+
+// DANAMON SNAP: standard SNAP shape, trxType "1", paidAt in compact UTC form.
+const danamonBill = readBill({
+  responseCode: '2002400',
+  responseMessage: 'Successful',
+  virtualAccountData: {
+    partnerServiceId: '    8922',
+    customerNo: '600000622442',
+    virtualAccountNo: '    8922600000622442',
+    inquiryRequestId: 'VA005261202104025227GdC8zJowx9',
+    virtualAccountName: 'MarethaF ediregression@yopmail.com',
+    virtualAccountEmail: 'ediregression@yopmail.com',
+    inquiryStatus: '00',
+    inquiryReason: { english: 'Successful', indonesia: 'Sukses' },
+    totalAmount: { value: '55940.00', currency: 'IDR' },
+    virtualAccountTrxType: '1',
+  },
+})
+assert.deepEqual(danamonBill, {
+  status: '00',
+  reason: 'Sukses / Successful',
+  responseCode: '2002400',
+  responseMessage: 'Successful',
+  customerName: 'MarethaF ediregression@yopmail.com',
+  customerNumber: '600000622442',
+  companyCode: '8922',
+  currency: 'IDR',
+  totalAmount: '55940.00',
+  subCompany: '',
+  requestID: 'VA005261202104025227GdC8zJowx9',
+  trxType: '1',
+  trxId: '',
+})
+assert.deepEqual(paymentPayload('danamon-snap', danamonBill, '8922600000622442'), {
+  amount: '55940',
+  paymentRequestId: 'VA005261202104025227GdC8zJowx9',
+  virtualAccountName: 'MarethaF ediregression@yopmail.com',
+  virtualAccountNo: '8922600000622442',
+  virtualAccountTrxType: '1',
+  totalAmount: '55940.00',
+  billingNumber: '',
+})
+assert.deepEqual(
+  readPayment({
+    responseCode: '2002500',
+    responseMessage: 'Successful',
+    virtualAccountData: {
+      paymentFlagReason: { english: 'Successful', indonesia: 'Sukses' },
+      partnerServiceId: '    8922',
+      customerNo: '600000622442',
+      virtualAccountNo: '    8922600000622442',
+      virtualAccountName: 'MarethaF ediregression@yopmail.com',
+      virtualAccountEmail: 'simulator.1796182827@doku.com',
+      virtualAccountPhone: '6281796182827',
+      paymentRequestId: 'VA005261202104025227GdC8zJowx9',
+      paidAmount: { value: 55940.0, currency: 'IDR' },
+      trxDateTime: '20261202T034027Z',
+      paymentFlagStatus: '00',
+    },
+  }),
+  {
+    status: '00',
+    reason: 'Sukses / Successful',
+    responseCode: '2002500',
+    responseMessage: 'Successful',
+    paidAmount: '55940',
+    paidAt: '20261202T034027Z',
+  },
+)
+
+// MAYBANK SNAP: standard SNAP shape with subCompany; payment sends an empty
+// trxType even though inquiry returns "1".
+const maybankBill = readBill({
+  responseCode: '2002400',
+  responseMessage: 'Successful',
+  virtualAccountData: {
+    inquiryStatus: '00',
+    inquiryReason: { english: 'Successful', indonesia: 'Sukses' },
+    partnerServiceId: '   78675',
+    customerNo: '90000000730',
+    virtualAccountNo: '7867590000000730',
+    virtualAccountName: 'MarethaF cahayoyotest@gmail.com',
+    virtualAccountEmail: 'cahayoyotest@gmail.com',
+    virtualAccountPhone: '',
+    inquiryRequestId: 'VA0072612021046492356tlyRGEhpX',
+    totalAmount: { value: '55940.00', currency: 'IDR' },
+    subCompany: '786759',
+    billDetails: null,
+    freeTexts: null,
+    virtualAccountTrxType: '1',
+    feeAmount: null,
+    additionalInfo: null,
+  },
+})
+assert.deepEqual(maybankBill, {
+  status: '00',
+  reason: 'Sukses / Successful',
+  responseCode: '2002400',
+  responseMessage: 'Successful',
+  customerName: 'MarethaF cahayoyotest@gmail.com',
+  customerNumber: '90000000730',
+  companyCode: '78675',
+  currency: 'IDR',
+  totalAmount: '55940.00',
+  subCompany: '786759',
+  requestID: 'VA0072612021046492356tlyRGEhpX',
+  trxType: '1',
+  trxId: '',
+})
+assert.deepEqual(paymentPayload('maybank-snap', maybankBill, '7867590000000730'), {
+  amount: '55940',
+  paymentRequestId: 'VA0072612021046492356tlyRGEhpX',
+  virtualAccountName: 'MarethaF cahayoyotest@gmail.com',
+  virtualAccountNo: '7867590000000730',
+  virtualAccountTrxType: '',
+  totalAmount: '55940.00',
+  billingNumber: '',
+})
+assert.deepEqual(
+  readPayment({
+    responseCode: '2002500',
+    responseMessage: 'Successful',
+    virtualAccountData: {
+      paymentFlagReason: { english: 'Success', indonesia: 'Sukses' },
+      partnerServiceId: '78675',
+      customerNo: '90000000730',
+      virtualAccountNo: '7867590000000730',
+      virtualAccountName: 'MarethaF cahayoyotest@gmail.com',
+      virtualAccountEmail: 'simulator@doku.com',
+      paymentRequestId: 'VA0072612021046492356tlyRGEhpX',
+      paidAmount: { value: 55940.0, currency: 'IDR' },
+      paidBills: '1',
+      paymentFlagStatus: '00',
+      billDetails: [
+        {
+          billAmount: { value: 55940.0, currency: 'IDR' },
+          status: '00',
+          reason: { english: 'Success', indonesia: 'Sukses' },
+        },
+      ],
+      freeTexts: [{ english: 'EN', indonesia: 'ID' }],
+    },
+  }),
+  {
+    status: '00',
+    reason: 'Sukses / Success',
+    responseCode: '2002500',
+    responseMessage: 'Successful',
+    paidAmount: '55940',
+    paidAt: '',
+  },
+)
+
+// BJB SNAP: open bill, amount is sent on inquiry; success carries no
+// inquiryStatus and no trxType.
+const bjbBill = readBill({
+  responseCode: '2002400',
+  responseMessage: 'Successful',
+  virtualAccountData: {
+    partnerServiceId: '   12000',
+    customerNo: '000000000000982',
+    virtualAccountNo: '   12000000000000000982',
+    virtualAccountName: 'MarethaF edipromo@yopmail.com',
+    inquiryRequestId: 'VA016261202110109699a4JPmopGZa',
+    sourceBankCode: '009',
+    totalAmount: { value: '56940.00', currency: 'IDR' },
+    trxDateTime: '2026-12-02T11:01:09+07:00',
+    inquiryReason: { english: 'Success', indonesia: 'Sukses' },
+    additionalInfo: {
+      remark: 'test inquiry 12000000000000000982',
+      sourceAccountNo: '676701784316201944',
+      sourceAccountName: 'Lenore',
+      paymentInterface: 'ATM',
+      transferMethod: 'INHOUSE',
+    },
+  },
+})
+assert.deepEqual(bjbBill, {
+  status: '00',
+  reason: 'Sukses / Success',
+  responseCode: '2002400',
+  responseMessage: 'Successful',
+  customerName: 'MarethaF edipromo@yopmail.com',
+  customerNumber: '000000000000982',
+  companyCode: '12000',
+  currency: 'IDR',
+  totalAmount: '56940.00',
+  subCompany: '',
+  requestID: 'VA016261202110109699a4JPmopGZa',
+  trxType: '',
+  trxId: '',
+})
+assert.deepEqual(paymentPayload('bjb-snap', bjbBill, '12000000000000000982'), {
+  amount: '56940',
+  paymentRequestId: 'VA016261202110109699a4JPmopGZa',
+  virtualAccountName: 'MarethaF edipromo@yopmail.com',
+  virtualAccountNo: '12000000000000000982',
+  virtualAccountTrxType: '',
+  totalAmount: '56940.00',
+  billingNumber: '',
+})
+assert.deepEqual(
+  readPayment({
+    responseCode: '2002500',
+    responseMessage: 'Successful',
+    virtualAccountData: {
+      paymentFlagReason: { english: 'Success', indonesia: 'Sukses' },
+      partnerServiceId: '   12000',
+      customerNo: '000000000000982',
+      virtualAccountNo: '   12000000000000000982',
+      virtualAccountName: 'MarethaF edipromo@yopmail.com',
+      paymentRequestId: 'VA016261202110109699a4JPmopGZa',
+      paidAmount: { value: 56940.0, currency: 'IDR' },
+      trxDateTime: '2026-12-02T11:01:12+07:00',
+    },
+  }),
+  {
+    status: '00',
+    reason: 'Sukses / Success',
+    responseCode: '2002500',
+    responseMessage: 'Successful',
+    paidAmount: '56940',
+    paidAt: '2026-12-02T11:01:12+07:00',
+  },
+)
+
+// BTN SNAP: inquiry has no totalAmount (only billDetails), and payment needs
+// the amount typed in after inquiry while totalAmount is sent as "0".
+const btnBill = readBill({
+  responseCode: '2002400',
+  responseMessage: 'Successful',
+  virtualAccountData: {
+    inquiryStatus: '00',
+    partnerServiceId: '   95962',
+    customerNo: '60000000050549',
+    virtualAccountNo: '   9596260000000050549',
+    virtualAccountName: 'MarethaF ediregression@yopmail.com',
+    inquiryRequestId: '79618421527',
+    subCompany: '00000',
+    billDetails: [
+      {
+        billCode: '1',
+        billName: 'MarethaF ediregressio',
+        billSubCompany: '00000',
+        billAmount: { value: '56940.00', currency: 'IDR' },
+      },
+    ],
+  },
+})
+assert.deepEqual(btnBill, {
+  status: '00',
+  reason: '',
+  responseCode: '2002400',
+  responseMessage: 'Successful',
+  customerName: 'MarethaF ediregression@yopmail.com',
+  customerNumber: '60000000050549',
+  companyCode: '95962',
+  currency: 'IDR',
+  totalAmount: '56940.00',
+  subCompany: '00000',
+  requestID: '79618421527',
+  trxType: '',
+  trxId: '',
+})
+const btnPayload = {
+  amount: '56940',
+  paymentRequestId: '79618421527',
+  virtualAccountName: 'MarethaF ediregression@yopmail.com',
+  virtualAccountNo: '9596260000000050549',
+  virtualAccountTrxType: '',
+  totalAmount: '0',
+  billingNumber: '',
+}
+assert.deepEqual(paymentPayload('btn', btnBill, '9596260000000050549', 56940), btnPayload)
+// Without a manual amount the bill's billDetails amount is used.
+assert.deepEqual(paymentPayload('btn', btnBill, '9596260000000050549'), btnPayload)
+assert.deepEqual(
+  readPayment({
+    responseCode: '2002500',
+    responseMessage: 'Successful',
+    virtualAccountData: {
+      partnerServiceId: '   95962',
+      customerNo: '60000000050549',
+      virtualAccountNo: '   9596260000000050549',
+      virtualAccountName: 'MarethaF ediregression@yopmail.com',
+      paymentRequestId: '79618421527',
+      paidAmount: { value: '56940.00', currency: 'IDR' },
+      totalAmount: { value: '56940.00', currency: 'IDR' },
+    },
+    additionalInfo: { flagAdvice: 'N', accountName: 'Simulator Dummy' },
+  }),
+  {
+    status: '00',
+    reason: '',
+    responseCode: '2002500',
+    responseMessage: 'Successful',
+    paidAmount: '56940.00',
+    paidAt: '',
+  },
+)
+
+// BNC SNAP: no inquiry/payment pair. The GET payment-notification feed is
+// flat snake_case, and the POST confirmation only reports status/message.
+const bncBill = readBill({
+  trx_id: 'VA008261202110926336GzFhTNxAZB',
+  trx_amount: '56940.00',
+  customer_name: 'MarethaF cahayoyodesktop@gmail.com',
+  customer_email: 'cahayoyodesktop@gmail.com',
+  virtual_account: '9034153700000838',
+  prefix: true,
+})
+assert.deepEqual(bncBill, {
+  status: '00',
+  reason: 'Success',
+  responseCode: '',
+  responseMessage: '',
+  customerName: 'MarethaF cahayoyodesktop@gmail.com',
+  customerNumber: '',
+  companyCode: '',
+  currency: 'IDR',
+  totalAmount: '56940.00',
+  subCompany: '',
+  requestID: 'VA008261202110926336GzFhTNxAZB',
+  trxType: '',
+  trxId: '',
+})
+assert.deepEqual(paymentPayload('bnc', bncBill, '9034153700000838'), {
+  virtual_account: '9034153700000838',
+  amount: 56940,
+})
+assert.deepEqual(readPayment({ message: 'Success Payment', status: '00' }), {
+  status: '00',
+  reason: 'Success Payment',
+  responseCode: '',
+  responseMessage: 'Success Payment',
+  paidAmount: '',
+  paidAt: '',
+})
+
+// SAMPOERNA SNAP (bss-snap): open bill. Inquiry returns no total/reason/status;
+// payment takes the inquiry amount as a number plus the request id.
+const bssBill = readBill({
+  responseCode: '2002400',
+  responseMessage: 'Successful',
+  virtualAccountData: {
+    partnerServiceId: '    6000',
+    customerNo: '100000013360',
+    virtualAccountNo: '    6000100000013360',
+    inquiryRequestId: 'VA014261202111330437G9Pk30QQfs',
+    virtualAccountName: 'MarethaF cahayakyc@yopmail.com',
+  },
+})
+assert.deepEqual(bssBill, {
+  status: '00',
+  reason: '',
+  responseCode: '2002400',
+  responseMessage: 'Successful',
+  customerName: 'MarethaF cahayakyc@yopmail.com',
+  customerNumber: '100000013360',
+  companyCode: '6000',
+  currency: '',
+  totalAmount: '',
+  subCompany: '',
+  requestID: 'VA014261202111330437G9Pk30QQfs',
+  trxType: '',
+  trxId: '',
+})
+assert.deepEqual(paymentPayload('bss-snap', bssBill, '6000100000013360', 56940), {
+  virtualAccountNo: '6000100000013360',
+  amount: 56940,
+  paymentRequestId: 'VA014261202111330437G9Pk30QQfs',
+  virtualAccountName: 'MarethaF cahayakyc@yopmail.com',
+})
+assert.deepEqual(
+  readPayment({
+    responseCode: '2002500',
+    responseMessage: 'Successful',
+    virtualAccountData: {
+      partnerServiceId: '    6000',
+      customerNo: '100000013360',
+      virtualAccountNo: '    6000100000013360',
+      virtualAccountName: 'MarethaF cahayakyc@yopmail.com',
+      paymentRequestId: 'VA014261202111333663XgxRrHXBsZ',
+    },
+  }),
+  {
+    status: '00',
+    reason: '',
+    responseCode: '2002500',
+    responseMessage: 'Successful',
+    paidAmount: '',
+    paidAt: '',
+  },
+)
+
+// SINARMAS SNAP: standard SNAP shape with trxType "C".
+const sinarmasBill = readBill({
+  responseCode: '2002400',
+  responseMessage: 'Successful',
+  virtualAccountData: {
+    partnerServiceId: '8890',
+    customerNo: '100000000489',
+    virtualAccountNo: '8890100000000489',
+    inquiryRequestId: 'VA012261202111443313sownH0T9zY',
+    virtualAccountName: 'MarethaF cahayoyotest@gmail.com',
+    totalAmount: { value: '56940.00', currency: 'IDR' },
+    virtualAccountTrxType: 'C',
+    feeAmount: { value: '0.00', currency: 'IDR' },
+  },
+})
+assert.deepEqual(sinarmasBill, {
+  status: '00',
+  reason: '',
+  responseCode: '2002400',
+  responseMessage: 'Successful',
+  customerName: 'MarethaF cahayoyotest@gmail.com',
+  customerNumber: '100000000489',
+  companyCode: '8890',
+  currency: 'IDR',
+  totalAmount: '56940.00',
+  subCompany: '',
+  requestID: 'VA012261202111443313sownH0T9zY',
+  trxType: 'C',
+  trxId: '',
+})
+assert.deepEqual(paymentPayload('sinarmas-snap', sinarmasBill, '8890100000000489'), {
+  amount: '56940',
+  paymentRequestId: 'VA012261202111443313sownH0T9zY',
+  virtualAccountName: 'MarethaF cahayoyotest@gmail.com',
+  virtualAccountNo: '8890100000000489',
+  virtualAccountTrxType: 'C',
+  totalAmount: '56940.00',
+  billingNumber: '',
+})
+assert.deepEqual(
+  readPayment({
+    responseCode: '2002500',
+    responseMessage: 'Successful',
+    virtualAccountData: {
+      partnerServiceId: '8890',
+      customerNo: '100000000489',
+      virtualAccountNo: '8890100000000489',
+      virtualAccountName: 'MarethaF cahayoyotest@gmail.com',
+      paymentRequestId: 'VA012261202111443313sownH0T9zY',
+      paidAmount: { value: 56940.0, currency: 'IDR' },
+      totalAmount: { value: 56940.0, currency: 'IDR' },
+      trxDateTime: '2026-12-02T11:14:45+07:00',
+      referenceNo: '0',
+    },
+  }),
+  {
+    status: '00',
+    reason: '',
+    responseCode: '2002500',
+    responseMessage: 'Successful',
+    paidAmount: '56940',
+    paidAt: '2026-12-02T11:14:45+07:00',
+  },
+)
 
 // Unknown VA: the simulator answers 0099 with no bill fields.
 const rejected = readBill({ responseCode: '0099', responseMessage: 'Internal Server Error' })

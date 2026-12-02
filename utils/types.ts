@@ -255,7 +255,7 @@ export type RuntimeMessage =
   | { type: 'qa:jarvis-tasks'; payload?: { force?: boolean } }
   | { type: 'qa:yopmail'; payload: { login: string; mailId?: string; requestId: string } }
   | { type: 'qa:yopmail-cancel'; payload: { requestId: string } }
-  | { type: 'qa:doku'; payload: { channel: DokuChannel; path: DokuPath; body: unknown } }
+  | { type: 'qa:doku'; payload: DokuRequest }
   | { type: 'qa:insert-value'; payload: { value: string } }
   | { type: 'qa:register'; payload: RegisterPayload }
 
@@ -289,8 +289,26 @@ export type DokuChannel =
   | 'bsi-snap'
   | 'permata-snap'
   | 'mandiri-snap'
+  | 'cimb-snap'
+  | 'danamon-snap'
+  | 'maybank-snap'
+  | 'bjb-snap'
+  | 'btn'
+  | 'bnc'
+  | 'bss-snap'
+  | 'sinarmas-snap'
 
-export type DokuPath = 'inquiry' | 'payment'
+// BNC exposes no inquiry/payment pair; it reads and pays through
+// payment-notification, with the VA carried in the path for the GET.
+export type DokuPath = 'inquiry' | 'payment' | 'payment-notification'
+
+export type DokuRequest = {
+  channel: DokuChannel
+  path: DokuPath
+  body: unknown
+  method?: 'GET' | 'POST'
+  suffix?: string
+}
 
 export type DokuCallResponse =
   | { ok: true; status: number; body: string }

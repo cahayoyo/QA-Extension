@@ -26,8 +26,7 @@ import type {
   VideoResponse,
   VideoState,
   DokuCallResponse,
-  DokuChannel,
-  DokuPath,
+  DokuRequest,
   YopmailReadMessage,
   YopmailReadResponse,
 } from '../utils/types'
@@ -748,23 +747,32 @@ async function ensureDokuRule(): Promise<void> {
 
 // The call runs here rather than in the panel page: a service-worker fetch is
 // what the declarativeNetRequest header rule applies to.
-async function callDoku(payload: {
-  channel: DokuChannel
-  path: DokuPath
-  body: unknown
-}): Promise<DokuCallResponse> {
+async function callDoku(payload: DokuRequest): Promise<DokuCallResponse> {
   if (!DOKU_CHANNELS.some((item) => item.id === payload.channel)) {
     return { ok: false, error: 'Unknown DOKU channel.' }
   }
-  if (payload.path !== 'inquiry' && payload.path !== 'payment') {
+  if (
+    payload.path !== 'inquiry' &&
+    payload.path !== 'payment' &&
+    payload.path !== 'payment-notification'
+  ) {
+    return { ok: false, error: 'Unknown DOKU call.' }
+  }
+  const method = payload.method === 'GET' ? 'GET' : 'POST'
+  // Only BNC's feed carries the VA in the path, and GET must have it.
+  if (payload.suffix !== undefined && (method !== 'GET' || !/^\d{10,28}$/.test(payload.suffix))) {
+    return { ok: false, error: 'Unknown DOKU call.' }
+  }
+  if (method === 'GET' && !payload.suffix) {
     return { ok: false, error: 'Unknown DOKU call.' }
   }
   await ensureDokuRule().catch(() => undefined)
   try {
-    const res = await fetch(`${DOKU_SIM_BASE}/${payload.channel}/${payload.path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload.body),
+    const suffix = payload.suffix ? `/${payload.suffix}` : ''
+    const res = await fetch(`${DOKU_SIM_BASE}/${payload.channel}/${payload.path}${suffix}`, {
+      method,
+      headers: method === 'POST' ? { 'Content-Type': 'application/json' } : undefined,
+      body: method === 'POST' ? JSON.stringify(payload.body) : undefined,
       signal: AbortSignal.timeout(20000),
     })
     return { ok: true, status: res.status, body: await res.text() }
