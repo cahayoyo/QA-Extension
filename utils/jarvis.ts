@@ -29,6 +29,11 @@ export function jarvisTaskCopy(task: JarvisTaskItem): string {
   return [task.workCategory, task.key, task.title, task.url].filter(Boolean).join(' ')
 }
 
+// Deploy checklist paste: key, role, title, then a green check.
+export function jarvisDeployCopy(task: JarvisTaskItem): string {
+  return `${[task.key, task.workCategory, task.title].filter(Boolean).join(' ')}✅`
+}
+
 export function pickJarvisTasks(me: unknown, sprint: unknown, now = Date.now()): JarvisMyTasks {
   const user = record(me)
   const userId = Number(user.id)

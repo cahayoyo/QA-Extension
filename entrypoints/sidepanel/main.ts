@@ -60,7 +60,7 @@ import { CAPTURE_LIMITS, startClip, type ClipSession } from '../../utils/recorde
 import { buildMarkdown, type ReportForm } from '../../utils/report'
 import { BOOKMARK_GROUPS } from './bookmarks'
 import { formatIdr, parseIdr, rupiahFormatter } from '../../utils/idr'
-import { JARVIS_BASE, jarvisTaskCopy } from '../../utils/jarvis'
+import { JARVIS_BASE, jarvisDeployCopy, jarvisTaskCopy } from '../../utils/jarvis'
 import { cleanLogin, findCodes, inboxUrl, loginValid } from '../../utils/yopmail'
 import {
   appointmentError,
@@ -366,10 +366,13 @@ const ui = {
   jarvisUserTagLabel: el<HTMLSpanElement>('jarvis-user-tag-label'),
   jarvisStats: el<HTMLDivElement>('jarvis-stats'),
   jarvisSubfilters: el<HTMLDivElement>('jarvis-subfilters'),
+  jarvisSearchWrap: el<HTMLLabelElement>('jarvis-search-wrap'),
   jarvisSearch: el<HTMLInputElement>('jarvis-search'),
   jarvisStatus: el<HTMLElement>('jarvis-status'),
   jarvisList: el<HTMLDivElement>('jarvis-list'),
+  jarvisLoadAll: el<HTMLButtonElement>('jarvis-load-all'),
   jarvisOpen: el<HTMLButtonElement>('jarvis-open'),
+  regPanel: el<HTMLDetailsElement>('reg-panel'),
   regName: el<HTMLInputElement>('reg-name'),
   regEmail: el<HTMLInputElement>('reg-email'),
   regPassword: el<HTMLInputElement>('reg-password'),
@@ -378,6 +381,7 @@ const ui = {
   regPhoneRefresh: el<HTMLButtonElement>('reg-phone-refresh'),
   regCreate: el<HTMLButtonElement>('reg-create'),
   regStatus: el<HTMLDivElement>('reg-status'),
+  mailPanel: el<HTMLDetailsElement>('mail-panel'),
   mailLogin: el<HTMLInputElement>('mail-login'),
   mailFetch: el<HTMLButtonElement>('mail-fetch'),
   mailFetchLabel: el<HTMLSpanElement>('mail-fetch-label'),
@@ -447,6 +451,9 @@ function setBrand(next: 'linkreator' | 'jarvis'): void {
   ui.brandTabJarvis.setAttribute('aria-pressed', String(!isLinkreator))
   ui.brandLinkreator.hidden = !isLinkreator
   ui.brandJarvis.hidden = isLinkreator
+  // Create Account and Test Email are Linkreator-only tools.
+  ui.regPanel.hidden = !isLinkreator
+  ui.mailPanel.hidden = !isLinkreator
 }
 
 let aiProvider: AiProvider = 'go'
@@ -1821,11 +1828,17 @@ let jarvisError: { message: string; reason?: 'no-tab' | 'unauthorized' | 'networ
 // Jarvis Task cards double as the status filter.
 const JARVIS_FILTERS: Record<string, string[]> = {
   total: [],
+  deploy: ['waiting_for_acceptance', 'waiting_for_deployment'],
   ongoing: ['in_progress', 'qa_testing'],
   done: ['waiting_for_acceptance', 'waiting_for_deployment', 'done', 'closed'],
   waiting: ['to_do', 'code_review', 'ready_qa'],
 }
 let jarvisFilter = 'total'
+// Total Tasks starts as a 5-task preview; Load All Tasks expands it.
+let jarvisShowAll = false
+// Manual regression checklist for the deploy filter, keyed by task key.
+const JARVIS_REGRESSED_KEY = 'qa:jarvis-regressed'
+let jarvisRegressed: Record<string, boolean> = {}
 // Second-level filter that only applies while the Waiting card is active.
 let jarvisSubFilter = ''
 let jarvisQuery = ''
@@ -2054,17 +2067,36 @@ function jarvisAssigneeChip(task: JarvisTaskItem): HTMLSpanElement {
   return chip
 }
 
+function jarvisRegressedBox(task: JarvisTaskItem, card: HTMLDivElement): HTMLLabelElement {
+  const label = document.createElement('label')
+  label.className = 'jarvis-check'
+  label.title = 'Mark as regressed'
+  const input = document.createElement('input')
+  input.type = 'checkbox'
+  input.checked = jarvisRegressed[task.key] === true
+  input.setAttribute('aria-label', `Mark ${task.key} regressed`)
+  input.addEventListener('change', () => {
+    if (input.checked) jarvisRegressed[task.key] = true
+    else delete jarvisRegressed[task.key]
+    card.classList.toggle('is-regressed', input.checked)
+    void browser.storage.local.set({ [JARVIS_REGRESSED_KEY]: jarvisRegressed })
+  })
+  label.append(input)
+  return label
+}
+
 function jarvisCopyButton(task: JarvisTaskItem): HTMLButtonElement {
+  const deploy = jarvisFilter === 'deploy'
   const button = document.createElement('button')
   button.type = 'button'
   button.className = 'jarvis-copy'
-  button.title = 'Copy key, title, and link'
+  button.title = deploy ? 'Copy key, role, and title' : 'Copy key, title, and link'
   button.setAttribute('aria-label', `Copy ${task.key}`)
   button.append(icon('i-copy', 'jarvis-copy-ico'))
   button.addEventListener('click', () => {
     void (async () => {
       try {
-        await navigator.clipboard.writeText(jarvisTaskCopy(task))
+        await navigator.clipboard.writeText(deploy ? jarvisDeployCopy(task) : jarvisTaskCopy(task))
       } catch {
         return // clipboard may be unavailable
       }
@@ -2082,6 +2114,9 @@ function jarvisRow(task: JarvisTaskItem): HTMLDivElement {
   const card = document.createElement('div')
   card.className = 'jarvis-task'
   card.dataset.status = task.statusCode
+  if (jarvisFilter === 'deploy' && jarvisRegressed[task.key] === true) {
+    card.classList.add('is-regressed')
+  }
 
   // Empty overlay link: the card stays one clickable link while the copy
   // button is a real sibling button, not a button inside an anchor.
@@ -2097,6 +2132,8 @@ function jarvisRow(task: JarvisTaskItem): HTMLDivElement {
 
   const top = document.createElement('div')
   top.className = 'jarvis-task-top'
+
+  if (jarvisFilter === 'deploy') top.append(jarvisRegressedBox(task, card))
 
   const key = document.createElement('span')
   key.className = 'jarvis-key'
@@ -2195,6 +2232,8 @@ function renderJarvis(): void {
   }
 
   const visible = all.filter((task) => matches(task, jarvisFilter) && inSubFilter(task) && matchesQuery(task))
+  const capped = jarvisFilter === 'total' && !jarvisShowAll && visible.length > 5
+  const shown = capped ? visible.slice(0, 5) : visible
 
   const failed = !jarvisLoading && jarvisError != null
   // No Jarvis tab is just the user's next step, not a failure.
@@ -2218,7 +2257,8 @@ function renderJarvis(): void {
 
   ui.jarvisUser.hidden = !jarvis
   ui.jarvisStats.hidden = !jarvis
-  ui.jarvisSearch.hidden = !jarvis
+  ui.jarvisSearchWrap.hidden = !jarvis
+  ui.jarvisLoadAll.hidden = !capped
   ui.jarvisProgress.hidden = !jarvis
   const percent = all.length === 0 ? 0 : Math.round((countOf('done') / all.length) * 100)
   ui.jarvisProgressLabel.textContent = `${percent}%`
@@ -2260,7 +2300,7 @@ function renderJarvis(): void {
   }
 
   ui.jarvisList.replaceChildren()
-  for (const task of visible) ui.jarvisList.append(jarvisRow(task))
+  for (const task of shown) ui.jarvisList.append(jarvisRow(task))
 }
 
 async function loadJarvisTasks(force = false): Promise<void> {
@@ -4142,8 +4182,14 @@ ui.jarvisStats.addEventListener('click', (event) => {
   const button = target.closest<HTMLButtonElement>('.jarvis-stat[data-filter]')
   if (!button) return
   jarvisFilter = button.dataset.filter ?? 'total'
+  // Every filter switch starts the Total Tasks preview over.
+  jarvisShowAll = false
   // Tapping Waiting again (or any stat card) drops the sub-filter: Waiting doubles as All.
   jarvisSubFilter = ''
+  renderJarvis()
+})
+ui.jarvisLoadAll.addEventListener('click', () => {
+  jarvisShowAll = true
   renderJarvis()
 })
 ui.jarvisSubfilters.addEventListener('click', (event) => {
@@ -4598,6 +4644,11 @@ renderBookmarks()
 void browser.storage.local.get('qa:mail-login').then((stored) => {
   const saved = stored['qa:mail-login']
   if (typeof saved === 'string' && saved) ui.mailLogin.value = saved
+})
+void browser.storage.local.get(JARVIS_REGRESSED_KEY).then((stored) => {
+  const saved = stored[JARVIS_REGRESSED_KEY]
+  if (saved && typeof saved === 'object') jarvisRegressed = saved as Record<string, boolean>
+  if (jarvis) renderJarvis()
 })
 
 // Notes accordion: save on every edit so closing the side panel never loses drafts.

@@ -655,7 +655,10 @@
 
       <div id="jarvis-progress" class="jarvis-progress" hidden>
         <div class="jarvis-progress-head">
-          <span>Progress</span>
+          <span class="jarvis-progress-title">
+            <svg class="jarvis-progress-ico" aria-hidden="true"><use href="#i-chart" /></svg>
+            Progress
+          </span>
           <span id="jarvis-progress-label">0%</span>
         </div>
         <div
@@ -672,26 +675,35 @@
       </div>
 
       <div id="jarvis-stats" class="jarvis-stats" hidden>
-        <button class="jarvis-stat" type="button" data-tone="total" data-filter="total">
-          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-layers" /></svg>
-          <strong data-stat="total">0</strong>
-          <span>Total</span>
-        </button>
-        <button class="jarvis-stat" type="button" data-tone="waiting" data-filter="waiting">
-          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-clock" /></svg>
-          <strong data-stat="waiting">0</strong>
-          <span>Waiting</span>
-        </button>
-        <button class="jarvis-stat" type="button" data-tone="ongoing" data-filter="ongoing">
-          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-play" /></svg>
-          <strong data-stat="ongoing">0</strong>
-          <span>Ongoing</span>
-        </button>
-        <button class="jarvis-stat" type="button" data-tone="done" data-filter="done">
-          <svg class="jarvis-ico" aria-hidden="true"><use href="#i-check" /></svg>
-          <strong data-stat="done">0</strong>
-          <span>Done</span>
-        </button>
+        <div class="jarvis-stats-row">
+          <button class="jarvis-stat" type="button" data-tone="total" data-filter="total">
+            <svg class="jarvis-ico" aria-hidden="true"><use href="#i-layers" /></svg>
+            <strong data-stat="total">0</strong>
+            <span>Total Tasks</span>
+          </button>
+          <button class="jarvis-stat" type="button" data-tone="deploy" data-filter="deploy">
+            <svg class="jarvis-ico" aria-hidden="true"><use href="#i-upload" /></svg>
+            <strong data-stat="deploy">0</strong>
+            <span>Task to Deploy</span>
+          </button>
+        </div>
+        <div class="jarvis-stats-row">
+          <button class="jarvis-stat" type="button" data-tone="waiting" data-filter="waiting">
+            <svg class="jarvis-ico" aria-hidden="true"><use href="#i-clock" /></svg>
+            <strong data-stat="waiting">0</strong>
+            <span>Waiting</span>
+          </button>
+          <button class="jarvis-stat" type="button" data-tone="ongoing" data-filter="ongoing">
+            <svg class="jarvis-ico" aria-hidden="true"><use href="#i-play" /></svg>
+            <strong data-stat="ongoing">0</strong>
+            <span>Ongoing</span>
+          </button>
+          <button class="jarvis-stat" type="button" data-tone="done" data-filter="done">
+            <svg class="jarvis-ico" aria-hidden="true"><use href="#i-check" /></svg>
+            <strong data-stat="done">0</strong>
+            <span>Done</span>
+          </button>
+        </div>
       </div>
 
       <div id="jarvis-subfilters" class="jarvis-subfilters" hidden>
@@ -733,17 +745,23 @@
         </button>
       </div>
 
-      <input
-        id="jarvis-search"
-        class="jarvis-search"
-        type="search"
-        placeholder="Search key or ticket title"
-        aria-label="Search Jarvis tasks"
-        autocomplete="off"
-        hidden
-      />
+      <label id="jarvis-search-wrap" class="jarvis-search-wrap" hidden>
+        <svg class="jarvis-search-ico" aria-hidden="true"><use href="#i-search" /></svg>
+        <input
+          id="jarvis-search"
+          class="jarvis-search"
+          type="search"
+          placeholder="Search key or ticket title"
+          aria-label="Search Jarvis tasks"
+          autocomplete="off"
+        />
+      </label>
 
       <div id="jarvis-list" class="jarvis-list"></div>
+      <button id="jarvis-load-all" class="jarvis-load-all" type="button" hidden>
+        <svg class="jarvis-load-all-ico" aria-hidden="true"><use href="#i-chevron" /></svg>
+        Load All Tasks
+      </button>
     </details>
 
     <details id="jarvis-form" class="ticket">

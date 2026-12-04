@@ -3668,6 +3668,22 @@ li {
   font-weight: 700;
 }
 
+.jarvis-progress-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.jarvis-progress-ico {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .jarvis-progress-track {
   height: 10px;
   margin-top: 6px;
@@ -3684,10 +3700,20 @@ li {
 }
 
 .jarvis-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 8px;
   margin-top: 8px;
+}
+
+.jarvis-stats-row {
+  display: flex;
+  gap: 8px;
+}
+
+.jarvis-stats-row .jarvis-stat {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .jarvis-subfilters {
@@ -3714,9 +3740,30 @@ li {
   border-color: var(--jv, #94a3b8);
 }
 
-.jarvis-search {
+.jarvis-search-wrap {
+  position: relative;
+  display: block;
   margin-top: 8px;
-  padding: 6px 10px;
+}
+
+.jarvis-search-ico {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  width: 13px;
+  height: 13px;
+  transform: translateY(-50%);
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.jarvis-search {
+  width: 100%;
+  padding: 6px 10px 6px 30px;
   font-size: 12px;
   border-width: 3px;
   border-color: #55648f;
@@ -3729,7 +3776,8 @@ li {
     radial-gradient(120% 150% at 0% 0%, color-mix(in srgb, var(--sc) 14%, transparent), transparent 60%),
     linear-gradient(180deg, #121a2b, #0b1120);
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto auto;
+  justify-content: center;
   align-items: center;
   height: auto;
   column-gap: 11px;
@@ -3740,7 +3788,7 @@ li {
   background: var(--stat-bg);
   color: var(--sc);
   font: inherit;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -3769,12 +3817,6 @@ li {
   border-color: var(--sc);
 }
 
-.jarvis-stat[data-tone="total"] {
-  grid-column: 1 / -1;
-  grid-template-columns: auto auto;
-  justify-content: center;
-}
-
 .jarvis-stat[data-tone="ongoing"] {
   --sc: #60a5fa;
 }
@@ -3787,6 +3829,10 @@ li {
   --sc: #f59e0b;
 }
 
+.jarvis-stat[data-tone="deploy"] {
+  --sc: #2dd4bf;
+}
+
 .jarvis-stat strong {
   color: #f5f8ff;
   font-size: 19px;
@@ -3797,7 +3843,7 @@ li {
 
 .jarvis-stat span {
   overflow: hidden;
-  color: #ffffff;
+  color: var(--muted);
   font-size: 10px;
   font-weight: 600;
   line-height: 1.25;
@@ -3809,8 +3855,9 @@ li {
 .jarvis-ticket.is-empty .jarvis-progress,
 .jarvis-ticket.is-empty .jarvis-stats,
 .jarvis-ticket.is-empty .jarvis-subfilters,
-.jarvis-ticket.is-empty .jarvis-search,
-.jarvis-ticket.is-empty .jarvis-list {
+.jarvis-ticket.is-empty .jarvis-search-wrap,
+.jarvis-ticket.is-empty .jarvis-list,
+.jarvis-ticket.is-empty .jarvis-load-all {
   display: none;
 }
 
@@ -3877,6 +3924,33 @@ li {
   margin-top: 9px;
 }
 
+.jarvis-load-all {
+  width: 100%;
+  height: auto;
+  margin-top: 7px;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, #a78bfa 55%, transparent);
+  background: color-mix(in srgb, #a78bfa 16%, #111726);
+  color: #ffffff;
+  font-size: 11.5px;
+}
+
+.jarvis-load-all:hover {
+  background: color-mix(in srgb, #a78bfa 26%, #111726);
+  border-color: #a78bfa;
+  color: #ffffff;
+}
+
+.jarvis-load-all-ico {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .jarvis-task {
   position: relative;
   display: grid;
@@ -3928,6 +4002,30 @@ li {
   align-items: center;
   gap: 5px;
   flex-wrap: wrap;
+}
+
+.jarvis-check {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.jarvis-check input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: #22c55e;
+  cursor: pointer;
+}
+
+.jarvis-task.is-regressed {
+  border-color: color-mix(in srgb, #22c55e 55%, transparent);
+  background: color-mix(in srgb, #22c55e 7%, #111726);
 }
 
 .jarvis-key {
