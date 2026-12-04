@@ -12,6 +12,13 @@ import {
 import { formatIdr, rupiahFormatter } from '../../utils/idr'
 import { jsonTokens } from '../../utils/json-highlight'
 import type { DokuCallResponse, DokuChannel, DokuPath } from '../../utils/types'
+import {
+  SINGAPAY_BANKS,
+  type SingapayBank,
+  type SingapayBill,
+  type SingapayMessage,
+  type SingapayResponse,
+} from '../../utils/singapay'
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id)
@@ -24,7 +31,13 @@ const embedded = new URLSearchParams(location.search).get('embed') === '1'
 if (embedded) document.body.classList.add('embed')
 
 const ui = {
+  providers: el<HTMLDivElement>('providers'),
   channels: el<HTMLDivElement>('channels'),
+  singapayPanel: el<HTMLElement>('singapay-panel'),
+  singapayGate: el<HTMLDivElement>('singapay-gate'),
+  singapayGateText: el<HTMLParagraphElement>('singapay-gate-text'),
+  singapayBanks: el<HTMLDivElement>('singapay-banks'),
+  singapayOpen: el<HTMLButtonElement>('singapay-open'),
   amountRow: el<HTMLLabelElement>('amount-row'),
   amountLabel: el<HTMLSpanElement>('amount-label'),
   amount: el<HTMLInputElement>('amount'),
@@ -39,12 +52,14 @@ const ui = {
   billAmount: el<HTMLParagraphElement>('bill-amount'),
   billRows: el<HTMLDListElement>('bill-rows'),
   billRaw: el<HTMLDivElement>('bill-raw'),
+  billRawDetails: el<HTMLDetailsElement>('bill-raw-details'),
   pay: el<HTMLButtonElement>('pay'),
   payment: el<HTMLElement>('payment'),
   paymentPill: el<HTMLSpanElement>('payment-pill'),
   paymentAmount: el<HTMLParagraphElement>('payment-amount'),
   paymentRows: el<HTMLDListElement>('payment-rows'),
   paymentRaw: el<HTMLDivElement>('payment-raw'),
+  paymentRawDetails: el<HTMLDetailsElement>('payment-raw-details'),
 }
 
 type Answer = {
@@ -54,10 +69,17 @@ type Answer = {
   error?: string
 }
 
+type Provider = 'doku' | 'singapay'
+
+let provider: Provider = 'doku'
 let channel: DokuChannel = 'bca'
+let singapayBank: SingapayBank = 'bca'
 // The queried VA rides with the bill so Pay always echoes what was inspected.
 // Open bills also keep the amount typed on inquiry; Sampoerna's answer omits it.
-let bill: { data: DokuBill; va: string; amount?: number } | null = null
+type BillState =
+  | { provider: 'doku'; data: DokuBill; va: string; amount?: number }
+  | { provider: 'singapay'; data: SingapayBill }
+let bill: BillState | null = null
 let busy = false
 
 // Mandiri asks for the amount on inquiry, so remember the last one instead of
@@ -178,7 +200,10 @@ function reset(): void {
   ui.billRaw.replaceChildren()
   ui.paymentRows.replaceChildren()
   ui.paymentRaw.replaceChildren()
-  syncAmountRow(false)
+  ui.billRawDetails.hidden = false
+  ui.paymentRawDetails.hidden = false
+  if (provider === 'doku') syncAmountRow(false)
+  else ui.amountRow.hidden = true
 }
 
 function renderBill(data: DokuBill, raw: string, va: string): void {
@@ -235,7 +260,214 @@ function setChannel(next: DokuChannel): void {
   setStatus('', 'ok')
 }
 
+function setSingapayBank(next: SingapayBank): void {
+  singapayBank = next
+  for (const button of ui.singapayBanks.querySelectorAll<HTMLButtonElement>('.bank')) {
+    button.setAttribute('aria-pressed', String(button.dataset.singapayBank === next))
+  }
+  reset()
+  setStatus('', 'ok')
+}
+
+function showSingapayGate(text: string): void {
+  ui.singapayGate.hidden = false
+  ui.singapayGateText.textContent = text
+}
+
+function setProvider(next: Provider): void {
+  provider = next
+  for (const button of ui.providers.querySelectorAll<HTMLButtonElement>('.provider')) {
+    button.setAttribute('aria-selected', String(button.dataset.provider === next))
+  }
+  ui.channels.hidden = next !== 'doku'
+  ui.singapayPanel.hidden = next !== 'singapay'
+  reset()
+  setStatus('', 'ok')
+
+  if (next === 'doku') {
+    ui.form.hidden = false
+    setChannel(channel)
+    return
+  }
+
+  ui.form.hidden = false
+  ui.amountRow.hidden = true
+  ui.va.placeholder = ''
+  ui.singapayGate.hidden = true
+  ui.singapayBanks.hidden = false
+}
+
+async function openSingapayTab(): Promise<void> {
+  ui.singapayOpen.disabled = true
+  const answer = (await browser.runtime
+    .sendMessage({ type: 'qa:singapay', payload: { action: 'open' } })
+    .catch(() => undefined)) as SingapayResponse | undefined
+  ui.singapayOpen.disabled = false
+  if (!answer?.ok) {
+    setStatus(answer?.error ?? 'Could not open SingaPay.', 'error')
+    return
+  }
+  ui.singapayGateText.textContent =
+    'Sign in to SingaPay in the opened tab, then press Inquiry again.'
+}
+
+function renderSingapayBill(data: SingapayBill): void {
+  ui.bill.hidden = false
+  ui.clear.hidden = false
+  ui.payment.hidden = true
+  ui.billRawDetails.hidden = true
+  ui.paymentRawDetails.hidden = true
+  ui.billPill.dataset.kind =
+    data.status === 'UNPAID' ? 'warn' : data.status === 'PAID' ? 'ok' : 'error'
+  ui.billPill.textContent = data.status || 'Unknown'
+  ui.billAmount.textContent = money(data.amount)
+  fillRows(
+    ui.billRows,
+    data.rows.filter(([name]) => name !== 'Amount'),
+  )
+  const payable = data.status === 'UNPAID'
+  ui.pay.disabled = !payable
+  ui.pay.textContent = payable ? `Pay ${money(data.amount)}` : 'Not payable'
+}
+
+function renderSingapayMessage(data: SingapayMessage): void {
+  const current = bill?.provider === 'singapay' ? bill.data : null
+  ui.payment.hidden = false
+  ui.paymentRawDetails.hidden = true
+  ui.paymentPill.dataset.kind = data.paid ? 'ok' : 'warn'
+  ui.paymentPill.textContent = data.paid ? 'Paid' : 'Failed'
+  ui.paymentAmount.textContent = current ? money(current.amount) : '-'
+  fillRows(ui.paymentRows, [
+    ['Message', data.message],
+    ['Virtual Account', current?.va ?? ''],
+  ])
+  ui.clear.hidden = false
+
+  if (!data.paid) {
+    setStatus(data.message, 'warn')
+    if (current) {
+      ui.bill.hidden = false
+      ui.pay.disabled = false
+    }
+    return
+  }
+
+  setStatus('', 'ok')
+  if (!current) {
+    ui.bill.hidden = true
+    return
+  }
+  current.status = 'PAID'
+  ui.bill.hidden = false
+  ui.billPill.dataset.kind = 'ok'
+  ui.billPill.textContent = 'PAID'
+  ui.pay.disabled = true
+  ui.pay.textContent = 'Paid'
+  // A successful payment is the answer; lift it above the bill it paid.
+  ui.bill.before(ui.payment)
+  ui.payment.scrollIntoView({ block: 'start' })
+}
+
+async function singapayInquiry(): Promise<void> {
+  if (busy) return
+  const va = cleanVa(ui.va.value)
+  ui.va.value = va
+  syncVaClear()
+  reset()
+  if (!vaValid(va)) {
+    setStatus('Enter a VA number with 10 to 28 digits.', 'error')
+    return
+  }
+
+  ui.singapayGate.hidden = true
+  busy = true
+  ui.inquiry.disabled = true
+  ui.va.disabled = true
+  setStatus('Sending inquiry to SingaPay…', 'info')
+  const answer = (await browser.runtime
+    .sendMessage({ type: 'qa:singapay', payload: { action: 'inquiry', bank: singapayBank, va } })
+    .catch(() => undefined)) as SingapayResponse | undefined
+  busy = false
+  ui.inquiry.disabled = false
+  ui.va.disabled = false
+
+  if (!answer) {
+    setStatus('The background worker did not answer.', 'error')
+    return
+  }
+  if (!answer.ok) {
+    setStatus(answer.error, 'error')
+    if (/login|sign in/i.test(answer.error)) {
+      showSingapayGate(
+        'Open SingaPay and sign in, then press Inquiry again. The extension never reads your password or cookies.',
+      )
+    }
+    return
+  }
+  const result = answer.result
+  if (!result) {
+    setStatus('SingaPay sent no result.', 'error')
+    return
+  }
+  if (result.kind === 'bill') {
+    setStatus('', 'ok')
+    ui.singapayGate.hidden = true
+    bill = { provider: 'singapay', data: result }
+    renderSingapayBill(result)
+    return
+  }
+  if (result.kind === 'message') {
+    ui.singapayGate.hidden = true
+    renderSingapayMessage(result)
+    return
+  }
+  setStatus('SingaPay returned a page the extension could not read.', 'error')
+}
+
+async function singapayPay(): Promise<void> {
+  if (busy || bill?.provider !== 'singapay' || bill.data.status !== 'UNPAID') return
+  busy = true
+  ui.pay.disabled = true
+  ui.inquiry.disabled = true
+  ui.va.disabled = true
+  setStatus('Sending payment to SingaPay…', 'info')
+  const answer = (await browser.runtime
+    .sendMessage({ type: 'qa:singapay', payload: { action: 'pay' } })
+    .catch(() => undefined)) as SingapayResponse | undefined
+  busy = false
+  ui.inquiry.disabled = false
+  ui.va.disabled = false
+
+  if (!answer) {
+    setStatus('The background worker did not answer.', 'error')
+    ui.pay.disabled = false
+    return
+  }
+  if (!answer.ok) {
+    setStatus(answer.error, 'error')
+    if (/login|sign in/i.test(answer.error)) {
+      showSingapayGate(
+        'Open SingaPay and sign in, then press Inquiry again. The extension never reads your password or cookies.',
+      )
+    } else {
+      ui.pay.disabled = false
+    }
+    return
+  }
+  const result = answer.result
+  if (result?.kind === 'message') {
+    renderSingapayMessage(result)
+    return
+  }
+  setStatus('SingaPay returned an unexpected payment page.', 'error')
+  ui.pay.disabled = false
+}
+
 async function inquiry(): Promise<void> {
+  if (provider === 'singapay') {
+    await singapayInquiry()
+    return
+  }
   if (busy) return
   const va = cleanVa(ui.va.value)
   ui.va.value = va
@@ -291,7 +523,7 @@ async function inquiry(): Promise<void> {
   const data = readBill(answer.data)
   // Sampoerna's inquiry has no totalAmount; the entered amount is the bill.
   if (mode === 'inquiry' && amount > 0 && !data.totalAmount) data.totalAmount = String(amount)
-  bill = { data, va, amount: mode === 'inquiry' ? amount : undefined }
+  bill = { provider: 'doku', data, va, amount: mode === 'inquiry' ? amount : undefined }
   renderBill(data, answer.raw, va)
   if (mode === 'payment' && data.status === '00') {
     const total = Math.round(Number(data.totalAmount))
@@ -301,7 +533,11 @@ async function inquiry(): Promise<void> {
 }
 
 async function pay(): Promise<void> {
-  if (busy || !bill || bill.data.status !== '00') return
+  if (provider === 'singapay') {
+    await singapayPay()
+    return
+  }
+  if (busy || !bill || bill.provider !== 'doku' || bill.data.status !== '00') return
   // BTN takes the amount after inquiry; it must be typed in before paying.
   let manualAmount: string | undefined
   if (meta()?.amount === 'payment') {
@@ -381,6 +617,22 @@ ui.channels.addEventListener('click', (event) => {
   const next = button?.dataset.channel
   if (DOKU_CHANNELS.some((item) => item.id === next)) setChannel(next as DokuChannel)
 })
+ui.providers.addEventListener('click', (event) => {
+  const target = event.target
+  if (!(target instanceof Element)) return
+  const button = target.closest<HTMLButtonElement>('.provider')
+  if (button?.dataset.provider === 'doku' || button?.dataset.provider === 'singapay') {
+    if (provider !== button.dataset.provider) setProvider(button.dataset.provider)
+  }
+})
+ui.singapayBanks.addEventListener('click', (event) => {
+  const target = event.target
+  if (!(target instanceof Element)) return
+  const button = target.closest<HTMLButtonElement>('.bank')
+  const next = button?.dataset.singapayBank
+  if (SINGAPAY_BANKS.some((item) => item.id === next)) setSingapayBank(next as SingapayBank)
+})
+ui.singapayOpen.addEventListener('click', () => void openSingapayTab())
 ui.form.addEventListener('submit', (event) => {
   event.preventDefault()
   void inquiry()

@@ -16,7 +16,7 @@
           </span>
           DOKU VA Sandbox
         </h1>
-        <p>Inquiry and pay a bank virtual account without opening the DOKU simulator.</p>
+        <p>Inquiry and pay bank virtual accounts on DOKU and SingaPay.</p>
       </div>
     </header>
 
@@ -39,6 +39,15 @@
               <path d="M10 11v6M14 11v6" />
             </svg>
             Clear
+          </button>
+        </div>
+
+        <div id="providers" class="tabs providers" role="tablist" aria-label="Simulator provider">
+          <button class="tab provider" type="button" role="tab" data-provider="doku" aria-selected="true">
+            <img src="../../assets/logo-doku.png" alt="" />DOKU
+          </button>
+          <button class="tab provider" type="button" role="tab" data-provider="singapay" aria-selected="false">
+            <img src="../../assets/logo-singapay.png" alt="" />SingaPay
           </button>
         </div>
 
@@ -79,6 +88,29 @@
               <button class="bank" type="button" data-channel="bss-snap" data-bank="bss" aria-pressed="false"><img class="bank-logo" src="../../assets/logo-sampoerna.png" alt="Sampoerna" /></button>
               <button class="bank" type="button" data-channel="sinarmas-snap" data-bank="sinarmas" aria-pressed="false"><img class="bank-logo" src="../../assets/logo-sinarmas.png" alt="Sinarmas" /></button>
             </div>
+          </div>
+        </div>
+
+        <div id="singapay-panel" class="channels" hidden>
+          <div id="singapay-gate" class="gate" hidden>
+            <p id="singapay-gate-text">Open SingaPay and sign in, then press Inquiry again. The extension never reads your password or cookies.</p>
+            <div class="gate-actions">
+              <button id="singapay-open" class="primary" type="button">Open SingaPay</button>
+            </div>
+          </div>
+          <div id="singapay-banks" class="bank-grid">
+            <button class="bank" type="button" data-singapay-bank="bca" aria-pressed="true"><img class="bank-logo" src="../../assets/logo-bca.webp" alt="BCA" /></button>
+            <button class="bank" type="button" data-singapay-bank="bnc" aria-pressed="false"><img class="bank-logo" src="../../assets/logo-bnc.webp" alt="BNC" /></button>
+            <button class="bank" type="button" data-singapay-bank="bni" aria-pressed="false"><img class="bank-logo" src="../../assets/logo-bni.webp" alt="BNI" /></button>
+            <button class="bank" type="button" data-singapay-bank="bri" aria-pressed="false"><img class="bank-logo" src="../../assets/logo-bri.webp" alt="BRI" /></button>
+            <button class="bank" type="button" data-singapay-bank="bsi" aria-pressed="false"><img class="bank-logo" src="../../assets/logo-bsi.webp" alt="BSI" /></button>
+            <button class="bank" type="button" data-singapay-bank="cimb" aria-pressed="false"><img class="bank-logo" src="../../assets/logo-cimb.webp" alt="CIMB" /></button>
+            <button class="bank" type="button" data-singapay-bank="danamon" aria-pressed="false"><img class="bank-logo" src="../../assets/logo-danamon.webp" alt="Danamon" /></button>
+            <button class="bank" type="button" data-singapay-bank="mandiri" aria-pressed="false"><img class="bank-logo" src="../../assets/logo-mandiri.webp" alt="Mandiri" /></button>
+            <button class="bank" type="button" data-singapay-bank="maybank" aria-pressed="false"><img class="bank-logo" src="../../assets/logo-maybank.webp" alt="Maybank" /></button>
+            <button class="bank" type="button" data-singapay-bank="muamalat" aria-pressed="false"><span class="bank-name">Muamalat</span></button>
+            <button class="bank" type="button" data-singapay-bank="ocbc" aria-pressed="false"><span class="bank-name">OCBC</span></button>
+            <button class="bank" type="button" data-singapay-bank="permata" aria-pressed="false"><img class="bank-logo" src="../../assets/logo-permata.webp" alt="Permata" /></button>
           </div>
         </div>
 
@@ -135,7 +167,7 @@
         <div class="actions">
           <button id="pay" class="primary" type="button" disabled>Pay</button>
         </div>
-        <details class="raw">
+        <details id="bill-raw-details" class="raw">
           <summary>Raw response</summary>
           <div id="bill-raw"></div>
         </details>
@@ -148,7 +180,7 @@
         </div>
         <p id="payment-amount" class="amount">-</p>
         <dl id="payment-rows" class="rows"></dl>
-        <details class="raw">
+        <details id="payment-raw-details" class="raw">
           <summary>Raw response</summary>
           <div id="payment-raw"></div>
         </details>

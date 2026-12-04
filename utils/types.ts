@@ -1,3 +1,5 @@
+import type { SingapayRequest } from './singapay'
+
 export type Environment = 'production' | 'staging' | 'unknown'
 
 export type PageUser = {
@@ -261,6 +263,7 @@ export type RuntimeMessage =
   | { type: 'qa:yopmail'; payload: { login: string; mailId?: string; requestId: string } }
   | { type: 'qa:yopmail-cancel'; payload: { requestId: string } }
   | { type: 'qa:doku'; payload: DokuRequest }
+  | { type: 'qa:singapay'; payload: SingapayRequest }
   | { type: 'qa:insert-value'; payload: { value: string } }
   | { type: 'qa:register'; payload: RegisterPayload }
 

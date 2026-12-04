@@ -38,6 +38,14 @@ import { cleanLogin, inboxUrl, loginValid } from '../utils/yopmail'
 import { SHOT_EDIT_KEY } from '../utils/shot-edit'
 import { DOKU_CHANNELS, DOKU_SIM_BASE } from '../utils/doku'
 import {
+  SINGAPAY_ORIGIN,
+  SINGAPAY_VA_PATH,
+  SINGAPAY_VA_URL,
+  type SingapayRequest,
+  type SingapayResponse,
+  type SingapayResult,
+} from '../utils/singapay'
+import {
   AUTO_PROTOCOL,
   appointmentError,
   courseError,
@@ -898,6 +906,149 @@ async function callDoku(payload: DokuRequest): Promise<DokuCallResponse> {
   }
 }
 
+// SingaPay's simulator only answers with server-rendered HTML: Inquiry and Pay
+// are real form posts. The content script fills and submits that form, so the
+// browser keeps the session and CSRF token; no cookie or header is read here.
+const SINGAPAY_POLL_MS = 250
+const SINGAPAY_TIMEOUT_MS = 20_000
+const SINGAPAY_TAB_QUERY = `${SINGAPAY_ORIGIN}${SINGAPAY_VA_PATH}*`
+
+type SingapayTabMessage =
+  | { type: 'singapay:inquiry'; payload: { bank: string; va: string } }
+  | { type: 'singapay:pay' }
+  | { type: 'singapay:read' }
+
+async function findSingapayTab() {
+  const tabs = await browser.tabs.query({ url: SINGAPAY_TAB_QUERY }).catch(() => [])
+  return tabs.find((tab) => tab.id != null && !tab.discarded) ?? null
+}
+
+function isSingapayForm(url: string): boolean {
+  try {
+    return new URL(url).pathname === SINGAPAY_VA_PATH
+  } catch {
+    return false
+  }
+}
+
+async function sendSingapay(
+  tabId: number,
+  message: SingapayTabMessage,
+): Promise<Record<string, unknown> | undefined> {
+  try {
+    return (await browser.tabs.sendMessage(tabId, message)) as Record<string, unknown> | undefined
+  } catch {
+    // The tab may predate the extension reload; inject only on the simulator.
+    const tab = await browser.tabs.get(tabId).catch(() => null)
+    if (!tab?.url?.startsWith(`${SINGAPAY_ORIGIN}${SINGAPAY_VA_PATH}`)) return undefined
+    await browser.scripting
+      .executeScript({ target: { tabId }, files: ['content-scripts/singapay-hook.js'] as never })
+      .catch(() => undefined)
+    return (await browser.tabs.sendMessage(tabId, message).catch(() => undefined)) as
+      | Record<string, unknown>
+      | undefined
+  }
+}
+
+async function waitSingapay(tabId: number, test: (url: string) => boolean) {
+  const deadline = Date.now() + SINGAPAY_TIMEOUT_MS
+  while (Date.now() < deadline) {
+    const tab = await browser.tabs.get(tabId).catch(() => null)
+    // A redirect to the login page is final; do not wait out the timeout.
+    if (tab?.url?.includes('/login')) return null
+    if (tab?.status === 'complete' && tab.url && test(tab.url)) return tab
+    await new Promise((resolve) => setTimeout(resolve, SINGAPAY_POLL_MS))
+  }
+  return null
+}
+
+async function openSingapay(): Promise<SingapayResponse> {
+  const tab = await findSingapayTab()
+  if (tab?.id != null) {
+    await browser.tabs.update(tab.id, { active: true }).catch(() => undefined)
+    return { ok: true, state: 'ready' }
+  }
+  await browser.tabs.create({ url: SINGAPAY_VA_URL, active: true })
+  return { ok: true, state: 'no-tab' }
+}
+
+async function readSingapay(tabId: number): Promise<SingapayResponse> {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const result = (await sendSingapay(tabId, { type: 'singapay:read' })) as
+      | SingapayResult
+      | undefined
+    if (result && result.kind !== 'unknown') return { ok: true, result }
+    await new Promise((resolve) => setTimeout(resolve, SINGAPAY_POLL_MS))
+  }
+  return { ok: false, error: 'SingaPay returned a page the extension could not read.' }
+}
+
+async function runSingapayInquiry(request: SingapayRequest): Promise<SingapayResponse> {
+  if (!request.bank || !request.va) {
+    return { ok: false, error: 'Choose a bank and enter a VA number.' }
+  }
+  const tab = await findSingapayTab()
+  if (tab?.id == null) return { ok: false, error: 'Open SingaPay and sign in first.' }
+  const tabId = tab.id
+
+  // Start from the form: a result or payment page has no fields. Skip the
+  // navigation when the tab is already there so a reload cannot race the submit.
+  const current = await browser.tabs.get(tabId).catch(() => null)
+  if (!current?.url || !isSingapayForm(current.url)) {
+    await browser.tabs.update(tabId, { url: SINGAPAY_VA_URL }).catch(() => undefined)
+  }
+  const form = await waitSingapay(tabId, isSingapayForm)
+  if (!form) {
+    const current = await browser.tabs.get(tabId).catch(() => null)
+    return {
+      ok: false,
+      error: current?.url?.includes('/login')
+        ? 'Login to SingaPay first.'
+        : 'SingaPay simulator did not load.',
+    }
+  }
+
+  const sent = (await sendSingapay(tabId, {
+    type: 'singapay:inquiry',
+    payload: { bank: request.bank, va: request.va },
+  })) as { ok?: boolean; error?: string } | undefined
+  if (!sent?.ok) return { ok: false, error: sent?.error ?? 'Could not fill the SingaPay form.' }
+
+  const answered = await waitSingapay(tabId, (url) => url.includes('/inquiry'))
+  if (!answered) {
+    const current = await browser.tabs.get(tabId).catch(() => null)
+    return {
+      ok: false,
+      error: current?.url?.includes('/login')
+        ? 'Login to SingaPay first.'
+        : 'SingaPay did not answer the inquiry.',
+    }
+  }
+  return await readSingapay(tabId)
+}
+
+async function runSingapayPay(): Promise<SingapayResponse> {
+  const tab = await findSingapayTab()
+  if (tab?.id == null) return { ok: false, error: 'Open SingaPay and sign in first.' }
+  const tabId = tab.id
+
+  const sent = (await sendSingapay(tabId, { type: 'singapay:pay' })) as
+    | { ok?: boolean; error?: string }
+    | undefined
+  if (!sent?.ok) return { ok: false, error: sent?.error ?? 'Run an inquiry first.' }
+
+  const answered = await waitSingapay(tabId, (url) => url.includes('/pay'))
+  if (!answered) return { ok: false, error: 'SingaPay did not answer the payment.' }
+  return await readSingapay(tabId)
+}
+
+async function handleSingapay(request: SingapayRequest): Promise<SingapayResponse> {
+  if (request.action === 'open') return await openSingapay()
+  if (request.action === 'inquiry') return await runSingapayInquiry(request)
+  if (request.action === 'pay') return await runSingapayPay()
+  return { ok: false, error: 'Unknown SingaPay action.' }
+}
+
 async function loadJarvisTasks(force: boolean): Promise<JarvisTasksResponse> {
   const stored = await browser.storage.session.get(JARVIS_TASKS_KEY)
   const cached = stored[JARVIS_TASKS_KEY] as JarvisMyTasks | undefined
@@ -1354,6 +1505,8 @@ async function handle(
       return cancelYopmail(message.payload.requestId)
     case 'qa:doku':
       return await callDoku(message.payload)
+    case 'qa:singapay':
+      return await handleSingapay(message.payload)
     default:
       return { ok: false, error: 'Unknown message' }
   }
