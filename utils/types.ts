@@ -301,6 +301,12 @@ export type YopmailLoginResponse = {
 
 export type DokuChannel =
   | 'bca'
+  | 'bri'
+  | 'mandiriSyariah'
+  | 'mandiri'
+  | 'permata'
+  | 'cimb'
+  | 'doku-va'
   | 'bca-snap'
   | 'bri-snap'
   | 'bni-snap'

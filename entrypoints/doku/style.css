@@ -282,7 +282,7 @@ p {
 }
 
 .bank-panel[data-panel="non-snap"] .bank-grid {
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
 }
 
 /* Fixed three-column rows so the bank order stays exactly as designed. */

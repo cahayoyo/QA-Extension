@@ -20,6 +20,13 @@ export type DokuChannelMeta = {
 
 export const DOKU_CHANNELS: DokuChannelMeta[] = [
   { id: 'bca', label: 'BCA', sample: '1900800000388430', kind: 'non-snap' },
+  // BRI BRIVA and BSI both answer in a BillDetail envelope, parsed by readBill.
+  { id: 'bri', label: 'BRI', sample: '1236260000177617', kind: 'non-snap' },
+  { id: 'mandiriSyariah', label: 'BSI', sample: '6059000000519057', kind: 'non-snap' },
+  { id: 'mandiri', label: 'MANDIRI', sample: '8889940000256259', kind: 'non-snap' },
+  { id: 'permata', label: 'PERMATA', sample: '8124600000129888', kind: 'non-snap' },
+  { id: 'cimb', label: 'CIMB', sample: '1899000000159022', kind: 'non-snap' },
+  { id: 'doku-va', label: 'DOKU VA', sample: '8000000000026139', kind: 'non-snap' },
   { id: 'bca-snap', label: 'BCA SNAP', sample: '1900890000201473', kind: 'snap' },
   { id: 'bri-snap', label: 'BRI SNAP', sample: '1392560000646779', kind: 'snap' },
   { id: 'bni-snap', label: 'BNI SNAP', sample: '8492300000071865', kind: 'snap' },
@@ -51,6 +58,8 @@ export type DokuBill = {
   requestID: string
   trxType: string
   trxId: string
+  // Permata and CIMB payments echo fields the normalised bill does not keep.
+  raw?: Record<string, unknown>
 }
 
 export type DokuPayment = {
@@ -119,6 +128,125 @@ export function readBill(data: Json): DokuBill {
     }
   }
   const responseCode = text(data.responseCode)
+  // BRI BRIVA and BSI (mandiriSyariah) share the BillDetail envelope but not
+  // the status key: BRI StatusBill "0", BSI StatusInquiry "00".
+  const billDetail = data.BillDetail
+  if (billDetail && typeof billDetail === 'object') {
+    const detail = billDetail as Json
+    const bsi = data.StatusInquiry !== undefined
+    const status = text(bsi ? data.StatusInquiry : data.StatusBill)
+    const paid = bsi ? status === '00' : status === '0'
+    const reason = text(data.Info1).trim() || text(data.info1).trim()
+    return {
+      status: paid ? '00' : '',
+      reason: paid ? 'Success' : reason,
+      responseCode: status,
+      responseMessage: reason,
+      customerName: text(detail.BillName),
+      customerNumber: text(detail.BrivaNum || detail.BillKey),
+      companyCode: '',
+      currency: text(data.Currency) || 'IDR',
+      totalAmount: text(detail.BillAmount),
+      subCompany: '',
+      requestID: '',
+      trxType: text(detail.BillType),
+      trxId: '',
+    }
+  }
+  // Mandiri wraps the bill in billDetails.billDetail[] and its status object.
+  if (data.status && typeof data.status === 'object' && data.billInfo1 !== undefined) {
+    const detail = (data.billDetails && typeof data.billDetails === 'object'
+      ? data.billDetails
+      : {}) as Json
+    const list = detail.billDetail
+    const first = Array.isArray(list) && list[0] && typeof list[0] === 'object' ? (list[0] as Json) : {}
+    const status = data.status as Json
+    const code = text(status.errorCode)
+    return {
+      status: code === '00' ? '00' : '',
+      reason: text(status.statusDescription),
+      responseCode: code,
+      responseMessage: text(status.statusDescription),
+      customerName: text(data.billInfo2),
+      customerNumber: text(data.billInfo1),
+      companyCode: '',
+      currency: text(data.currency),
+      totalAmount: text(first.billAmount),
+      subCompany: '',
+      requestID: '',
+      trxType: '',
+      trxId: '',
+    }
+  }
+  // Permata answers GetBillRs/GetBillRq; STATUS "00" is a live bill.
+  const getBillRs = data.GetBillRs
+  if (getBillRs && typeof getBillRs === 'object') {
+    const rs = getBillRs as Json
+    const rq = data.GetBillRq && typeof data.GetBillRq === 'object' ? (data.GetBillRq as Json) : {}
+    const code = text(rs.STATUS)
+    return {
+      status: code === '00' ? '00' : '',
+      reason: code === '00' ? 'Success' : '',
+      responseCode: code,
+      responseMessage: code,
+      customerName: text(rs.CUSTNAME),
+      customerNumber: text(rq.VI_VANUMBER),
+      companyCode: text(rq.INSTCODE),
+      currency: text(rs.VI_CCY),
+      totalAmount: text(rs.BILL_AMOUNT),
+      subCompany: '',
+      requestID: '',
+      trxType: '',
+      trxId: text(rq.VI_TRACENO),
+      raw: data,
+    }
+  }
+  // CIMB's flat response is also the base of its payment request.
+  if (data.customerKey1 !== undefined) {
+    const code = text(data.responseCode)
+    return {
+      status: code === '00' ? '00' : '',
+      reason: text(data.responseMessage),
+      responseCode: code,
+      responseMessage: text(data.responseMessage),
+      customerName: text(data.customerName),
+      customerNumber: text(data.customerKey1),
+      companyCode: text(data.companyCode),
+      currency: text(data.currency) || 'IDR',
+      totalAmount: text(data.amount),
+      subCompany: '',
+      requestID: '',
+      trxType: '',
+      trxId: text(data.transactionId),
+      raw: data,
+    }
+  }
+  // DOKU VA (ALTO/ATM Bersama/Prima) reports isTransExist "1" for a live bill.
+  if (data.isTransExist !== undefined) {
+    const code = text(data.isTransExist)
+    const state: Record<string, string> = {
+      '1': 'Success',
+      '2': 'Already paid',
+      '3': 'Expired',
+      '4': 'Not found',
+      '0': 'Cannot process',
+    }
+    return {
+      status: code === '1' ? '00' : '',
+      reason: state[code] ?? '',
+      responseCode: code,
+      responseMessage: state[code] ?? '',
+      customerName: text(data.customerName),
+      customerNumber: text(data.vaNumber),
+      companyCode: '',
+      currency: text(data.currency) || 'IDR',
+      totalAmount: text(data.amount),
+      subCompany: '',
+      requestID: '',
+      trxType: '',
+      trxId: text(data.transactionNo),
+    }
+  }
   return {
     // BNI SNAP sends no inquiryStatus; its success code is the only signal.
     status: text(va.inquiryStatus) || (responseCode === '2002400' ? '00' : ''),
@@ -143,6 +271,70 @@ export function readBill(data: Json): DokuBill {
 export function readPayment(data: Json): DokuPayment {
   const va = vaData(data)
   const responseCode = text(data.responseCode)
+  // BRI and BSI report the payment result through StatusPayment.ErrorCode.
+  const statusPayment = data.StatusPayment
+  if (statusPayment && typeof statusPayment === 'object') {
+    const detail = statusPayment as Json
+    const code = text(detail.ErrorCode)
+    return {
+      status: code === '00' ? '00' : '',
+      reason: text(detail.ErrorDesc),
+      responseCode: code,
+      responseMessage: text(detail.ErrorDesc),
+      paidAmount: '',
+      paidAt: '',
+    }
+  }
+  // Mandiri wraps the payment result in its status object.
+  if (data.status && typeof data.status === 'object') {
+    const detail = data.status as Json
+    const code = text(detail.errorCode)
+    return {
+      status: code === '00' ? '00' : '',
+      reason: text(detail.statusDescription),
+      responseCode: code,
+      responseMessage: text(detail.statusDescription),
+      paidAmount: '',
+      paidAt: '',
+    }
+  }
+  // Permata answers PayBillRs; STATUS "00" is a successful payment.
+  const payBillRs = data.PayBillRs
+  if (payBillRs && typeof payBillRs === 'object') {
+    const detail = payBillRs as Json
+    const code = text(detail.STATUS)
+    return {
+      status: code === '00' ? '00' : '',
+      reason: code === '00' ? 'Success' : '',
+      responseCode: code,
+      responseMessage: code,
+      paidAmount: text(detail.BILL_AMOUNT),
+      paidAt: text(detail.PAYMENT_DATETIME),
+    }
+  }
+  // CIMB's flat payment answer reports responseCode "00" and paidAmount.
+  if (data.customerKey1 !== undefined || data.transactionId !== undefined) {
+    const code = text(data.responseCode)
+    return {
+      status: code === '00' ? '00' : '',
+      reason: text(data.responseMessage),
+      responseCode: code,
+      responseMessage: text(data.responseMessage),
+      paidAmount: text(data.paidAmount || data.amount),
+      paidAt: text(data.transactionDate),
+    }
+  }
+  // DOKU VA marks a finished payment with status "continue".
+  if (typeof data.status === 'string' && data.status.toLowerCase() === 'continue') {
+    return {
+      status: '00',
+      reason: text(data.message) || 'Success',
+      responseCode: text(data.status),
+      responseMessage: text(data.message),
+      paidAmount: text(data.amount),
+      paidAt: text(data.transactionDate),
+    }
+  }
   return {
     // BNI SNAP sends no paymentFlagStatus; BNC reports a flat status/message.
     status:
@@ -175,7 +367,7 @@ export function paymentPayload(
   bill: DokuBill,
   va: string,
   manualAmount?: string | number,
-): Record<string, string | number> {
+): Record<string, unknown> {
   const totalAmount = bill.totalAmount || '0'
   const amount = String(Number(totalAmount))
   if (channel === 'mandiri-snap') {
@@ -196,6 +388,61 @@ export function paymentPayload(
     return {
       virtual_account: va,
       amount: Number(totalAmount) || 0,
+    }
+  }
+  if (channel === 'bri') {
+    // BRI BRIVA's payment call takes only the VA and the amount.
+    return {
+      amount,
+      vaNumber: va,
+    }
+  }
+  if (channel === 'mandiri') {
+    // Mandiri splits the VA into companyCode + billKey1.
+    return {
+      companyCode: va.slice(0, 5),
+      billKey1: va.slice(5),
+      paymentAmount: Number(amount),
+      currency: bill.currency,
+      channelId: '001',
+      ...(bill.customerName ? { customerName: bill.customerName } : {}),
+    }
+  }
+  if (channel === 'mandiriSyariah') {
+    // BSI's payment takes the bill key and amount; the timestamp is advisory.
+    return {
+      BillKey: va,
+      PayAmount: Number(amount),
+      trx_datetime: new Date().toISOString(),
+    }
+  }
+  if (channel === 'permata') {
+    // Permata echoes the inquiry's GetBillRq trace fields.
+    const raw = (bill.raw ?? {}) as { GetBillRq?: Json; GetBillRs?: Json }
+    const rq = raw.GetBillRq ?? {}
+    const rs = raw.GetBillRs ?? {}
+    return {
+      PayBillRq: {
+        INSTCODE: text(rq.INSTCODE),
+        VI_VANUMBER: va,
+        VI_TRACENO: text(rq.VI_TRACENO),
+        VI_TRNDATE: text(rq.VI_TRNDATE),
+        BILL_AMOUNT: amount,
+        VI_CCY: text(rs.VI_CCY),
+        VI_DELCHANNEL: text(rq.VI_DELCHANNEL),
+      },
+    }
+  }
+  if (channel === 'cimb') {
+    // CIMB's payment call echoes the whole inquiry answer.
+    return { ...(bill.raw ?? {}), vaNumber: '', amount: Number(amount) }
+  }
+  if (channel === 'doku-va') {
+    return {
+      transactionno: bill.trxId,
+      currency: bill.currency,
+      amount: Number(amount),
+      vanumber: va,
     }
   }
   if (channel === 'bss-snap') {

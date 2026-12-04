@@ -11,6 +11,12 @@ import {
 // BTN's endpoint has no "-snap" suffix, so the UI relies on channel metadata.
 assert.equal(DOKU_CHANNELS.find((item) => item.id === 'btn')?.kind, 'snap')
 assert.equal(DOKU_CHANNELS.find((item) => item.id === 'btn')?.amount, 'payment')
+assert.equal(DOKU_CHANNELS.find((item) => item.id === 'bri')?.kind, 'non-snap')
+assert.equal(DOKU_CHANNELS.find((item) => item.id === 'bri')?.amount, undefined)
+for (const id of ['mandiriSyariah', 'mandiri', 'permata', 'cimb', 'doku-va'] as const) {
+  assert.equal(DOKU_CHANNELS.find((item) => item.id === id)?.kind, 'non-snap')
+  assert.equal(DOKU_CHANNELS.find((item) => item.id === id)?.amount, undefined)
+}
 assert.equal(DOKU_CHANNELS.find((item) => item.id === 'bjb-snap')?.kind, 'snap')
 assert.equal(DOKU_CHANNELS.find((item) => item.id === 'bjb-snap')?.amount, 'inquiry')
 assert.equal(DOKU_CHANNELS.find((item) => item.id === 'bnc')?.kind, 'snap')
@@ -67,6 +73,356 @@ assert.deepEqual(paymentPayload('bca', bcaBill, '1900800000388430'), {
   totalAmount: '199270',
   vaNumber: '1900800000388430',
   subCompany: '16400',
+})
+
+// BRI non-SNAP: its own envelope, StatusBill "0" means the bill is live.
+const briBill = readBill({
+  Info1: '',
+  Info2: '',
+  Info3: '',
+  Info4: '',
+  Info5: '',
+  BillDetail: { BillAmount: '10000.00', BillName: 'QA BRIVA', BrivaNum: '8523133344445555' },
+  StatusBill: '0',
+  Currency: 'IDR',
+})
+assert.deepEqual(briBill, {
+  status: '00',
+  reason: 'Success',
+  responseCode: '0',
+  responseMessage: '',
+  customerName: 'QA BRIVA',
+  customerNumber: '8523133344445555',
+  companyCode: '',
+  currency: 'IDR',
+  totalAmount: '10000.00',
+  subCompany: '',
+  requestID: '',
+  trxType: '',
+  trxId: '',
+})
+assert.deepEqual(paymentPayload('bri', briBill, '8523133344445555'), {
+  amount: '10000',
+  vaNumber: '8523133344445555',
+})
+assert.deepEqual(
+  readPayment({
+    Info1: '',
+    Info2: '',
+    Info3: '',
+    Info4: '',
+    Info5: '',
+    StatusPayment: { ErrorDesc: 'Success', ErrorCode: '00', IsError: '0' },
+  }),
+  {
+    status: '00',
+    reason: 'Success',
+    responseCode: '00',
+    responseMessage: 'Success',
+    paidAmount: '',
+    paidAt: '',
+  },
+)
+// Not found: StatusBill "2", simulator message in Info1.
+const briMissing = readBill({
+  Info1: 'Data tagihan tidak ditemukan',
+  Info2: '',
+  Info3: '',
+  Info4: '',
+  Info5: '',
+  BillDetail: { BillAmount: '', BillName: '', BrivaNum: '8523133344445555' },
+  StatusBill: '2',
+  Currency: '',
+})
+assert.equal(briMissing.status, '')
+assert.equal(briMissing.reason, 'Data tagihan tidak ditemukan')
+assert.equal(briMissing.currency, 'IDR')
+
+// BSI non-SNAP (mandiriSyariah): same BillDetail envelope, StatusInquiry "00".
+const bsiNBill = readBill({
+  info1: ' ',
+  info2: ' ',
+  info3: ' ',
+  info4: null,
+  info5: null,
+  BillDetail: {
+    BillKey: '6059000000519057',
+    BillName: 'MarethaF moonraker01',
+    BillAmount: '499000',
+    BillStatus: '0',
+    BillExpired: '2026-12-04 10:30:19',
+    BillId: '15486',
+    BillType: 'C',
+  },
+  StatusInquiry: '00',
+  Currency: 'IDR',
+})
+assert.deepEqual(bsiNBill, {
+  status: '00',
+  reason: 'Success',
+  responseCode: '00',
+  responseMessage: '',
+  customerName: 'MarethaF moonraker01',
+  customerNumber: '6059000000519057',
+  companyCode: '',
+  currency: 'IDR',
+  totalAmount: '499000',
+  subCompany: '',
+  requestID: '',
+  trxType: 'C',
+  trxId: '',
+})
+const bsiNPayload = paymentPayload('mandiriSyariah', bsiNBill, '6059000000519057')
+assert.equal(bsiNPayload.BillKey, '6059000000519057')
+assert.equal(bsiNPayload.PayAmount, 499000)
+assert.equal(typeof bsiNPayload.trx_datetime, 'string')
+
+// Mandiri non-SNAP: billDetails.billDetail[] and the status object.
+const mandiriNBill = readBill({
+  currency: '360',
+  billInfo1: '8889940000256259',
+  billInfo2: 'MarethaF moonraker01',
+  billDetails: {
+    billDetail: [
+      {
+        billCode: '01',
+        billName: 'TOTAL TGH',
+        billShortName: 'TOTAL TGH',
+        billAmount: '499000',
+        reference1: null,
+        reference2: null,
+        reference3: null,
+      },
+    ],
+  },
+  status: { isError: false, errorCode: '00', statusDescription: 'Sukses' },
+})
+assert.deepEqual(mandiriNBill, {
+  status: '00',
+  reason: 'Sukses',
+  responseCode: '00',
+  responseMessage: 'Sukses',
+  customerName: 'MarethaF moonraker01',
+  customerNumber: '8889940000256259',
+  companyCode: '',
+  currency: '360',
+  totalAmount: '499000',
+  subCompany: '',
+  requestID: '',
+  trxType: '',
+  trxId: '',
+})
+assert.deepEqual(paymentPayload('mandiri', mandiriNBill, '8889940000256259'), {
+  companyCode: '88899',
+  billKey1: '40000256259',
+  paymentAmount: 499000,
+  currency: '360',
+  channelId: '001',
+  customerName: 'MarethaF moonraker01',
+})
+
+// Permata non-SNAP: GetBillRs/GetBillRq, payment echoes the trace fields.
+const permataRaw = {
+  GetBillRs: {
+    CUSTNAME: 'MARETHAF MOONRAKER01',
+    BILL_AMOUNT: '499000',
+    VI_CCY: '360',
+    STATUS: '00',
+  },
+  GetBillRq: {
+    INSTCODE: '124',
+    VI_VANUMBER: '8124600000129888',
+    VI_TRACENO: '519512',
+    VI_TRNDATE: '2026-12-04T09:29:16+07:00',
+    VI_DELCHANNEL: '1234567890',
+  },
+}
+const permataNBill = readBill(permataRaw)
+assert.deepEqual(permataNBill, {
+  status: '00',
+  reason: 'Success',
+  responseCode: '00',
+  responseMessage: '00',
+  customerName: 'MARETHAF MOONRAKER01',
+  customerNumber: '8124600000129888',
+  companyCode: '124',
+  currency: '360',
+  totalAmount: '499000',
+  subCompany: '',
+  requestID: '',
+  trxType: '',
+  trxId: '519512',
+  raw: permataRaw,
+})
+assert.deepEqual(paymentPayload('permata', permataNBill, '8124600000129888'), {
+  PayBillRq: {
+    INSTCODE: '124',
+    VI_VANUMBER: '8124600000129888',
+    VI_TRACENO: '519512',
+    VI_TRNDATE: '2026-12-04T09:29:16+07:00',
+    BILL_AMOUNT: '499000',
+    VI_CCY: '360',
+    VI_DELCHANNEL: '1234567890',
+  },
+})
+
+// CIMB non-SNAP: flat inquiry answer, payment echoes it with vaNumber "".
+const cimbRaw = {
+  transactionId: 'd1c18047-9e94-4a4f-a21a-04732edf71f8',
+  channelId: 'ATM',
+  terminalId: '123.456.890.111',
+  transactionDate: '2026120409290017',
+  companyCode: '1899',
+  customerKey1: '000000159022',
+  customerKey2: 'Toko Devex',
+  customerKey3: 'Invoice-100000204',
+  language: 'ID',
+  currency: 'IDR',
+  amount: 499000,
+  fee: 0,
+  paidAmount: 499000,
+  referenceNumberTransaction: 'STB-U-20261204-2',
+  flagAdvice: '1',
+  customerName: 'MarethaF moonraker01',
+  additionalData1: 'online shop 1',
+  additionalData2: 'online shop 2',
+  additionalData3: 'online shop 3',
+  additionalData4: 'online shop 4',
+  responseCode: '00',
+  responseMessage: 'Transaction Success',
+}
+const cimbNBill = readBill(cimbRaw)
+assert.deepEqual(cimbNBill, {
+  status: '00',
+  reason: 'Transaction Success',
+  responseCode: '00',
+  responseMessage: 'Transaction Success',
+  customerName: 'MarethaF moonraker01',
+  customerNumber: '000000159022',
+  companyCode: '1899',
+  currency: 'IDR',
+  totalAmount: '499000',
+  subCompany: '',
+  requestID: '',
+  trxType: '',
+  trxId: 'd1c18047-9e94-4a4f-a21a-04732edf71f8',
+  raw: cimbRaw,
+})
+assert.deepEqual(paymentPayload('cimb', cimbNBill, '1899000000159022'), {
+  ...cimbRaw,
+  vaNumber: '',
+  amount: 499000,
+})
+
+// DOKU VA non-SNAP: isTransExist "1" is the live-bill signal.
+const dokuVaBill = readBill({
+  isTransExist: '1',
+  vaNumber: '8000000000026139',
+  transactionNo: '5c696fdafa4779e293b52277671f30693b568cfc',
+  currency: 'IDR',
+  amount: '499000',
+  customerName: 'MarethaF moonraker01',
+  customerEmail: 'moonraker01@yopmail.com',
+  transactionDate: '04/12/2026 09:29:18',
+  displayMessage: 'MarethaF moonraker01',
+  description: null,
+})
+assert.deepEqual(dokuVaBill, {
+  status: '00',
+  reason: 'Success',
+  responseCode: '1',
+  responseMessage: 'Success',
+  customerName: 'MarethaF moonraker01',
+  customerNumber: '8000000000026139',
+  companyCode: '',
+  currency: 'IDR',
+  totalAmount: '499000',
+  subCompany: '',
+  requestID: '',
+  trxType: '',
+  trxId: '5c696fdafa4779e293b52277671f30693b568cfc',
+})
+assert.deepEqual(paymentPayload('doku-va', dokuVaBill, '8000000000026139'), {
+  transactionno: '5c696fdafa4779e293b52277671f30693b568cfc',
+  currency: 'IDR',
+  amount: 499000,
+  vanumber: '8000000000026139',
+})
+const dokuVaPaid = readBill({
+  isTransExist: '2',
+  vaNumber: '8000000000026139',
+  customerName: 'MarethaF moonraker01',
+})
+assert.equal(dokuVaPaid.status, '')
+assert.equal(dokuVaPaid.reason, 'Already paid')
+
+// Payment answers, recorded from the sandbox.
+assert.deepEqual(
+  readPayment({
+    info1: '',
+    info2: '',
+    info3: '',
+    info4: null,
+    info5: null,
+    StatusPayment: { ErrorDesc: 'SUCCESS', ErrorCode: '00', isError: 'N', StatusFlagging: null },
+  }),
+  {
+    status: '00',
+    reason: 'SUCCESS',
+    responseCode: '00',
+    responseMessage: 'SUCCESS',
+    paidAmount: '',
+    paidAt: '',
+  },
+)
+assert.deepEqual(
+  readPayment({
+    billInfo1: '8889940000256259',
+    billInfo2: 'MarethaF moonraker01',
+    status: { isError: false, errorCode: '00', statusDescription: 'Sukses' },
+  }),
+  {
+    status: '00',
+    reason: 'Sukses',
+    responseCode: '00',
+    responseMessage: 'Sukses',
+    paidAmount: '',
+    paidAt: '',
+  },
+)
+assert.deepEqual(readPayment({ PayBillRs: { STATUS: '00' } }), {
+  status: '00',
+  reason: 'Success',
+  responseCode: '00',
+  responseMessage: '00',
+  paidAmount: '',
+  paidAt: '',
+})
+assert.deepEqual(
+  readPayment({
+    customerKey1: '000000159022',
+    amount: 499000,
+    paidAmount: 499000,
+    customerName: 'MarethaF moonraker01',
+    responseCode: '00',
+    responseMessage: 'Transaction Success',
+  }),
+  {
+    status: '00',
+    reason: 'Transaction Success',
+    responseCode: '00',
+    responseMessage: 'Transaction Success',
+    paidAmount: '499000',
+    paidAt: '',
+  },
+)
+assert.deepEqual(readPayment({ status: 'Continue' }), {
+  status: '00',
+  reason: 'Success',
+  responseCode: 'Continue',
+  responseMessage: '',
+  paidAmount: '',
+  paidAt: '',
 })
 
 // BCA SNAP: bill nested in virtualAccountData, "indonesia" key, object amount.
