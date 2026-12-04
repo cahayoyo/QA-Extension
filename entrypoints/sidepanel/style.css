@@ -3620,6 +3620,45 @@ li {
   white-space: nowrap;
 }
 
+#jarvis-form > form {
+  margin-top: 12px;
+}
+
+#jarvis-form form {
+  gap: 12px;
+}
+
+#jarvis-form form > h2,
+#jarvis-form form > .actions,
+#jarvis-form form > ol {
+  margin: 0;
+}
+
+#jarvis-form #steps:empty {
+  display: none;
+}
+
+#jarvis-form > h2 {
+  margin: 12px 0 6px;
+}
+
+.ticket-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ticket-label-ico {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 @media (max-width: 430px) {
   .jarvis-ticket .summary-side {
     gap: 3px;
@@ -3770,6 +3809,27 @@ li {
   background: #111a2c;
 }
 
+.jarvis-empty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: #fbbf24;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.jarvis-empty-ico {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .jarvis-stat {
   --sc: #a78bfa;
   --stat-bg:
@@ -3856,6 +3916,7 @@ li {
 .jarvis-ticket.is-empty .jarvis-stats,
 .jarvis-ticket.is-empty .jarvis-subfilters,
 .jarvis-ticket.is-empty .jarvis-search-wrap,
+.jarvis-ticket.is-empty .jarvis-empty,
 .jarvis-ticket.is-empty .jarvis-list,
 .jarvis-ticket.is-empty .jarvis-load-all {
   display: none;

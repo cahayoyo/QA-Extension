@@ -757,6 +757,11 @@
         />
       </label>
 
+      <div id="jarvis-empty" class="jarvis-empty" hidden>
+        <svg class="jarvis-empty-ico" aria-hidden="true"><use href="#i-info" /></svg>
+        <span id="jarvis-empty-text"></span>
+      </div>
+
       <div id="jarvis-list" class="jarvis-list"></div>
       <button id="jarvis-load-all" class="jarvis-load-all" type="button" hidden>
         <svg class="jarvis-load-all-ico" aria-hidden="true"><use href="#i-chevron" /></svg>
@@ -775,16 +780,25 @@
 
       <form>
         <label>
-          Ticket Title
+          <span class="ticket-label">
+            <svg class="ticket-label-ico" aria-hidden="true"><use href="#i-ticket" /></svg>
+            Ticket Title
+          </span>
           <input id="title" type="text" />
         </label>
         <label>
-          Summary
+          <span class="ticket-label">
+            <svg class="ticket-label-ico" aria-hidden="true"><use href="#i-note" /></svg>
+            Summary
+          </span>
           <textarea id="summary" rows="2"></textarea>
         </label>
 
         <h2 class="steps-head">
-          <span>Step to Reproduce (<span id="step-count">0</span>)</span>
+          <span class="ticket-label">
+            <svg class="ticket-label-ico" aria-hidden="true"><use href="#i-tasks" /></svg>
+            <span>Step to Reproduce (<span id="step-count">0</span>)</span>
+          </span>
           <button id="steps-clear" class="link-btn" type="button">Remove all</button>
         </h2>
 
@@ -806,15 +820,24 @@
         <ol id="steps"></ol>
 
         <label>
-          Expected Result
+          <span class="ticket-label">
+            <svg class="ticket-label-ico" aria-hidden="true"><use href="#i-check-square" /></svg>
+            Expected Result
+          </span>
           <textarea id="expected" rows="2"></textarea>
         </label>
         <label>
-          Actual Result
+          <span class="ticket-label">
+            <svg class="ticket-label-ico" aria-hidden="true"><use href="#i-alert" /></svg>
+            Actual Result
+          </span>
           <textarea id="actual" rows="2"></textarea>
         </label>
         <label>
-          Device
+          <span class="ticket-label">
+            <svg class="ticket-label-ico" aria-hidden="true"><use href="#i-phone" /></svg>
+            Device
+          </span>
           <select id="device">
             <option>Desktop</option>
             <option>Mobile</option>
@@ -822,12 +845,20 @@
           </select>
         </label>
         <label>
-          Additional Notes
+          <span class="ticket-label">
+            <svg class="ticket-label-ico" aria-hidden="true"><use href="#i-pencil" /></svg>
+            Additional Notes
+          </span>
           <textarea id="notes" rows="2"></textarea>
         </label>
       </form>
 
-      <h2>Preview</h2>
+      <h2>
+        <span class="ticket-label">
+          <svg class="ticket-label-ico" aria-hidden="true"><use href="#i-image" /></svg>
+          Preview
+        </span>
+      </h2>
       <pre id="preview"></pre>
 
       <div class="actions">

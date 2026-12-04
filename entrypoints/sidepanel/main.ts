@@ -368,6 +368,8 @@ const ui = {
   jarvisSubfilters: el<HTMLDivElement>('jarvis-subfilters'),
   jarvisSearchWrap: el<HTMLLabelElement>('jarvis-search-wrap'),
   jarvisSearch: el<HTMLInputElement>('jarvis-search'),
+  jarvisEmpty: el<HTMLDivElement>('jarvis-empty'),
+  jarvisEmptyText: el<HTMLSpanElement>('jarvis-empty-text'),
   jarvisStatus: el<HTMLElement>('jarvis-status'),
   jarvisList: el<HTMLDivElement>('jarvis-list'),
   jarvisLoadAll: el<HTMLButtonElement>('jarvis-load-all'),
@@ -2234,6 +2236,7 @@ function renderJarvis(): void {
   const visible = all.filter((task) => matches(task, jarvisFilter) && inSubFilter(task) && matchesQuery(task))
   const capped = jarvisFilter === 'total' && !jarvisShowAll && visible.length > 5
   const shown = capped ? visible.slice(0, 5) : visible
+  const empty = jarvis != null && all.length > 0 && visible.length === 0
 
   const failed = !jarvisLoading && jarvisError != null
   // No Jarvis tab is just the user's next step, not a failure.
@@ -2259,6 +2262,8 @@ function renderJarvis(): void {
   ui.jarvisStats.hidden = !jarvis
   ui.jarvisSearchWrap.hidden = !jarvis
   ui.jarvisLoadAll.hidden = !capped
+  ui.jarvisEmpty.hidden = !empty
+  if (empty) ui.jarvisEmptyText.textContent = query ? 'No tasks match your search.' : 'No tasks with this status.'
   ui.jarvisProgress.hidden = !jarvis
   const percent = all.length === 0 ? 0 : Math.round((countOf('done') / all.length) * 100)
   ui.jarvisProgressLabel.textContent = `${percent}%`
@@ -2277,8 +2282,6 @@ function renderJarvis(): void {
   if (jarvisLoading && !jarvis) message = 'Loading tasks from Jarvis...'
   else if (jarvisError) message = jarvisError.message
   else if (jarvis && all.length === 0) message = 'No tasks for you in this sprint.'
-  else if (jarvis && visible.length === 0)
-    message = query ? 'No tasks match your search.' : 'No tasks with this status.'
   ui.jarvisStatus.replaceChildren()
   ui.jarvisStatus.hidden = !message
   ui.jarvisStatus.classList.toggle('notice', jarvisError != null)
