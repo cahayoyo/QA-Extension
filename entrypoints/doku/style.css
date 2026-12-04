@@ -355,12 +355,8 @@ p {
   font-size: 11.5px;
 }
 
-.bank-panel[data-panel="non-snap"] .bank-grid {
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-}
-
 /* Fixed three-column rows so the bank order stays exactly as designed. */
-.bank-panel[data-panel="snap"] .bank-grid {
+.bank-panel .bank-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 

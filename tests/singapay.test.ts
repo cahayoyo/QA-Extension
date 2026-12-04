@@ -6,7 +6,7 @@ assert.equal(SINGAPAY_BANKS.length, 9)
 assert.equal(new Set(SINGAPAY_BANKS.map((bank) => bank.id)).size, 9)
 assert.deepEqual(
   SINGAPAY_BANKS.map((bank) => bank.id),
-  ['bca', 'bni', 'bri', 'bsi', 'cimb', 'danamon', 'mandiri', 'maybank', 'permata'],
+  ['bca', 'mandiri', 'cimb', 'bri', 'bni', 'bsi', 'maybank', 'permata', 'danamon'],
 )
 
 // Bill page: the hidden amount input makes the result payable.
