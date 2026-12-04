@@ -35,7 +35,6 @@ const ui = {
   channels: el<HTMLDivElement>('channels'),
   singapayPanel: el<HTMLElement>('singapay-panel'),
   singapayGate: el<HTMLDivElement>('singapay-gate'),
-  singapayGateText: el<HTMLParagraphElement>('singapay-gate-text'),
   singapayBanks: el<HTMLDivElement>('singapay-banks'),
   singapayOpen: el<HTMLButtonElement>('singapay-open'),
   amountRow: el<HTMLLabelElement>('amount-row'),
@@ -269,9 +268,8 @@ function setSingapayBank(next: SingapayBank): void {
   setStatus('', 'ok')
 }
 
-function showSingapayGate(text: string): void {
+function showSingapayGate(): void {
   ui.singapayGate.hidden = false
-  ui.singapayGateText.textContent = text
 }
 
 function setProvider(next: Provider): void {
@@ -307,8 +305,6 @@ async function openSingapayTab(): Promise<void> {
     setStatus(answer?.error ?? 'Could not open SingaPay.', 'error')
     return
   }
-  ui.singapayGateText.textContent =
-    'Sign in to SingaPay in the opened tab, then press Inquiry again.'
 }
 
 function renderSingapayBill(data: SingapayBill): void {
@@ -398,9 +394,7 @@ async function singapayInquiry(): Promise<void> {
   if (!answer.ok) {
     setStatus(answer.error, 'error')
     if (/login|sign in/i.test(answer.error)) {
-      showSingapayGate(
-        'Open SingaPay and sign in, then press Inquiry again. The extension never reads your password or cookies.',
-      )
+      showSingapayGate()
     }
     return
   }
@@ -446,9 +440,7 @@ async function singapayPay(): Promise<void> {
   if (!answer.ok) {
     setStatus(answer.error, 'error')
     if (/login|sign in/i.test(answer.error)) {
-      showSingapayGate(
-        'Open SingaPay and sign in, then press Inquiry again. The extension never reads your password or cookies.',
-      )
+      showSingapayGate()
     } else {
       ui.pay.disabled = false
     }
