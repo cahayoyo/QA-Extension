@@ -194,6 +194,30 @@ p {
   outline: none;
 }
 
+.va-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+}
+
+.va-clear:hover {
+  color: #ffffff;
+  background: rgba(148, 163, 184, 0.18);
+}
+
+.va-clear svg {
+  width: 14px;
+  height: 14px;
+}
+
 .va-prefix {
   display: inline-flex;
   align-items: center;
@@ -321,6 +345,11 @@ p {
   height: 20px;
   object-fit: contain;
   filter: brightness(0) invert(1);
+}
+
+/* DOKU VA's icon is a filled red square; inverting it leaves a blank chip. */
+.bank-logo.keep-color {
+  filter: none;
 }
 
 .bank:hover {

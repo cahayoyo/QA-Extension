@@ -31,6 +31,7 @@ const ui = {
   clear: el<HTMLButtonElement>('clear'),
   form: el<HTMLFormElement>('va-form'),
   va: el<HTMLInputElement>('va'),
+  vaClear: el<HTMLButtonElement>('va-clear'),
   inquiry: el<HTMLButtonElement>('inquiry'),
   status: el<HTMLParagraphElement>('status'),
   bill: el<HTMLElement>('bill'),
@@ -74,6 +75,10 @@ function setStatus(text: string, kind: 'info' | 'ok' | 'warn' | 'error'): void {
   ui.status.hidden = !text
   ui.status.textContent = text
   ui.status.dataset.kind = kind
+}
+
+function syncVaClear(): void {
+  ui.vaClear.hidden = !ui.va.value
 }
 
 // The background worker makes the call: DOKU's edge WAF answers 403 to any
@@ -234,6 +239,7 @@ async function inquiry(): Promise<void> {
   if (busy) return
   const va = cleanVa(ui.va.value)
   ui.va.value = va
+  syncVaClear()
   reset()
   if (!vaValid(va)) {
     setStatus('Enter a VA number with 10 to 28 digits.', 'error')
@@ -349,6 +355,14 @@ ui.clear.addEventListener('click', () => {
   reset()
   setStatus('', 'ok')
 })
+ui.vaClear.addEventListener('click', () => {
+  if (busy) return
+  ui.va.value = ''
+  syncVaClear()
+  reset()
+  setStatus('', 'ok')
+  ui.va.focus()
+})
 ui.channels.addEventListener('click', (event) => {
   const target = event.target
   if (!(target instanceof Element)) return
@@ -373,6 +387,7 @@ ui.form.addEventListener('submit', (event) => {
 })
 ui.va.addEventListener('input', () => {
   ui.va.value = cleanVa(ui.va.value)
+  syncVaClear()
   if (ui.bill.hidden) return
   reset()
   setStatus('', 'ok')
@@ -388,4 +403,5 @@ ui.amount.addEventListener('input', () => {
 })
 ui.pay.addEventListener('click', () => void pay())
 
+syncVaClear()
 ui.va.focus()
