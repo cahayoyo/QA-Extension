@@ -2,11 +2,11 @@ import assert from 'node:assert/strict'
 import { SINGAPAY_BANKS, readSingapayResult } from '../utils/singapay.ts'
 
 // The simulator's own <select> values; the page derives the hidden bank code.
-assert.equal(SINGAPAY_BANKS.length, 12)
-assert.equal(new Set(SINGAPAY_BANKS.map((bank) => bank.id)).size, 12)
+assert.equal(SINGAPAY_BANKS.length, 9)
+assert.equal(new Set(SINGAPAY_BANKS.map((bank) => bank.id)).size, 9)
 assert.deepEqual(
   SINGAPAY_BANKS.map((bank) => bank.id),
-  ['bca', 'bnc', 'bni', 'bri', 'bsi', 'cimb', 'danamon', 'mandiri', 'maybank', 'muamalat', 'ocbc', 'permata'],
+  ['bca', 'bni', 'bri', 'bsi', 'cimb', 'danamon', 'mandiri', 'maybank', 'permata'],
 )
 
 // Bill page: the hidden amount input makes the result payable.

@@ -11,7 +11,6 @@ export const SINGAPAY_VA_URL = `${SINGAPAY_ORIGIN}${SINGAPAY_VA_PATH}`
 // script derives the form action and the hidden bank code from the selection.
 export const SINGAPAY_BANKS = [
   { id: 'bca', label: 'BCA' },
-  { id: 'bnc', label: 'BNC' },
   { id: 'bni', label: 'BNI' },
   { id: 'bri', label: 'BRI' },
   { id: 'bsi', label: 'BSI' },
@@ -19,8 +18,6 @@ export const SINGAPAY_BANKS = [
   { id: 'danamon', label: 'Danamon' },
   { id: 'mandiri', label: 'Mandiri' },
   { id: 'maybank', label: 'Maybank' },
-  { id: 'muamalat', label: 'Muamalat' },
-  { id: 'ocbc', label: 'OCBC' },
   { id: 'permata', label: 'Permata' },
 ] as const
 
