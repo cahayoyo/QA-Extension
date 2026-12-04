@@ -61,7 +61,7 @@ import { buildMarkdown, type ReportForm } from '../../utils/report'
 import { BOOKMARK_GROUPS } from './bookmarks'
 import { formatIdr, parseIdr, rupiahFormatter } from '../../utils/idr'
 import { JARVIS_BASE, jarvisDeployCopy, jarvisTaskCopy } from '../../utils/jarvis'
-import { cleanLogin, findCodes, inboxUrl, loginValid } from '../../utils/yopmail'
+import { cleanLogin, findCodes, inboxUrl, loginFromName, loginValid } from '../../utils/yopmail'
 import {
   appointmentError,
   courseError,
@@ -458,6 +458,35 @@ function setBrand(next: 'linkreator' | 'jarvis'): void {
   ui.mailPanel.hidden = !isLinkreator
 }
 
+const PAGE_OVERLAYS = (): HTMLElement[] => [
+  ui.aiPage,
+  ui.genPage,
+  ui.bookmarksPage,
+  ui.consolePage,
+  ui.dokuPage,
+]
+
+// A page overlay covers the dashboard. Inert keeps Tab and clicks out of every
+// control behind it; the header back button stays reachable.
+function syncPageInert(): void {
+  const active = PAGE_OVERLAYS().find((page) => !page.hidden) ?? null
+  for (const child of document.body.children) {
+    if (!(child instanceof HTMLElement)) continue
+    if (child === active || child.tagName === 'HEADER' || child.tagName === 'SCRIPT') continue
+    child.inert = active != null
+  }
+}
+
+// The header height changes with panel width; an open fixed page must follow it.
+function syncPageTop(): void {
+  const header = document.querySelector('header')
+  if (!header) return
+  const top = `${header.getBoundingClientRect().bottom}px`
+  for (const page of PAGE_OVERLAYS()) {
+    if (!page.hidden) page.style.top = top
+  }
+}
+
 let aiProvider: AiProvider = 'go'
 let aiKey = ''
 // Keys and model choice are remembered per provider so switching never loses them.
@@ -490,7 +519,13 @@ let aiUsageRun = 0
 let aiGroqUsage: AiGroqUsage | null = null
 
 function aiErrorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
+  const message = error instanceof Error ? error.message : String(error)
+  if (/failed to fetch|networkerror|load failed/i.test(message)) {
+    return navigator.onLine
+      ? 'Network request failed. Check your connection, then try again.'
+      : 'You are offline. Reconnect, then try again.'
+  }
+  return message
 }
 
 function setAiStatus(text: string, error = false): void {
@@ -499,10 +534,10 @@ function setAiStatus(text: string, error = false): void {
 }
 
 function setAiSettingsStatus(text: string, error = false): void {
+  ui.aiSettingsStatus.hidden = !text
   ui.aiSettingsStatus.replaceChildren()
   if (text) ui.aiSettingsStatus.append(aiMetaItem(error ? 'i-alert' : 'i-info', text))
   ui.aiSettingsStatus.classList.toggle('error', error)
-  ui.aiSettingsStatus.hidden = !text
 }
 
 function syncAiSend(): void {
@@ -1519,6 +1554,7 @@ function showAi(open: boolean): void {
   ui.openAi.classList.toggle('is-active', open)
   ui.openAi.setAttribute('aria-pressed', String(open))
   document.body.classList.toggle('ai-open', open)
+  syncPageInert()
   if (!open) ui.openAi.focus({ preventScroll: true })
 }
 
@@ -2336,8 +2372,8 @@ async function loadJarvisTasks(force = false): Promise<void> {
 }
 
 function setMailStatus(message: string, show = true): void {
-  ui.mailStatus.textContent = message
   ui.mailStatus.hidden = !show
+  ui.mailStatus.textContent = message
 }
 
 function mailMeta(mail: YopmailMail): string {
@@ -2427,10 +2463,11 @@ function freshAccountFields(): void {
   ui.regPhone.value = randomPhone()
 }
 
-// The Yopmail address always mirrors the name: name@yopmail.com.
+// The Yopmail address always mirrors the name: name@yopmail.com. Names are not
+// valid local parts as typed (spaces, accents), so derive one the inbox accepts.
 function syncAccountEmail(): void {
-  const name = ui.regName.value.trim()
-  ui.regEmail.value = name ? `${name}@yopmail.com` : '@yopmail.com'
+  const login = loginFromName(ui.regName.value)
+  ui.regEmail.value = login ? `${login}@yopmail.com` : '@yopmail.com'
 }
 
 function accountStatus(tone: 'ok' | 'error' | 'busy', title: string, detail = ''): void {
@@ -2468,6 +2505,18 @@ async function createAccount(): Promise<void> {
   const phone = ui.regPhone.value.trim()
   if (!name || !email || !password || !phone) {
     accountStatus('error', 'Account not created', 'Fill name, email, password, and phone.')
+    return
+  }
+  if (!loginValid(cleanLogin(email))) {
+    accountStatus(
+      'error',
+      'Account not created',
+      'Use letters or numbers in the name so the Yopmail address is valid.',
+    )
+    return
+  }
+  if (!/^\d{10,12}$/.test(phone)) {
+    accountStatus('error', 'Account not created', 'Phone must be 10–12 digits.')
     return
   }
   ui.regCreate.disabled = true
@@ -2635,13 +2684,16 @@ function renderMeta(page: PageInfo | null): void {
   if (user == null) ui.meta.open = true
 
   ui.url.textContent = page?.url ?? '-'
+  ui.url.title = page?.url ?? ''
   ui.envRow.textContent = page ? envLabel(page.env) : '-'
   ui.viewport.textContent = page ? `${page.viewport.width} × ${page.viewport.height}` : '-'
   ui.userAgent.textContent = page?.userAgent || '-'
   ui.browserVersion.textContent = page?.browserVersion || '-'
   ui.userId.textContent = user?.id || '-'
   ui.fullName.textContent = user?.name || '-'
+  ui.fullName.title = user?.name || ''
   ui.email.textContent = user?.email || '-'
+  ui.email.title = user?.email || ''
   ui.accountName.textContent = user?.name || '-'
   ui.accountEmail.textContent = user?.email || '-'
   setStatus(ui.emailStatus, user ? statusLabel(user.emailVerified) : '')
@@ -2649,6 +2701,7 @@ function renderMeta(page: PageInfo | null): void {
   setStatus(ui.phoneStatus, user ? statusLabel(user.phoneVerified) : '')
   setStatus(ui.twoFa, statusWord(user?.twoFaEnabled, 'Active', 'Inactive'))
   ui.packageName.textContent = user?.package || '-'
+  ui.packageName.title = user?.package || ''
   const freePackage = (user?.package ?? '').toLowerCase() === 'free'
   ui.packageRemainingDays.textContent = freePackage || user?.packageRemainingDays == null
     ? '-'
@@ -2723,6 +2776,7 @@ function showGenerator(open: boolean): void {
   ui.genPage.hidden = !open
   ui.genBack.hidden = !open
   document.body.classList.toggle('gen-open', open)
+  syncPageInert()
   if (open) ui.genPage.scrollTop = 0
   const target = open ? ui.genBack : ui.genOpen
   target.focus({ preventScroll: true })
@@ -3580,8 +3634,12 @@ function showConsole(open: boolean): void {
   ui.consolePage.hidden = !open
   ui.consoleBack.hidden = !open
   document.body.classList.toggle('console-open', open)
+  syncPageInert()
   if (open) ui.consoleFrame.focus()
-  else window.scrollTo(0, consoleScrollY)
+  else {
+    window.scrollTo(0, consoleScrollY)
+    ui.openConsole.focus({ preventScroll: true })
+  }
 }
 
 let dokuScrollY = 0
@@ -3600,8 +3658,12 @@ function showDoku(open: boolean): void {
   ui.dokuPage.hidden = !open
   ui.dokuBack.hidden = !open
   document.body.classList.toggle('console-open', open)
+  syncPageInert()
   if (open) ui.dokuFrame.focus()
-  else window.scrollTo(0, dokuScrollY)
+  else {
+    window.scrollTo(0, dokuScrollY)
+    ui.openDoku.focus({ preventScroll: true })
+  }
 }
 
 let bookmarksScrollY = 0
@@ -3684,6 +3746,7 @@ function showBookmarks(open: boolean): void {
   ui.bookmarksPage.hidden = !open
   ui.bookmarksBack.hidden = !open
   document.body.classList.toggle('bookmarks-open', open)
+  syncPageInert()
   if (open) ui.bookmarksPage.scrollTop = 0
   const target = open ? ui.bookmarksBack : ui.openBookmarks
   target.focus({ preventScroll: true })
@@ -4028,7 +4091,12 @@ async function copyNotes(): Promise<void> {
     ui.quickNotes.selectionEnd ?? 0,
   )
   const text = selected || ui.quickNotes.value
-  if (!text || !(await copyRichText(text))) return
+  if (!text) return
+  if (!(await copyRichText(text))) {
+    ui.copyNotesLabel.textContent = 'Copy failed'
+    window.setTimeout(() => (ui.copyNotesLabel.textContent = 'Copy notes'), 1800)
+    return
+  }
   ui.copyNotes.classList.add('done')
   ui.copyNotesLabel.textContent = 'Copied'
   window.setTimeout(() => {
@@ -4054,7 +4122,11 @@ function addRichCopy(area: HTMLTextAreaElement): void {
 }
 
 async function copyReport(): Promise<void> {
-  if (!(await copyRichText(ui.preview.textContent ?? ''))) return
+  if (!(await copyRichText(ui.preview.textContent ?? ''))) {
+    ui.copyLabel.textContent = 'Copy failed'
+    window.setTimeout(() => (ui.copyLabel.textContent = 'Copy'), 1800)
+    return
+  }
   ui.copy.classList.add('done')
   ui.copyLabel.textContent = 'Copied'
   window.setTimeout(() => {
@@ -4626,6 +4698,8 @@ browser.runtime.onMessage.addListener((message) => {
   renderVideo()
   renderClip()
 })
+
+window.addEventListener('resize', syncPageTop)
 
 void refresh()
 void syncVideo()

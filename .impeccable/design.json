@@ -1,0 +1,484 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T17:37:16.443Z",
+  "title": "Design System: MEA Toolkit",
+  "extensions": {
+    "colorMeta": {
+      "void": {
+        "role": "neutral",
+        "displayName": "Void",
+        "canonical": "#080b13",
+        "description": "Page canvas with a violet undertone, always under the fixed radial underglow.",
+        "tonalRamp": ["#090b0f", "#262930", "#444851", "#646974", "#878c97", "#acb1bc", "#d4d7df", "#edeef2"]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Graphite Surface",
+        "canonical": "#141a29",
+        "description": "Resting card and panel background.",
+        "tonalRamp": ["#080b12", "#242935", "#414757", "#61697b", "#848c9f", "#a9b1c3", "#d2d7e5", "#ebeef5"]
+      },
+      "surface-deep": {
+        "role": "neutral",
+        "displayName": "Deep Surface",
+        "canonical": "#111726",
+        "description": "Nested sub-panels, status banners, and recessed wells.",
+        "tonalRamp": ["#080b13", "#242935", "#414758", "#61697b", "#848ca0", "#a9b1c4", "#d2d7e5", "#ebeef5"]
+      },
+      "field": {
+        "role": "neutral",
+        "displayName": "Field",
+        "canonical": "#0d1220",
+        "description": "Every text input, select, textarea, and money field.",
+        "tonalRamp": ["#080b12", "#242934", "#414757", "#62697a", "#858c9f", "#aab1c3", "#d2d7e4", "#eceef5"]
+      },
+      "control": {
+        "role": "neutral",
+        "displayName": "Control Base",
+        "canonical": "#1a2032",
+        "description": "Bottom stop of the secondary button gradient.",
+        "tonalRamp": ["#080b13", "#242836", "#41475a", "#61687e", "#848ca2", "#a9b1c6", "#d1d7e7", "#ebeef6"]
+      },
+      "control-edge": {
+        "role": "neutral",
+        "displayName": "Control Edge",
+        "canonical": "#3c455f",
+        "description": "1px border on secondary buttons.",
+        "tonalRamp": ["#070b16", "#22283a", "#3e475f", "#5e6883", "#818ba8", "#a6b1cc", "#d0d7eb", "#eaeef9"]
+      },
+      "band": {
+        "role": "neutral",
+        "displayName": "Band",
+        "canonical": "#2d3354",
+        "description": "Flat inner section headers inside a parent card.",
+        "tonalRamp": ["#070a19", "#22273f", "#3f4565", "#5f678b", "#818ab0", "#a7afd3", "#d0d6f0", "#eaeefc"]
+      },
+      "band-deep": {
+        "role": "neutral",
+        "displayName": "Band Deep",
+        "canonical": "#2d3064",
+        "description": "Raised card-summary header and ticket band.",
+        "tonalRamp": ["#07081f", "#222449", "#3e4273", "#5d639b", "#7f87c1", "#a4ade5", "#ced5fd", "#eaedff"]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#252d43",
+        "description": "1px card and panel outline.",
+        "tonalRamp": ["#070b15", "#222839", "#3f475d", "#5f6881", "#828ca6", "#a7b1ca", "#d0d7e9", "#ebeef8"]
+      },
+      "hairline-soft": {
+        "role": "neutral",
+        "displayName": "Hairline Soft",
+        "canonical": "#1d2436",
+        "description": "1px divider between ledger rows.",
+        "tonalRamp": ["#080b13", "#232936", "#40475a", "#60697e", "#838ca2", "#a8b1c6", "#d1d7e7", "#ebeef6"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Instrument Ink",
+        "canonical": "#eef2fa",
+        "description": "Primary text and icon color; pure white is reserved for emphasis on dark bands.",
+        "tonalRamp": ["#0a0b0e", "#27292d", "#45484e", "#666970", "#898c93", "#aeb1b8", "#d5d7dc", "#edeef1"]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Readout",
+        "canonical": "#98a2b8",
+        "description": "Secondary labels, counts, hints, and metadata.",
+        "tonalRamp": ["#080b13", "#232936", "#404859", "#60697d", "#838ca1", "#a8b1c5", "#d1d8e6", "#ebeef6"]
+      },
+      "ultraviolet": {
+        "role": "primary",
+        "displayName": "Ultraviolet Signal",
+        "canonical": "#a78bfa",
+        "description": "The single generic accent: active icons, section glyphs, selected controls, AI affordances.",
+        "tonalRamp": ["#0f0029", "#2e155c", "#4e308d", "#6f52b9", "#9276e1", "#b5a0fd", "#d9d0fe", "#efecff"]
+      },
+      "ultraviolet-deep": {
+        "role": "primary",
+        "displayName": "Ultraviolet Deep",
+        "canonical": "#6f56ee",
+        "description": "Anchor of the primary button gradient and the darker edge of AI surfaces.",
+        "tonalRamp": ["#0b002d", "#280372", "#4521ac", "#6348dc", "#8373fd", "#a8a5fd", "#d2d3fe", "#ecedff"]
+      },
+      "ultraviolet-edge": {
+        "role": "primary",
+        "displayName": "Ultraviolet Edge",
+        "canonical": "#9b8aff",
+        "description": "1px border that separates violet buttons from the dark surface.",
+        "tonalRamp": ["#0d002b", "#2a1561", "#483194", "#6753c0", "#8978e8", "#ada3fd", "#d5d2fe", "#edecff"]
+      },
+      "focus": {
+        "role": "primary",
+        "displayName": "Focus Violet",
+        "canonical": "#7c63f6",
+        "description": "Field focus border and the base of the 2px focus ring.",
+        "tonalRamp": ["#0c002c", "#2a0470", "#4723a8", "#6649d7", "#8672fd", "#aaa5fd", "#d3d2fe", "#ededff"]
+      },
+      "linkreator-indigo": {
+        "role": "secondary",
+        "displayName": "Linkreator Indigo",
+        "canonical": "#7d7dff",
+        "description": "Scope identity for the Linkreator tab only: active border, inset ring, and glow.",
+        "tonalRamp": ["#08002f", "#22136b", "#3c30a1", "#5953cf", "#7979f8", "#a2a8fd", "#cfd4fe", "#ebedff"]
+      },
+      "jarvis-ember": {
+        "role": "tertiary",
+        "displayName": "Jarvis Ember",
+        "canonical": "#f97316",
+        "description": "Scope identity for the Jarvis tab and Jarvis action family.",
+        "tonalRamp": ["#180500", "#451a01", "#743103", "#a74a06", "#dc640c", "#fe9055", "#fecbb1", "#ffeadf"]
+      },
+      "jarvis-ember-deep": {
+        "role": "tertiary",
+        "displayName": "Jarvis Ember Deep",
+        "canonical": "#e2560f",
+        "description": "Gradient base for Jarvis buttons, progress fill, and ticket header band.",
+        "tonalRamp": ["#1a0400", "#491601", "#7a2a03", "#af4006", "#e45b1b", "#fe8f64", "#fecab7", "#ffe9e2"]
+      },
+      "doku-red": {
+        "role": "partner",
+        "displayName": "DOKU Red",
+        "canonical": "#e8352a",
+        "description": "Fixed DOKU identity, used only on the DOKU action control.",
+        "tonalRamp": ["#1f0000", "#530202", "#8a0505", "#c50b0a", "#f24437", "#fe8c7d", "#fec9c0", "#ffe9e5"]
+      },
+      "bookmark-amber": {
+        "role": "partner",
+        "displayName": "Bookmark Amber",
+        "canonical": "#f7c14a",
+        "description": "Fixed Bookmarks identity, used only on the Bookmarks action control.",
+        "tonalRamp": ["#110a00", "#362601", "#5c4303", "#856307", "#b1840c", "#d8a941", "#f4d392", "#feedcc"]
+      },
+      "signal-green": {
+        "role": "success",
+        "displayName": "Signal Green",
+        "canonical": "#4ade80",
+        "description": "Success text, live dots, and confirmation icons.",
+        "tonalRamp": ["#001004", "#013315", "#045729", "#097e3f", "#0fa755", "#4fce7b", "#9eedb2", "#d3fadb"]
+      },
+      "signal-amber": {
+        "role": "warning",
+        "displayName": "Signal Amber",
+        "canonical": "#fbbf24",
+        "description": "Warning text and pending states.",
+        "tonalRamp": ["#110a00", "#362601", "#5c4303", "#856307", "#b0840c", "#dda822", "#f7d288", "#ffecc8"]
+      },
+      "signal-red": {
+        "role": "danger",
+        "displayName": "Signal Red",
+        "canonical": "#f87171",
+        "description": "Error text and destructive affordances.",
+        "tonalRamp": ["#1e0002", "#53020d", "#870c1e", "#b4353b", "#dd5c5d", "#fe8a88", "#fec8c5", "#ffe9e7"]
+      },
+      "status-green": {
+        "role": "success",
+        "displayName": "Status Verified",
+        "canonical": "#1e8a46",
+        "description": "Verified pill fill.",
+        "tonalRamp": ["#001004", "#013314", "#045727", "#0d7e3c", "#41a35f", "#71c887", "#aee8ba", "#daf8df"]
+      },
+      "status-amber": {
+        "role": "warning",
+        "displayName": "Status Unverified",
+        "canonical": "#a16207",
+        "description": "Unverified pill fill.",
+        "tonalRamp": ["#140800", "#3d2201", "#663d03", "#945a07", "#bc7c32", "#e0a363", "#facea3", "#ffebd7"]
+      },
+      "status-blue": {
+        "role": "info",
+        "displayName": "Status In-Process",
+        "canonical": "#1d6fb8",
+        "description": "In-process workflow pill fill.",
+        "tonalRamp": ["#000c1c", "#012a4e", "#034981", "#1b6bb3", "#4590da", "#72b6fd", "#bbdbfe", "#e3f0ff"]
+      },
+      "status-red": {
+        "role": "danger",
+        "displayName": "Status Rejected",
+        "canonical": "#b91c1c",
+        "description": "Rejected workflow pill fill.",
+        "tonalRamp": ["#1e0001", "#530204", "#8a050b", "#bd2623", "#e75248", "#fe8c7f", "#fec9c1", "#ffe9e6"]
+      },
+      "status-teal": {
+        "role": "info",
+        "displayName": "Status Allowed",
+        "canonical": "#0e7490",
+        "description": "Allowed-permission pill fill.",
+        "tonalRamp": ["#000e14", "#012e3b", "#045064", "#14748f", "#4398b5", "#72bdd8", "#aee1f4", "#daf3fd"]
+      },
+      "code-well": {
+        "role": "neutral",
+        "displayName": "Code Well",
+        "canonical": "#0b1020",
+        "description": "Monospace output blocks and AI composer bed.",
+        "tonalRamp": ["#080b13", "#242836", "#414759", "#61687d", "#848ca1", "#a9b1c5", "#d2d7e6", "#ebeef6"]
+      },
+      "ai-user-bubble": {
+        "role": "neutral",
+        "displayName": "AI User Bubble",
+        "canonical": "#1d2542",
+        "description": "The user turn in AI chat.",
+        "tonalRamp": ["#070a18", "#21283d", "#3d4663", "#5d6889", "#808bae", "#a5b0d1", "#cfd7ef", "#eaeefb"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "AI empty-state headline only; there is no marketing hero in this system."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Wordmark and the largest in-panel labels such as the AI scope tab."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card summaries, user identity, and section-panel headers."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "The workhorse: labels, values, rows, and form text at 12px."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Counts, metadata, pills, and helper text."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Code blocks, mail bodies, timers, and numeric readouts."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card-rest",
+        "value": "0 10px 24px rgba(3, 5, 12, 0.32)",
+        "purpose": "Every panel, card, and details block at rest."
+      },
+      {
+        "name": "header-lift",
+        "value": "0 10px 26px rgba(3, 5, 12, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04)",
+        "purpose": "The sticky top banner."
+      },
+      {
+        "name": "action-lift",
+        "value": "0 6px 16px rgba(3, 5, 12, 0.45)",
+        "purpose": "Standalone actions such as Open Console."
+      },
+      {
+        "name": "hover-glow",
+        "value": "0 8px 20px rgba(76, 52, 190, 0.28)",
+        "purpose": "Bookmark tiles and violet-tinted hover states."
+      },
+      {
+        "name": "focus-ring",
+        "value": "0 0 0 2px rgba(124, 99, 246, 0.22)",
+        "purpose": "Field focus; buttons use a 2px #8b7bff outline with 2px offset."
+      },
+      {
+        "name": "signal-glow",
+        "value": "0 0 10px rgba(167, 139, 250, 0.45)",
+        "purpose": "The section-break diamond and active scope rings."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-transition",
+        "value": "0.15s ease",
+        "purpose": "Default for button, row, border, and background state changes."
+      },
+      {
+        "name": "chevron-rotate",
+        "value": "0.2s ease",
+        "purpose": "Disclosure chevrons rotating on open."
+      },
+      {
+        "name": "progress-fill",
+        "value": "0.25s ease",
+        "purpose": "Jarvis progress bar width changes."
+      },
+      {
+        "name": "live-pulse",
+        "value": "1.2s ease-in-out infinite",
+        "purpose": "The recording dot while capture is live."
+      },
+      {
+        "name": "spinner",
+        "value": "0.6s linear infinite",
+        "purpose": "Button loading spinner."
+      }
+    ],
+    "breakpoints": [
+      { "name": "panel-min", "value": "320px" },
+      { "name": "compact", "value": "350px" },
+      { "name": "narrow", "value": "400px" },
+      { "name": "tight", "value": "430px" },
+      { "name": "doc-max", "value": "860px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single most important action in a card.",
+      "html": "<button class=\"ds-btn-primary\">Start Recording</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 14px; font: 600 12.5px/1 Inter, system-ui, sans-serif; color: #ffffff; background: linear-gradient(180deg, #8a77fb, #6f56ee); border: 1px solid #9b8aff; border-radius: 8px; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; } .ds-btn-primary:hover { background: linear-gradient(180deg, #9887ff, #7d64f7); border-color: #b3a6ff; } .ds-btn-primary:focus-visible { outline: 2px solid #8b7bff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Default action for opening a page or running a supporting command.",
+      "html": "<button class=\"ds-btn-secondary\">Open Console</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 14px; font: 600 12.5px/1 Inter, system-ui, sans-serif; color: #e9edf7; background: linear-gradient(180deg, #20283c, #1a2032); border: 1px solid #3c455f; border-radius: 8px; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; } .ds-btn-secondary:hover { background: linear-gradient(180deg, #29314a, #212840); border-color: #536182; } .ds-btn-secondary:focus-visible { outline: 2px solid #8b7bff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Jarvis Action Button",
+      "kind": "button",
+      "refersTo": "button-jarvis",
+      "description": "The Jarvis-scope action family; ember is reserved for this brand.",
+      "html": "<button class=\"ds-btn-jarvis\">Open Jarvis</button>",
+      "css": ".ds-btn-jarvis { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 14px; font: 600 12.5px/1 Inter, system-ui, sans-serif; color: #ffffff; background: linear-gradient(180deg, #ee6a28, #e2560f); border: 1px solid #e2560f; border-radius: 8px; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; } .ds-btn-jarvis:hover { background: linear-gradient(180deg, #f27a3c, #e8621f); border-color: #ee6a28; } .ds-btn-jarvis:focus-visible { outline: 2px solid #8b7bff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Status Pills",
+      "kind": "chip",
+      "refersTo": "pill-verified",
+      "description": "Semantic state chips; every color keeps a text label so status never depends on hue alone.",
+      "html": "<div class=\"ds-pills\"><span class=\"ds-pill ds-verified\">Verified</span><span class=\"ds-pill ds-unverified\">Unverified</span><span class=\"ds-pill ds-inprocess\">In Process</span><span class=\"ds-pill ds-rejected\">Rejected</span><span class=\"ds-pill ds-allowed\">Allowed</span></div>",
+      "css": ".ds-pills { display: flex; flex-wrap: wrap; gap: 6px; } .ds-pill { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid transparent; border-radius: 999px; font: 600 12px/1.4 Inter, system-ui, sans-serif; white-space: nowrap; } .ds-verified { color: #f0fff5; background: #1e8a46; border-color: #2aa45a; } .ds-unverified { color: #fff8e6; background: #a16207; border-color: #c17c0c; } .ds-inprocess { color: #eff8ff; background: #1d6fb8; border-color: #2a86d6; } .ds-rejected { color: #fff1f1; background: #b91c1c; border-color: #d33636; } .ds-allowed { color: #ecfbff; background: #0e7490; border-color: #1394b5; }"
+    },
+    {
+      "name": "Input Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Dense dark field with a violet focus ring.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Search tasks</span><input class=\"ds-input\" type=\"text\" placeholder=\"Search by title or ID\" /></label>",
+      "css": ".ds-field { display: grid; gap: 3px; font: 400 12px/1.45 Inter, system-ui, sans-serif; color: #ffffff; } .ds-input { width: 100%; box-sizing: border-box; padding: 8px 10px; font: inherit; color: #ffffff; background: #0d1220; border: 1px solid #2c3550; border-radius: 7px; outline: none; } .ds-input::placeholder { color: #98a2b8; } .ds-input:focus { border-color: #7c63f6; box-shadow: 0 0 0 2px rgba(124, 99, 246, 0.22); }"
+    },
+    {
+      "name": "Section Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "The banded details card that carries most QA data, with a raised summary and ledger rows.",
+      "html": "<details class=\"ds-panel\" open><summary class=\"ds-panel-head\"><span class=\"ds-panel-title\"><svg class=\"ds-panel-ico\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/></svg>User Details</span><svg class=\"ds-chev\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></summary><div class=\"ds-panel-body\"><div class=\"ds-row\"><span class=\"ds-row-label\">Email</span><span class=\"ds-row-value\">qa@mea.id</span></div><div class=\"ds-row\"><span class=\"ds-row-label\">Role</span><span class=\"ds-row-value\">QA Engineer</span></div></div></details>",
+      "css": ".ds-panel { margin: 0; overflow: hidden; border: 1px solid #252d43; border-radius: 11px; background: #141a29; box-shadow: 0 10px 24px rgba(3, 5, 12, 0.32); color: #eef2fa; } .ds-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 13px 14px; font: 700 15px/1.2 Inter, system-ui, sans-serif; letter-spacing: 0.01em; color: #ffffff; background: #2d3064; border-bottom: 1px solid #3c407c; list-style: none; cursor: pointer; } .ds-panel-head::-webkit-details-marker { display: none; } .ds-panel:not([open]) .ds-panel-head { border-bottom: 0; } .ds-panel[open] .ds-chev { transform: rotate(180deg); } .ds-panel-title { display: flex; align-items: center; gap: 9px; } .ds-panel-ico { width: 20px; height: 20px; flex: none; fill: none; stroke: #a78bfa; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .ds-chev { width: 15px; height: 15px; flex: none; fill: none; stroke: #d6dce8; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s ease; } .ds-panel-body { padding: 2px 12px 12px; } .ds-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6.5px 0; border-top: 1px solid #1d2436; font: 400 12px/1.45 Inter, system-ui, sans-serif; color: #ffffff; } .ds-row:first-child { border-top: 0; } .ds-row-label { max-width: 66%; flex-shrink: 0; } .ds-row-value { text-align: right; }"
+    },
+    {
+      "name": "Scope Tabs",
+      "kind": "nav",
+      "refersTo": null,
+      "description": "The signature scope switcher: AI spans the row in violet, Linkreator and Jarvis keep their fixed brand colors.",
+      "html": "<div class=\"ds-scope\"><button class=\"ds-scope-ai\" type=\"button\"><svg class=\"ds-spark\" viewBox=\"0 0 32 32\" aria-hidden=\"true\"><defs><linearGradient id=\"ds-spark-grad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ead9ff\"/><stop offset=\"1\" stop-color=\"#8b5cf6\"/></linearGradient></defs><path d=\"M12 2Q13.3 10.7 22 12Q13.3 13.3 12 22Q10.7 13.3 2 12Q10.7 10.7 12 2Z\" fill=\"url(#ds-spark-grad)\"/><path d=\"M25.5 17Q26.1 21.4 31 22Q26.1 22.6 25.5 27Q24.9 22.6 20.5 22Q24.9 21.4 25.5 17Z\" fill=\"url(#ds-spark-grad)\"/></svg><span class=\"ds-rule\"></span><span class=\"ds-word\"><strong>AI</strong><small>CHAT</small></span></button><button class=\"ds-scope-link is-active\" type=\"button\"><span class=\"ds-mark-link\">L</span><span class=\"ds-word\"><strong>Linkreator</strong></span></button><button class=\"ds-scope-jarvis\" type=\"button\"><svg class=\"ds-mark\" viewBox=\"0 0 28 28\" aria-hidden=\"true\"><g fill=\"#f97316\"><circle cx=\"22\" cy=\"3.3\" r=\"2.1\"/><rect x=\"2.4\" y=\"15\" width=\"5.4\" height=\"10.6\" rx=\"2.7\"/><rect x=\"11\" y=\"10.6\" width=\"5.4\" height=\"15\" rx=\"2.7\"/><rect x=\"19.6\" y=\"6\" width=\"5.4\" height=\"19.6\" rx=\"2.7\"/></g></svg><span class=\"ds-word\"><strong>Jarvis</strong><small>IT MEA</small></span></button></div>",
+      "css": ".ds-scope { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-family: Inter, system-ui, sans-serif; } .ds-scope button { display: flex; align-items: center; gap: 9px; height: 54px; padding: 0 10px; border: 1px solid #2b3150; border-radius: 13px; background: #0d1321; color: #98a2b8; text-align: left; cursor: pointer; } .ds-scope button.ds-scope-ai { grid-column: 1 / -1; border-color: rgba(167, 139, 250, 0.42); background: radial-gradient(120% 180% at 0% 120%, rgba(139, 92, 246, 0.55), transparent 60%), linear-gradient(100deg, #2d1a75 0%, #2a1b5e 38%, #17132b 72%, #121022 100%); box-shadow: 0 0 12px rgba(139, 92, 246, 0.22); } .ds-spark { width: 24px; height: 24px; flex: none; filter: drop-shadow(0 0 6px rgba(167, 139, 250, 0.65)); } .ds-rule { width: 1.5px; height: 26px; flex: none; border-radius: 2px; background: rgba(196, 181, 253, 0.45); } .ds-word { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.12; } .ds-word strong { font-size: 15px; font-weight: 800; letter-spacing: 0.01em; color: #ffffff; } .ds-word small { font-size: 8px; font-weight: 700; letter-spacing: 0.2em; color: #b6a6e0; } .ds-scope button.ds-scope-link { border-color: rgba(125, 125, 255, 0.42); background: linear-gradient(180deg, #131830, #0f1322); } .ds-scope button.ds-scope-link.is-active { border-color: #7d7dff; background: radial-gradient(120% 190% at 50% 128%, rgba(125, 125, 255, 0.34), transparent 68%), #0c111d; box-shadow: 0 0 0 1px rgba(125, 125, 255, 0.32) inset, 0 6px 20px rgba(125, 125, 255, 0.25); } .ds-scope button.ds-scope-jarvis { border-color: rgba(249, 115, 22, 0.42); background: linear-gradient(180deg, #1b1310, #120f0e); } .ds-mark { width: 23px; height: 23px; flex: none; } .ds-mark-link { display: grid; place-items: center; width: 23px; height: 23px; flex: none; border-radius: 6px; background: linear-gradient(160deg, #7d7dff, #4c3cd0); color: #ffffff; font-size: 13px; font-weight: 800; }"
+    },
+    {
+      "name": "AI Composer",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Gradient-bordered composer that keeps the violet signal on the input itself.",
+      "html": "<div class=\"ds-composer\"><textarea class=\"ds-textarea\" rows=\"2\" placeholder=\"Ask about this transaction...\"></textarea><div class=\"ds-bar\"><button class=\"ds-tool\" type=\"button\">Attach</button><button class=\"ds-send\" type=\"button\">Send</button></div></div>",
+      "css": ".ds-composer { display: grid; gap: 6px; padding: 12px 10px 8px; border: 1px solid transparent; border-radius: 14px; background: linear-gradient(#0b1020, #0b1020) padding-box, linear-gradient(135deg, #a78bfa, #6d28d9) border-box; font-family: Inter, system-ui, sans-serif; } .ds-composer:focus-within { box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.16); } .ds-textarea { width: 100%; min-height: 40px; padding: 0; font: 400 13px/1.45 Inter, system-ui, sans-serif; color: #eef2fa; background: transparent; border: 0; outline: none; resize: none; } .ds-textarea::placeholder { color: #98a2b8; } .ds-bar { display: flex; align-items: center; gap: 8px; } .ds-tool { height: 28px; padding: 0 6px; font: 600 12px Inter, system-ui, sans-serif; color: #98a2b8; background: transparent; border: 0; border-radius: 6px; cursor: pointer; } .ds-tool:hover { background: #1a2135; color: #eef2fa; } .ds-send { margin-left: auto; height: 30px; padding: 0 12px; font: 700 12px Inter, system-ui, sans-serif; color: #ffffff; background: linear-gradient(180deg, #8a77fb, #6f56ee); border: 1px solid #9b8aff; border-radius: 8px; cursor: pointer; } .ds-send:hover { background: linear-gradient(180deg, #9887ff, #7d64f7); }"
+    },
+    {
+      "name": "Bookmark Tile",
+      "kind": "card",
+      "refersTo": null,
+      "description": "Brand shortcut tile with a live dot and a violet monogram fallback.",
+      "html": "<a class=\"ds-bookmark\" href=\"#\"><span class=\"ds-bookmark-mono\">LK</span><span class=\"ds-bookmark-name\">Linkreator</span><span class=\"ds-bookmark-dot\"></span></a>",
+      "css": ".ds-bookmark { position: relative; display: flex; flex-direction: column; align-items: center; gap: 9px; width: 150px; padding: 11px 8px 14px; border: 1px solid #2a3149; border-radius: 12px; background: linear-gradient(180deg, #171d2e, #111624); color: #ffffff; text-decoration: none; text-align: center; font-family: Inter, system-ui, sans-serif; transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease; } .ds-bookmark:hover { border-color: rgba(167, 139, 250, 0.7); background: linear-gradient(180deg, #1d2440, #151b2e); box-shadow: 0 8px 20px rgba(76, 52, 190, 0.28); transform: translateY(-1px); } .ds-bookmark:focus-visible { outline: 2px solid #8b7bff; outline-offset: 2px; } .ds-bookmark-mono { display: grid; place-items: center; width: 56px; height: 56px; border: 1px solid rgba(167, 139, 250, 0.32); border-radius: 15px; background: linear-gradient(145deg, rgba(167, 139, 250, 0.26), rgba(109, 40, 217, 0.14)); color: #ddd6fe; font-size: 19px; font-weight: 800; letter-spacing: 0.02em; } .ds-bookmark-name { font-size: 11.5px; font-weight: 700; line-height: 1.25; } .ds-bookmark-dot { position: absolute; right: 9px; bottom: 9px; width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 7px rgba(74, 222, 128, 0.7); }"
+    },
+    {
+      "name": "Section Break",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "The recurring ornament: a fading hairline with a glowing rotated diamond at center.",
+      "html": "<div class=\"ds-break\" role=\"separator\"></div>",
+      "css": ".ds-break { position: relative; height: 1px; margin: 18px 0; border-radius: 999px; background: linear-gradient(90deg, transparent, #252d43 18%, rgba(167, 139, 250, 0.55) 50%, #252d43 82%, transparent); } .ds-break::after { content: \"\"; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; transform: translate(-50%, -50%) rotate(45deg); border-radius: 1.5px; background: linear-gradient(135deg, #c4b5fd, #7c5cf0); box-shadow: 0 0 10px rgba(167, 139, 250, 0.45); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The QA Control Deck",
+    "overview": "MEA Toolkit is a dark instrument panel for QA work. Every surface behaves like a panel in a control deck: a banded header labels it, hairline rules separate readings, and a violet signal marks the control that is active or actionable. The system is built for scanning, not browsing — 12px body type, 6.5px row rhythm, and status chips let a QA engineer read account and transaction state at arm's length in a 320px side panel.\n\nThe palette is night-shift industrial: a near-black violet canvas washed with two fixed radial glows, layered graphite cards, and one ultraviolet accent. Brand scope is carried by two fixed secondary signals — Linkreator indigo and Jarvis ember — so the user always knows which live session they are acting on. Depth is ambient rather than decorative: cards sit on the canvas with a soft shadow, while glow is reserved for state.\n\nThe voice is instrumented calm: precise, dense, quietly confident. Gradients appear only where the interface needs a pressable control or an active surface; static content stays flat. The confirmed anti-reference is the consumer-light dashboard — no white surfaces, pastel card grids, or marketing-style hero composition inside the panel.",
+    "keyCharacteristics": [
+      "Night-shift canvas with a fixed ultraviolet underglow; never a light theme.",
+      "Inter only, at a dense 12px body with 6.5–7px row padding.",
+      "Ultraviolet Signal as the sole action/state accent; its rarity is the point.",
+      "Brand-coded scope tabs: Linkreator indigo, Jarvis ember, AI violet.",
+      "Banded section cards, 1px hairlines, and a diamond section-break ornament.",
+      "Semantic colors carried as dark tinted chips and banners, not bright fills."
+    ],
+    "rules": [
+      {
+        "name": "The Signal Rarity Rule",
+        "body": "Ultraviolet is the only generic accent, and it occupies ≤10% of any screen. It marks state, focus, and action; it never becomes a page background or a decorative wash.",
+        "section": "colors"
+      },
+      {
+        "name": "The Brand Scope Rule",
+        "body": "Linkreator stays indigo, Jarvis stays ember, AI stays violet. Never repaint one brand's control in another brand's color, and never let a generic action borrow either scope color.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dark Room Rule",
+        "body": "There is no light mode. Even success, warning, and error surfaces are translucent tints over the dark canvas, never white cards with colored borders.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Family Rule",
+        "body": "Inter carries every UI role. Monospace is allowed only for code blocks, mail bodies, timers, and numeric readouts; no second display face is introduced.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Time Rule",
+        "body": "Any number that changes while the user watches — recording time, costs, counts — uses tabular numerals so the layout does not shift.",
+        "section": "typography"
+      },
+      {
+        "name": "The Single Column Rule",
+        "body": "The side panel never becomes a grid of cards across the width. Only paired controls (environment buttons, stat tiles, 2-up fields, the bookmark grid) may sit side by side.",
+        "section": "layout"
+      },
+      {
+        "name": "The Ledger Row Rule",
+        "body": "Data rows are label left, value right, 1px hairline between, and never a table with vertical rules. If a row needs more than two columns, it becomes a sub-panel instead.",
+        "section": "layout"
+      },
+      {
+        "name": "The Glow Follows State Rule",
+        "body": "A resting surface is matte. If it glows, it is active, hovered, focused, or live. Static content never carries a colored glow.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Hairline Rule",
+        "body": "Panels are separated by 1px lines at most. No thick dividers, no double borders, no drop-shadow-only boundaries.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Diamond Break Rule",
+        "body": "A section break is a 1px gradient line that fades to transparent at both edges, brightens violet at center, and carries a small glowing diamond. Never substitute a plain horizontal rule or a full-width solid rule.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do keep the canvas dark and the underglow fixed; the tool is used for long sessions beside a bright staging page.",
+      "Do reserve ultraviolet for action, focus, and active state, and keep it under roughly 10% of any screen.",
+      "Do use banded headers (Band or Band Deep) to label every card, and 1px hairlines to separate ledger rows.",
+      "Do keep body text at 12px and row padding at 6.5–7px; density is the product's advantage.",
+      "Do use tabular numerals for timers, counts, and costs.",
+      "Do carry scope in the tabs and action families: indigo for Linkreator, ember for Jarvis, violet for AI.",
+      "Do pair every semantic color with a text label or icon so status never depends on hue alone.",
+      "Do keep focus-visible rings at 2px #8b7bff with 2px offset, or the 2px violet field ring."
+    ],
+    "donts": [
+      "Don't introduce light surfaces, white cards, pastel card grids, or a marketing-style hero inside the panel — the confirmed anti-reference is the consumer-light dashboard.",
+      "Don't flood a surface with violet. Beyond the sticky header and the AI scope tab, violet stays an accent, not a background.",
+      "Don't repaint Linkreator indigo, Jarvis ember, or AI violet as each other, or reuse a partner red/amber outside its own control.",
+      "Don't exceed 15px radius on rectangular surfaces; 999px is for pills only.",
+      "Don't add a second UI typeface; monospace is limited to code, mail bodies, and timers.",
+      "Don't put a colored glow on resting content; the only resting depth is the ambient black card shadow.",
+      "Don't turn ledger rows into multi-column tables or vertical rule grids.",
+      "Don't use pure #ffffff for muted metadata; Muted Readout carries secondary copy, white is for primary values and labels."
+    ]
+  }
+}

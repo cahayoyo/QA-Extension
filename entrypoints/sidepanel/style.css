@@ -29,6 +29,18 @@
   display: none !important;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 body {
   margin: 0;
   padding: 12px 12px 20px;
@@ -149,7 +161,7 @@ header::after {
   border-radius: 999px;
   background: linear-gradient(180deg, #3a2c78, #2b2060);
   color: #f4f0ff;
-  font-size: clamp(10px, 2.8vw, 12px);
+  font-size: clamp(11px, 2.8vw, 12px);
   font-weight: 700;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -161,6 +173,7 @@ header::after {
     display: none;
   }
 }
+
 
 .brand-switch {
   display: grid;
@@ -371,7 +384,7 @@ header::after {
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: 0.26em;
-  color: #b6a6e0;
+  color: #d8c9ff;
 }
 
 /* Brand tabs need tighter chrome on the narrowest floor. */
@@ -386,7 +399,7 @@ header::after {
   }
 
   .brand-word small {
-    font-size: 7px;
+    font-size: 8px;
     letter-spacing: 0.12em;
   }
 
@@ -414,7 +427,7 @@ header::after {
   }
 
   .brand-tab.ai .brand-word small {
-    font-size: 7px;
+    font-size: 8px;
     letter-spacing: 0.22em;
   }
 }
@@ -537,6 +550,7 @@ button:focus-visible {
   gap: 6px;
   border-radius: 999px;
   font-size: 12px;
+  white-space: nowrap;
 }
 
 .user-card {
@@ -673,6 +687,7 @@ button:focus-visible {
   gap: 6px;
   max-width: 66%;
   flex-shrink: 0;
+  overflow-wrap: anywhere;
   color: #ffffff;
 }
 
@@ -768,7 +783,7 @@ button:focus-visible {
 .section-side .count.is-empty {
   border-color: rgba(255, 255, 255, 0.08);
   background: transparent;
-  color: #78819a;
+  color: #98a2b8;
 }
 
 .pill,
@@ -968,13 +983,13 @@ button:hover {
 }
 
 button.primary {
-  background: linear-gradient(180deg, #8a77fb, #6f56ee);
+  background: linear-gradient(180deg, #7657f0, #6847d9);
   border-color: #9b8aff;
   color: var(--primary-ink);
 }
 
 button.primary:hover {
-  background: linear-gradient(180deg, #9887ff, #7d64f7);
+  background: linear-gradient(180deg, #785af1, #6f4de0);
   border-color: #b3a6ff;
 }
 
@@ -993,7 +1008,7 @@ button.danger:hover {
 #open-doku {
   white-space: nowrap;
   overflow: hidden;
-  background: linear-gradient(180deg, #e8352a, #c31c13);
+  background: linear-gradient(180deg, #d92f25, #c31c13);
   border-color: #e1251b;
   color: #ffffff;
   font-weight: 700;
@@ -1001,7 +1016,7 @@ button.danger:hover {
 }
 
 #open-doku:hover {
-  background: linear-gradient(180deg, #f24a3e, #d5261c);
+  background: linear-gradient(180deg, #dc352a, #c72016);
   border-color: #ff6a5c;
 }
 
@@ -1072,11 +1087,11 @@ button.danger:hover {
 }
 
 #shot {
-  background: linear-gradient(135deg, #14b98d, #0a8f6c);
+  background: linear-gradient(135deg, #0a7d60, #07614a);
 }
 
 #shot:hover {
-  background: linear-gradient(135deg, #1ccd9d, #0ea47b);
+  background: linear-gradient(135deg, #0b8264, #087055);
   border-color: rgba(255, 255, 255, 0.34);
 }
 
@@ -1262,7 +1277,7 @@ body.ai-open {
   border-radius: 999px;
   background: #0d1220;
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 10px;
+  font-size: 11px;
   color: #8f9ab2;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1402,7 +1417,7 @@ body.ai-open {
   border: 1px solid rgba(167, 139, 250, 0.45);
   border-radius: 999px;
   background: rgba(167, 139, 250, 0.14);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1.4;
   letter-spacing: 0.03em;
@@ -1645,7 +1660,7 @@ body.ai-open {
 .ai-model-filter {
   height: 24px;
   padding: 0 9px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   color: #b9c2d8;
   background: #151c2e;
@@ -1671,7 +1686,7 @@ body.ai-open {
   width: auto;
   height: 24px;
   padding: 0 24px 0 6px;
-  font-size: 10.5px;
+  font-size: 11px;
   color: #b9c2d8;
   background-color: #151c2e;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b9c2d8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -2757,12 +2772,12 @@ body.bookmarks-open {
 
 .segmented button.active {
   color: #ffffff;
-  background: linear-gradient(180deg, #8a77fb, #6f56ee);
+  background: linear-gradient(180deg, #7657f0, #6847d9);
   border-color: #9b8aff;
 }
 
 .segmented button.active:hover {
-  background: linear-gradient(180deg, #9887ff, #7d64f7);
+  background: linear-gradient(180deg, #785af1, #6f4de0);
   border-color: #b3a6ff;
 }
 
@@ -2783,7 +2798,7 @@ body.bookmarks-open {
 .generator .segmented button.active,
 .generator .segmented button.active:hover {
   color: #ffffff;
-  background: linear-gradient(180deg, #8f7bff, #6f56ee);
+  background: linear-gradient(180deg, #7657f0, #6847d9);
   border-color: #a390ff;
   box-shadow: 0 6px 14px rgba(111, 86, 238, 0.25);
 }
@@ -3068,6 +3083,13 @@ textarea {
   background: #0d1220;
   border: 1px solid #2c3550;
   border-radius: 7px;
+}
+
+input::placeholder,
+select::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 
 input:focus,
@@ -3508,7 +3530,7 @@ li {
 #jarvis-open,
 #start,
 #copy {
-  background: linear-gradient(180deg, #ee6a28, #e2560f);
+  background: linear-gradient(180deg, #c2410c, #b03a0a);
   border-color: #e2560f;
   color: #ffffff;
 }
@@ -3517,7 +3539,7 @@ li {
 #jarvis-open:hover,
 #start:hover:not(:disabled),
 #copy:hover {
-  background: linear-gradient(180deg, #f27a3c, #e8621f);
+  background: linear-gradient(180deg, #ca4d13, #b8420c);
   border-color: #ee6a28;
 }
 
@@ -3532,7 +3554,7 @@ li {
   border-radius: 7px;
   background: color-mix(in srgb, #e2560f 14%, #111726);
   color: #ffffff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -3573,7 +3595,7 @@ li {
   padding: 0 11px;
   border: 1px solid #e2560f;
   border-radius: 999px;
-  background: linear-gradient(180deg, #ee6a28, #e2560f);
+  background: linear-gradient(180deg, #c2410c, #b03a0a);
   color: #ffffff;
   font-size: 12px;
   font-weight: 600;
@@ -3904,7 +3926,7 @@ li {
 .jarvis-stat span {
   overflow: hidden;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1.25;
   text-overflow: ellipsis;
@@ -3924,6 +3946,7 @@ li {
 
 .jarvis-status {
   margin: 8px 0 0;
+  overflow-wrap: anywhere;
   color: var(--muted);
   font-size: 11px;
   line-height: 1.45;
@@ -3958,6 +3981,7 @@ li {
   flex-direction: column;
   gap: 1px;
   min-width: 0;
+  overflow-wrap: anywhere;
   padding-left: 10px;
   border-left: 1px solid rgba(245, 158, 11, 0.32);
   color: #b9b1c9;
@@ -4155,6 +4179,7 @@ li {
 
 .jarvis-title {
   margin-top: 3px;
+  overflow-wrap: anywhere;
   color: #f2f5fc;
   font-size: 12.5px;
   font-weight: 600;
@@ -4648,6 +4673,7 @@ li {
   flex-direction: column;
   gap: 2px;
   margin-bottom: 7px;
+  overflow-wrap: anywhere;
 }
 
 .mail-detail-subject {
@@ -4703,4 +4729,86 @@ li {
   background: #0d1220;
   border: 1px solid #2c3550;
   border-radius: 7px;
+}
+
+/* A back control must not squeeze the wordmark; the version chip lives on the dashboard. */
+@media (max-width: 400px) {
+  .hdr-back:not([hidden]) ~ .hdr-tool .hdr-ver {
+    display: none;
+  }
+}
+
+/* At the 320 floor the settings pair keeps one line; the full name stays for AT. */
+@media (max-width: 350px) {
+  .ai-refresh-suffix {
+    display: none;
+  }
+}
+
+/* The narrow floor: long action pairs stack, and Jarvis folds Get Data to its icon. */
+@media (max-width: 380px) {
+  .actions.stack-sm {
+    flex-direction: column;
+  }
+
+  .actions.stack-sm > button {
+    flex: 0 0 auto;
+  }
+
+  #jarvis-refresh {
+    width: 30px;
+    padding: 0;
+  }
+
+  #jarvis-refresh > span:not(.spinner) {
+    display: none;
+  }
+
+  /* Three stat tiles per row cannot carry an icon and an 11px label at once. */
+  .jarvis-stat .jarvis-ico {
+    display: none;
+  }
+
+  .jarvis-stat {
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 0;
+  }
+}
+
+/* The panel stays usable when the OS asks for less motion: the spinner and
+   pulses stop, and hover/press transitions resolve immediately. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Windows High Contrast drops the field ring, so put focus back on the outline. */
+@media (forced-colors: active) {
+  input:focus,
+  select:focus,
+  textarea:focus,
+  .money-field:focus-within,
+  .name-input:focus-within,
+  .reg-inline:focus-within,
+  .ai-input-box:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+::selection {
+  background: rgba(167, 139, 250, 0.32);
+  color: #eef2fa;
+}
+
+input,
+select,
+textarea {
+  caret-color: #a78bfa;
 }

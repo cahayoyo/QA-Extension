@@ -13,6 +13,22 @@ export function loginValid(login: string): boolean {
   return LOGIN_RE.test(login)
 }
 
+// Turn a display name into a Yopmail-safe local part: strip accents, lowercase,
+// and collapse everything outside the allowed set to a single dot. Names with no
+// Latin letters or digits produce '' so the panel can ask for a usable one.
+export function loginFromName(input: string): string {
+  const slug = input
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9._+-]+/g, '.')
+    .replace(/^[._+-]+|[._+-]+$/g, '')
+    .replace(/\.{2,}/g, '.')
+    .slice(0, 94)
+    .replace(/[._+-]+$/, '')
+  return loginValid(slug) ? slug : ''
+}
+
 const ADDRESS_RE = /^([a-z0-9][a-z0-9._+-]{0,93})@yopmail\.com$/i
 
 // The inbox header shows the active address in .bname; the alias next to it

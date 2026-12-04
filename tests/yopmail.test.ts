@@ -7,6 +7,7 @@ import {
   dayDates,
   findCodes,
   inboxUrl,
+  loginFromName,
   loginValid,
 } from '../utils/yopmail.ts'
 
@@ -19,6 +20,17 @@ assert.equal(loginValid('qa+alias.1'), true)
 assert.equal(loginValid('-bad'), false)
 assert.equal(loginValid('bad name'), false)
 assert.equal(loginValid(''), false)
+
+assert.equal(loginFromName('Budi Santoso'), 'budi.santoso')
+assert.equal(loginFromName('  José Casal-Giménez  '), 'jose.casal-gimenez')
+assert.equal(loginFromName('Budi!! Santoso'), 'budi.santoso')
+assert.equal(loginFromName('Qa_Team+01'), 'qa_team+01')
+assert.equal(loginFromName('محمد عبد الرحمن'), '')
+assert.equal(loginFromName('王小明'), '')
+assert.equal(loginFromName('---'), '')
+assert.equal(loginFromName(''), '')
+assert.equal(loginValid(loginFromName('Björk Guðmundsdóttir')), true)
+assert.equal(loginFromName('x'.repeat(200)).length, 94)
 
 assert.equal(addressLogin('qaextbugtest@yopmail.com'), 'qaextbugtest')
 assert.equal(addressLogin(' QA+Alias@Yopmail.com '), 'qa+alias')

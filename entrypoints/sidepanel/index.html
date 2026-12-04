@@ -248,6 +248,8 @@
       </div>
     </header>
 
+    <main>
+    <h1 class="sr-only">MEA Toolkit</h1>
     <div class="brand-switch" role="group" aria-label="Panel scope">
       <button id="open-ai" class="brand-tab ai" type="button" aria-pressed="false">
         <svg class="ai-spark" viewBox="0 0 32 32" aria-hidden="true">
@@ -299,7 +301,7 @@
 
     <div id="brand-linkreator" class="brand-group">
     <details id="user-meta" class="meta">
-      <summary>
+      <summary aria-label="User Details">
         <span class="summary-title">
           <svg class="hdr-ico" aria-hidden="true"><use href="#i-user" /></svg>
           <span>User Details</span>
@@ -319,7 +321,7 @@
         </span>
       </summary>
 
-      <div id="user-notice" class="notice" hidden>
+      <div id="user-notice" class="notice" role="status" hidden>
         <svg class="notice-ico" aria-hidden="true"><use href="#i-info" /></svg>
         <div class="notice-body">
           <strong>Not signed in to Linkreator staging or production.</strong>
@@ -597,7 +599,7 @@
       </div>
     </details>
 
-    <div class="actions center">
+    <div class="actions center stack-sm">
       <button id="gen-open" class="primary" type="button">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m12 2 9 5-9 5-9-5z" />
@@ -615,7 +617,7 @@
 
     <div id="brand-jarvis" class="brand-group" hidden>
     <details id="jarvis-ticket" class="ticket jarvis-ticket">
-      <summary>
+      <summary aria-label="Jarvis Task">
         <span class="summary-title">
           <svg class="hdr-ico" aria-hidden="true"><use href="#i-layers" /></svg>
           <span>Jarvis Task</span>
@@ -625,7 +627,7 @@
             <svg class="jarvis-count-ico" aria-hidden="true"><use href="#i-tasks" /></svg>
             <span id="jarvis-count-label"></span>
           </span>
-          <button id="jarvis-refresh" class="header-btn primary" type="button">
+          <button id="jarvis-refresh" class="header-btn primary" type="button" aria-label="Get Data" title="Get Data">
             <svg class="jarvis-refresh-ico" aria-hidden="true"><use href="#i-refresh" /></svg>
             <span class="spinner" aria-hidden="true"></span>
             <span>Get Data</span>
@@ -634,7 +636,7 @@
         </span>
       </summary>
 
-      <div id="jarvis-status" class="jarvis-status"></div>
+      <div id="jarvis-status" class="jarvis-status" role="status"></div>
       <div class="actions">
         <button id="jarvis-open" class="primary" type="button" hidden>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -883,6 +885,7 @@
       </div>
     </details>
     </div>
+    </main>
 
     <section id="ai-page" class="ai-page" aria-label="AI chat" hidden>
       <div class="ai-top">
@@ -976,12 +979,12 @@
               <svg aria-hidden="true"><use href="#i-check" /></svg>
               Save
             </button>
-            <button id="ai-refresh-models" type="button">
+            <button id="ai-refresh-models" type="button" aria-label="Refresh models">
               <svg aria-hidden="true"><use href="#i-refresh" /></svg>
-              Refresh models
+              Refresh<span class="ai-refresh-suffix"> models</span>
             </button>
           </div>
-          <div id="ai-settings-status" class="hint" hidden></div>
+          <div id="ai-settings-status" class="hint" role="status" hidden></div>
         </div>
       </details>
 
@@ -1120,7 +1123,7 @@
             </button>
           </div>
 
-          <label class="gen-field">
+          <div class="gen-field">
             <span class="gen-label">
               <svg class="gen-ico" aria-hidden="true"><use href="#i-type" /></svg>
               Product Name
@@ -1128,7 +1131,7 @@
             <div class="name-field">
               <div class="name-input">
                 <svg class="gen-ico" aria-hidden="true"><use href="#i-sparkles" /></svg>
-                <input id="auto-prefix" type="text" value="Digital Product" />
+                <input id="auto-prefix" type="text" value="Digital Product" aria-label="Product name" />
               </div>
               <button id="auto-refresh" class="field-btn icon-btn" type="button" title="Pick another name" aria-label="Pick another random name" hidden>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1143,11 +1146,11 @@
                 </svg>
               </button>
             </div>
-          </label>
+          </div>
         </section>
 
         <section id="gen-price-section" class="gen-section">
-          <label class="gen-field">
+          <div class="gen-field">
             <span class="gen-label">
               <svg class="gen-ico" aria-hidden="true"><use href="#i-tag" /></svg>
               Price (IDR)
@@ -1164,9 +1167,9 @@
             </div>
             <div class="money-field">
               <span>Rp</span>
-              <input id="auto-price" type="text" inputmode="numeric" autocomplete="off" value="50.000" />
+              <input id="auto-price" type="text" inputmode="numeric" autocomplete="off" value="50.000" aria-label="Price in IDR" />
             </div>
-          </label>
+          </div>
         </section>
 
         <section id="gen-digital-section" class="gen-section">
@@ -1517,7 +1520,7 @@
       </div>
 
       <p id="auto-status" class="hint" hidden>
-        <span id="auto-status-text"></span>
+        <span id="auto-status-text" role="status"></span>
         <button id="auto-clear" class="link-btn" type="button" aria-label="Clear results">Clear</button>
       </p>
       <ol id="auto-results" class="auto-results"></ol>
@@ -1542,7 +1545,7 @@
         <div class="gen-field">
           <span class="gen-label"><svg class="gen-ico" aria-hidden="true"><use href="#i-key" /></svg>Password</span>
           <span class="reg-inline">
-            <input id="reg-password" type="password" autocomplete="off" spellcheck="false" value="Password123!" />
+            <input id="reg-password" type="password" autocomplete="off" spellcheck="false" value="Password123!" aria-label="Password" />
             <button id="reg-password-toggle" class="icon-btn" type="button" title="Show password" aria-label="Show password" aria-pressed="false">
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <g class="eye-open">
@@ -1560,7 +1563,7 @@
         <div class="gen-field">
           <span class="gen-label"><svg class="gen-ico" aria-hidden="true"><use href="#i-phone" /></svg>Phone</span>
           <span class="reg-inline">
-            <input id="reg-phone" type="tel" autocomplete="off" maxlength="12" value="0812846050" />
+            <input id="reg-phone" type="tel" autocomplete="off" maxlength="12" value="0812846050" aria-label="Phone number" />
             <button id="reg-phone-refresh" class="icon-btn" type="button" title="Random phone" aria-label="Random phone">
               <svg aria-hidden="true"><use href="#i-refresh" /></svg>
             </button>
@@ -1577,19 +1580,19 @@
     </details>
 
     <details id="mail-panel" class="section panel" open>
-      <summary class="section-head">
+      <summary class="section-head" aria-label="Test Email">
         <span class="label"><svg class="hdr-ico" aria-hidden="true"><use href="#i-mail" /></svg>Test Email</span>
         <span class="section-side"><button id="mail-clear" class="icon-btn mail-clear danger" type="button" title="Delete all emails" aria-label="Delete all emails" hidden><svg aria-hidden="true"><use href="#i-trash" /></svg></button><span class="count">YOPmail</span><svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg></span>
       </summary>
       <div class="mail-form">
-        <input id="mail-login" type="email" placeholder="testing@yopmail.com" autocomplete="off" spellcheck="false" />
+        <input id="mail-login" type="email" placeholder="testing@yopmail.com" autocomplete="off" spellcheck="false" aria-label="YOPmail address" />
         <button id="mail-fetch" class="primary" type="button" title="Fetch Yopmail">
           <svg class="hdr-ico mail-fetch-ico" aria-hidden="true"><use href="#i-refresh" /></svg>
           <span class="spinner" aria-hidden="true"></span>
           <span id="mail-fetch-label">Fetch</span>
         </button>
       </div>
-      <p id="mail-status" class="notice" hidden></p>
+      <p id="mail-status" class="notice" role="status" hidden></p>
       <div id="mail-open-row" class="actions" hidden>
         <button id="mail-open" class="primary" type="button">Open Yopmail</button>
       </div>
@@ -1664,7 +1667,7 @@
       </button>
     </div>
 
-    <div id="record-status" class="hint" hidden></div>
+    <div id="record-status" class="hint" role="status" hidden></div>
 
     <section id="record-card" class="record-card" hidden>
       <div class="record-head">

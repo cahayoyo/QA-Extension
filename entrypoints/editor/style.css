@@ -125,13 +125,13 @@ button:hover:not(:disabled) {
 }
 
 button.primary {
-  background: linear-gradient(180deg, #8a77fb, #6f56ee);
+  background: linear-gradient(180deg, #7657f0, #6847d9);
   border-color: #9b8aff;
   color: #ffffff;
 }
 
 button.primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #9887ff, #7d64f7);
+  background: linear-gradient(180deg, #785af1, #6f4de0);
   border-color: #b3a6ff;
 }
 
@@ -176,7 +176,7 @@ main {
 }
 
 .tool.active {
-  background: linear-gradient(180deg, #8a77fb, #6f56ee);
+  background: linear-gradient(180deg, #7657f0, #6847d9);
   border-color: #9b8aff;
   color: #ffffff;
 }
