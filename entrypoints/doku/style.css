@@ -347,11 +347,6 @@ p {
   filter: brightness(0) invert(1);
 }
 
-/* DOKU VA's icon is a filled red square; inverting it leaves a blank chip. */
-.bank-logo.keep-color {
-  filter: none;
-}
-
 .bank:hover {
   color: var(--ink);
   border-color: #536182;
