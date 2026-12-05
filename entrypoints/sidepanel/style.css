@@ -1,7 +1,7 @@
 @font-face {
   font-family: "Inter";
   src: url("../../assets/fonts/inter-latin.woff2") format("woff2");
-  font-weight: 400 700;
+  font-weight: 400 900;
   font-style: normal;
   font-display: swap;
 }
@@ -19,6 +19,12 @@
   --accent: #a78bfa;
   --danger: #f87171;
   --ok: #4ade80;
+  --card-deep: #111726;
+  --field: #0d1220;
+  --field-edge: #2c3550;
+  --control: #1a2032;
+  --control-edge: #3c455f;
+  --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
 }
 
 * {
@@ -535,7 +541,7 @@ button:focus-visible {
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
-  color: #a78bfa;
+  color: var(--accent);
 }
 
 .summary-side {
@@ -634,7 +640,7 @@ button:focus-visible {
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #111726;
+  background: var(--card-deep);
 }
 
 .section-head {
@@ -941,14 +947,14 @@ button:focus-visible {
 }
 
 .env-btn.production {
-  border-color: #d7d7ff;
-  background: #c7c7ff;
-  color: #1a1440;
+  border-color: #8f8fff;
+  background: linear-gradient(180deg, #5b5bf0, #4747c9);
+  color: #ffffff;
 }
 
 .env-btn.production:hover {
-  border-color: #e8e8ff;
-  background: #d8d8ff;
+  border-color: #b3b3ff;
+  background: linear-gradient(180deg, #6868f7, #5252d6);
 }
 
 .meta > .actions {
@@ -970,8 +976,8 @@ button {
   font-size: 12.5px;
   font-weight: 600;
   color: #e9edf7;
-  background: linear-gradient(180deg, #20283c, #1a2032);
-  border: 1px solid #3c455f;
+  background: linear-gradient(180deg, #20283c, var(--control));
+  border: 1px solid var(--control-edge);
   border-radius: 8px;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
@@ -1025,7 +1031,7 @@ button.danger:hover {
   height: 20px;
   box-sizing: border-box;
   padding: 1px;
-  border-radius: 5px;
+  border-radius: 7px;
   background: #ffffff;
   flex: none;
 }
@@ -1169,9 +1175,9 @@ button.danger:hover {
   padding: 7px 10px;
   font-size: 11.5px;
   color: var(--muted);
-  background: #111726;
+  background: var(--card-deep);
   border: 1px solid #232b42;
-  border-radius: 9px;
+  border-radius: 8px;
 }
 
 #auto-status-text {
@@ -1257,7 +1263,7 @@ body.ai-open {
   height: 28px;
   padding: 6px;
   border: 1px solid rgba(167, 139, 250, 0.3);
-  border-radius: 9px;
+  border-radius: 8px;
   background: radial-gradient(120% 120% at 20% 10%, rgba(192, 132, 252, 0.28), rgba(124, 99, 246, 0.08));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
   fill: none;
@@ -1273,10 +1279,10 @@ body.ai-open {
   margin-left: auto;
   padding: 3px 8px;
   overflow: hidden;
-  border: 1px solid #232b45;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: #0d1220;
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  background: var(--field);
+  font-family: var(--mono);
   font-size: 11px;
   color: #8f9ab2;
   text-overflow: ellipsis;
@@ -1286,9 +1292,9 @@ body.ai-open {
 .ai-top .icon-btn {
   width: 28px;
   height: 28px;
-  border-color: #232b45;
+  border-color: var(--line);
   border-radius: 8px;
-  background: #0d1220;
+  background: var(--field);
   color: #95a0b8;
 }
 
@@ -1306,9 +1312,9 @@ body.ai-open {
   max-height: 220px;
   padding: 5px;
   overflow-y: auto;
-  border: 1px solid #232b45;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  background: #0d1220;
+  background: var(--field);
 }
 
 .ai-history-item {
@@ -1361,7 +1367,7 @@ body.ai-open {
 
 .ai-history-act:hover {
   border: 0;
-  background: #232b45;
+  background: var(--line);
   color: var(--ink);
 }
 
@@ -1407,9 +1413,9 @@ body.ai-open {
 
 .ai-settings {
   flex: none;
-  border: 1px solid #232b45;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  background: #0d1220;
+  background: var(--field);
 }
 
 .ai-badge {
@@ -1453,7 +1459,7 @@ body.ai-open {
   height: 14px;
   flex: none;
   fill: none;
-  stroke: #a78bfa;
+  stroke: var(--accent);
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -1468,7 +1474,7 @@ body.ai-open {
 }
 
 .ai-settings[open] > summary {
-  border-bottom: 1px solid #232b45;
+  border-bottom: 1px solid var(--line);
 }
 
 .ai-settings[open] > summary .chev {
@@ -1507,9 +1513,9 @@ body.ai-open {
   flex: none;
   min-height: 32px;
   padding: 6px 10px;
-  border: 1px solid #232b45;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  background: #0d1220;
+  background: var(--field);
 }
 
 .ai-usage-label {
@@ -1527,7 +1533,7 @@ body.ai-open {
   width: 20px;
   height: 20px;
   fill: none;
-  stroke: #a78bfa;
+  stroke: var(--accent);
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -1622,8 +1628,8 @@ body.ai-open {
   font-size: 12px;
   text-align: left;
   color: #ffffff;
-  background: #0d1220;
-  border: 1px solid #2c3550;
+  background: var(--field);
+  border: 1px solid var(--field-edge);
   border-radius: 7px;
   cursor: pointer;
 }
@@ -1641,8 +1647,8 @@ body.ai-open {
   display: grid;
   gap: 6px;
   padding: 6px;
-  background: #0d1220;
-  border: 1px solid #2c3550;
+  background: var(--field);
+  border: 1px solid var(--field-edge);
   border-radius: 7px;
 }
 
@@ -1664,7 +1670,7 @@ body.ai-open {
   font-weight: 600;
   color: #b9c2d8;
   background: #151c2e;
-  border: 1px solid #2c3550;
+  border: 1px solid var(--field-edge);
   border-radius: 999px;
 }
 
@@ -1694,7 +1700,7 @@ body.ai-open {
   background-position: right 8px center;
   background-size: 12px;
   appearance: none;
-  border-color: #2c3550;
+  border-color: var(--field-edge);
 }
 
 .ai-model-list {
@@ -1715,7 +1721,7 @@ body.ai-open {
   color: #cbd2e5;
   background: transparent;
   border: 0;
-  border-radius: 5px;
+  border-radius: 7px;
   cursor: pointer;
 }
 
@@ -1741,7 +1747,7 @@ body.ai-open {
 }
 
 .ai-model-option[aria-selected='true'] .ai-model-price {
-  color: #a78bfa;
+  color: var(--accent);
 }
 
 .ai-model-head .ai-model-badge {
@@ -1854,7 +1860,7 @@ body.ai-open {
 
 .ai-msg.assistant {
   align-self: flex-start;
-  border: 1px solid #232b45;
+  border: 1px solid var(--line);
   border-bottom-left-radius: 4px;
   background: #0f1424;
 }
@@ -1949,17 +1955,17 @@ body.ai-open {
 
 .ai-msg-text code {
   padding: 1px 4px;
-  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-family: var(--mono);
   font-size: 11.5px;
   background: rgba(255, 255, 255, 0.07);
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
 .ai-msg-text pre {
   margin: 6px 0;
   padding: 8px 10px;
   background: #0b1020;
-  border: 1px solid #232b45;
+  border: 1px solid var(--line);
   border-radius: 8px;
   overflow-x: auto;
 }
@@ -1986,6 +1992,7 @@ body.ai-open {
 }
 
 .ai-msg-copy {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1995,7 +2002,7 @@ body.ai-open {
   color: inherit;
   background: transparent;
   border: 0;
-  border-radius: 4px;
+  border-radius: 7px;
   cursor: pointer;
 }
 
@@ -2035,7 +2042,7 @@ body.ai-open {
   border-radius: 14px;
   background:
     linear-gradient(#0b1020, #0b1020) padding-box,
-    linear-gradient(135deg, #a78bfa, #6d28d9) border-box;
+    linear-gradient(135deg, var(--accent), #6d28d9) border-box;
 }
 
 .ai-input-box:focus-within {
@@ -2121,7 +2128,7 @@ body.ai-open {
 .ai-tool-sep {
   width: 1px;
   height: 16px;
-  background: #2c3550;
+  background: var(--field-edge);
 }
 
 .ai-effort {
@@ -2133,7 +2140,7 @@ body.ai-open {
   font-weight: 600;
   color: var(--muted);
   background: #141a2b;
-  border: 1px solid #2c3550;
+  border: 1px solid var(--field-edge);
   border-radius: 6px;
 }
 
@@ -2185,6 +2192,7 @@ body.ai-open {
 }
 
 .ai-attach-remove {
+  position: relative;
   width: 16px;
   height: 16px;
   padding: 0;
@@ -2229,7 +2237,7 @@ body.ai-open {
   display: block;
   width: 100%;
   border-radius: 8px;
-  border: 1px solid #232b45;
+  border: 1px solid var(--line);
   background: #0b1020;
 }
 
@@ -2292,7 +2300,7 @@ body.ai-open {
   letter-spacing: 0.04em;
   color: #c4b5fd;
   background: rgba(167, 139, 250, 0.16);
-  border-radius: 4px;
+  border-radius: 6px;
   vertical-align: middle;
 }
 
@@ -2394,7 +2402,7 @@ body.ai-open {
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #a78bfa;
+  color: var(--accent);
 }
 
 .bookmarks-group:first-child {
@@ -2599,14 +2607,6 @@ body.bookmarks-open {
   color: #ffffff;
 }
 
-.gen-letter {
-  width: 18px;
-  text-align: center;
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--accent);
-}
 
 .gen-ico {
   width: 18px;
@@ -2697,9 +2697,9 @@ body.bookmarks-open {
   flex: 1;
   min-width: 0;
   padding-left: 9px;
-  background: #0d1220;
-  border: 1px solid #2c3550;
-  border-radius: 9px;
+  background: var(--field);
+  border: 1px solid var(--field-edge);
+  border-radius: 7px;
 }
 
 .name-input:focus-within {
@@ -2761,7 +2761,7 @@ body.bookmarks-open {
   font-weight: 600;
   color: var(--ink);
   background: transparent;
-  border: 1px solid #3c455f;
+  border: 1px solid var(--control-edge);
   border-radius: 8px;
 }
 
@@ -2785,8 +2785,8 @@ body.bookmarks-open {
   height: 36px;
   color: #cbd3e4;
   background: #141a2b;
-  border-color: #2c3550;
-  border-radius: 9px;
+  border-color: var(--field-edge);
+  border-radius: 8px;
 }
 
 .generator .segmented button:hover {
@@ -2898,8 +2898,8 @@ body.bookmarks-open {
   width: 100%;
   height: 96px;
   object-fit: contain;
-  background: #0d1220;
-  border: 1px solid #2c3550;
+  background: var(--field);
+  border: 1px solid var(--field-edge);
   border-radius: 7px;
 }
 
@@ -2915,7 +2915,7 @@ body.bookmarks-open {
 }
 
 .generator .money-field {
-  border-radius: 9px;
+  border-radius: 7px;
 }
 
 .generator > .actions {
@@ -2925,7 +2925,7 @@ body.bookmarks-open {
 .gen-submit {
   height: 40px;
   font-size: 13px;
-  border-radius: 9px;
+  border-radius: 8px;
 }
 
 .auto-results {
@@ -3080,8 +3080,8 @@ textarea {
   padding: 8px 10px;
   font: inherit;
   color: #ffffff;
-  background: #0d1220;
-  border: 1px solid #2c3550;
+  background: var(--field);
+  border: 1px solid var(--field-edge);
   border-radius: 7px;
 }
 
@@ -3103,8 +3103,8 @@ textarea:focus {
 .money-field {
   display: flex;
   align-items: center;
-  background: #0d1220;
-  border: 1px solid #2c3550;
+  background: var(--field);
+  border: 1px solid var(--field-edge);
   border-radius: 7px;
 }
 
@@ -3179,7 +3179,7 @@ pre {
   margin: 0 0 10px;
   padding: 9px;
   overflow: auto;
-  font: 12px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace;
+  font: 12px/1.5 var(--mono);
   color: #ffffff;
   background: #0c1120;
   border: 1px solid #252d43;
@@ -3202,7 +3202,11 @@ li {
 
 .step {
   position: relative;
-  padding-right: 24px;
+  padding-right: 28px;
+}
+
+.step + .step {
+  margin-top: 8px;
 }
 
 .step-remove {
@@ -3213,7 +3217,7 @@ li {
   height: 18px;
   padding: 0;
   border: 0;
-  border-radius: 5px;
+  border-radius: 7px;
   background: transparent;
   color: #8f9ab2;
 }
@@ -3236,8 +3240,8 @@ li {
 #shot-preview {
   display: block;
   width: 100%;
-  border: 1px solid #2c3550;
-  border-radius: 9px;
+  border: 1px solid var(--field-edge);
+  border-radius: 8px;
   background: #000000;
 }
 
@@ -3317,7 +3321,7 @@ li {
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
-  color: #a78bfa;
+  color: var(--accent);
 }
 
 .shot-meta {
@@ -3346,7 +3350,7 @@ li {
   margin-bottom: 10px;
   overflow: hidden;
   background: #000000;
-  border: 1px solid #2c3550;
+  border: 1px solid var(--field-edge);
   border-radius: 10px;
 }
 
@@ -3384,7 +3388,7 @@ li {
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
-  color: #a78bfa;
+  color: var(--accent);
 }
 
 .record-meta {
@@ -3523,7 +3527,7 @@ li {
   padding: 7px 9px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #111726;
+  background: var(--card-deep);
 }
 
 #jarvis-refresh,
@@ -3552,7 +3556,7 @@ li {
   padding: 0 6px;
   border: 1px solid color-mix(in srgb, #e2560f 45%, transparent);
   border-radius: 7px;
-  background: color-mix(in srgb, #e2560f 14%, #111726);
+  background: color-mix(in srgb, #e2560f 14%, var(--card-deep));
   color: #ffffff;
   font-size: 11px;
   font-weight: 700;
@@ -3662,6 +3666,11 @@ li {
 
 #jarvis-form > h2 {
   margin: 12px 0 6px;
+}
+
+#preview:empty,
+#jarvis-form > h2:has(+ #preview:empty) {
+  display: none;
 }
 
 .ticket-label {
@@ -3853,7 +3862,7 @@ li {
 }
 
 .jarvis-stat {
-  --sc: #a78bfa;
+  --sc: var(--accent);
   --stat-bg:
     radial-gradient(120% 150% at 0% 0%, color-mix(in srgb, var(--sc) 14%, transparent), transparent 60%),
     linear-gradient(180deg, #121a2b, #0b1120);
@@ -4014,15 +4023,15 @@ li {
   height: auto;
   margin-top: 7px;
   padding: 7px 10px;
-  border: 1px solid color-mix(in srgb, #a78bfa 55%, transparent);
-  background: color-mix(in srgb, #a78bfa 16%, #111726);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--card-deep));
   color: #ffffff;
   font-size: 11.5px;
 }
 
 .jarvis-load-all:hover {
-  background: color-mix(in srgb, #a78bfa 26%, #111726);
-  border-color: #a78bfa;
+  background: color-mix(in srgb, var(--accent) 26%, var(--card-deep));
+  border-color: var(--accent);
   color: #ffffff;
 }
 
@@ -4042,10 +4051,10 @@ li {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: 6px;
-  padding: 8px 20px 8px 16px;
+  padding: 8px 20px 8px 12px;
   border: 1px solid var(--line);
-  border-radius: 9px;
-  background: #111726;
+  border-radius: 8px;
+  background: var(--card-deep);
 }
 
 /* Stretched link: the whole card opens the task. */
@@ -4053,23 +4062,12 @@ li {
   position: absolute;
   inset: 0;
   z-index: 0;
-  border-radius: 9px;
+  border-radius: 8px;
 }
 
 .jarvis-task:has(.jarvis-task-link:focus-visible) {
   border-color: #4a7dff;
   box-shadow: 0 0 0 2px color-mix(in srgb, #4a7dff 35%, transparent);
-}
-
-.jarvis-task::before {
-  content: "";
-  position: absolute;
-  left: 5px;
-  top: 7px;
-  bottom: 7px;
-  width: 4px;
-  border-radius: 999px;
-  background: var(--jv, #64748b);
 }
 
 .jarvis-task:hover {
@@ -4110,11 +4108,11 @@ li {
 
 .jarvis-task.is-regressed {
   border-color: color-mix(in srgb, #22c55e 55%, transparent);
-  background: color-mix(in srgb, #22c55e 7%, #111726);
+  background: color-mix(in srgb, #22c55e 7%, var(--card-deep));
 }
 
 .jarvis-key {
-  font: 600 11px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+  font: 600 11px/1.4 var(--mono);
   color: var(--accent);
 }
 
@@ -4136,6 +4134,7 @@ li {
   align-items: center;
   gap: 4px;
   padding: 1px 7px;
+  border: 1px solid transparent;
   border-radius: 999px;
   font-size: 10px;
   font-weight: 600;
@@ -4155,23 +4154,26 @@ li {
 }
 
 .jarvis-type[data-type="task"] {
-  background: #dbeafe;
-  color: #1d4ed8;
+  border-color: rgba(59, 130, 246, 0.38);
+  background: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
 }
 
 .jarvis-type[data-type="bug"] {
-  background: #fee2e2;
-  color: #b91c1c;
+  border-color: rgba(239, 68, 68, 0.38);
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
 }
 
 .jarvis-type[data-type="defect"] {
-  background: #fef3c7;
-  color: #b45309;
+  border-color: rgba(251, 191, 36, 0.34);
+  background: rgba(251, 191, 36, 0.14);
+  color: #fcd34d;
 }
 
 /* Task you created but handed to someone else. */
 .jarvis-chip.is-assignee {
-  max-width: none;
+  max-width: 170px;
   border-color: #1e5a6b;
   background: #0f2029;
   color: #67d3e8;
@@ -4317,7 +4319,7 @@ li {
 
 .jarvis-task[data-status="code_review"],
 .jarvis-pill[data-status="code_review"] {
-  --jv: #a78bfa;
+  --jv: var(--accent);
 }
 
 .jarvis-task[data-status="ready_qa"],
@@ -4415,8 +4417,8 @@ li {
   align-items: center;
   gap: 2px;
   padding-right: 3px;
-  background: #0d1220;
-  border: 1px solid #2c3550;
+  background: var(--field);
+  border: 1px solid var(--field-edge);
   border-radius: 7px;
 }
 
@@ -4467,7 +4469,7 @@ li {
   margin: 10px 12px 12px;
   padding: 10px 11px;
   border: 1px solid #3c407c;
-  border-radius: 9px;
+  border-radius: 8px;
   background: #1a2033;
   font-size: 12px;
   line-height: 1.4;
@@ -4540,7 +4542,7 @@ li {
 .mail-clear {
   width: 30px;
   height: 30px;
-  border-radius: 9px;
+  border-radius: 8px;
 }
 
 .mail-clear svg {
@@ -4575,7 +4577,6 @@ li {
 }
 
 .mail-item {
-  position: relative;
   align-items: center;
   justify-content: flex-start;
   gap: 13px;
@@ -4583,7 +4584,7 @@ li {
   padding: 9px 10px;
   text-align: left;
   background: linear-gradient(180deg, #141a2a, #10151f);
-  border-color: #2c3550;
+  border-color: var(--field-edge);
   border-radius: 10px;
 }
 
@@ -4599,22 +4600,10 @@ li {
   border-color: var(--accent);
 }
 
-.mail-item.active::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 4px;
-  height: calc(100% - 18px);
-  transform: translateY(-50%);
-  background: var(--accent);
-  border-radius: 0 4px 4px 0;
-}
-
 .mail-item.active .mail-item-ico {
   color: #ffffff;
   background: linear-gradient(160deg, #7c5cf0, #5b3fd0);
-  border-color: #a78bfa;
+  border-color: var(--accent);
 }
 
 .mail-item.active .mail-item-ico-svg {
@@ -4630,7 +4619,7 @@ li {
   margin-left: 4px;
   flex: none;
   border: 1px solid #4c3c8f;
-  border-radius: 9px;
+  border-radius: 8px;
   color: var(--accent);
   background: linear-gradient(160deg, #3b2b76, #241d47);
 }
@@ -4696,7 +4685,7 @@ li {
 .mail-code {
   height: 34px;
   padding: 0 12px;
-  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-family: var(--mono);
   font-size: 14px;
   letter-spacing: 0.06em;
   background: linear-gradient(180deg, #4a3aa0, #3a2d80);
@@ -4724,10 +4713,10 @@ li {
   overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font: 11px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font: 11px/1.5 var(--mono);
   color: #cbd3e4;
-  background: #0d1220;
-  border: 1px solid #2c3550;
+  background: var(--field);
+  border: 1px solid var(--field-edge);
   border-radius: 7px;
 }
 
@@ -4802,6 +4791,21 @@ li {
   }
 }
 
+/* Expand small icon controls to the 24px target without changing layout. */
+.ai-msg-copy::after,
+.ai-attach-remove::after,
+.jarvis-copy::after,
+.step-remove::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 8px;
+}
+
+.ai-attach-remove::after {
+  inset: -4px;
+}
+
 ::selection {
   background: rgba(167, 139, 250, 0.32);
   color: #eef2fa;
@@ -4810,5 +4814,5 @@ li {
 input,
 select,
 textarea {
-  caret-color: #a78bfa;
+  caret-color: var(--accent);
 }

@@ -894,7 +894,7 @@
           AI Chat
         </span>
         <span id="ai-model-label" class="ai-model-label"></span>
-        <button id="ai-history" class="icon-btn" type="button" aria-label="Chat history" aria-expanded="false" title="Chat history">
+        <button id="ai-history" class="icon-btn" type="button" aria-label="Chat history" aria-expanded="false" aria-controls="ai-history-list" title="Chat history">
           <svg aria-hidden="true"><use href="#i-clock" /></svg>
         </button>
         <button id="ai-new" class="icon-btn" type="button" aria-label="New chat" title="New chat">
@@ -943,6 +943,7 @@
               class="ai-model-toggle"
               type="button"
               aria-expanded="false"
+              aria-haspopup="listbox"
               aria-controls="ai-model-menu"
             >
               <span id="ai-model-value"></span>
@@ -1109,7 +1110,7 @@
 
         <section id="gen-name-section" class="gen-section">
           <span class="gen-label">
-            <span class="gen-letter" aria-hidden="true">A</span>
+            <svg class="gen-ico" aria-hidden="true"><use href="#i-tag" /></svg>
             Naming
           </span>
           <div id="auto-mode" class="segmented gen-mode" role="group" aria-label="Naming mode">
@@ -1616,7 +1617,7 @@
         </span>
         <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
       </summary>
-      <textarea id="quick-notes" rows="14" placeholder="Type notes here..."></textarea>
+      <textarea id="quick-notes" rows="14" placeholder="Type notes here..." aria-label="Quick notes"></textarea>
       <div class="actions">
         <button id="copy-notes" type="button">
           <svg class="ico-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

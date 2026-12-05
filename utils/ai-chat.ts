@@ -577,6 +577,19 @@ export function aiSortModels(
   })
 }
 
+// Roving-focus target for the model listbox; -1 means nothing is focused yet.
+export function aiModelNavIndex(
+  current: number,
+  length: number,
+  key: 'ArrowDown' | 'ArrowUp' | 'Home' | 'End',
+): number | null {
+  if (length < 1) return null
+  if (key === 'Home') return 0
+  if (key === 'End') return length - 1
+  if (current < 0) return key === 'ArrowDown' ? 0 : length - 1
+  return key === 'ArrowDown' ? (current + 1) % length : (current - 1 + length) % length
+}
+
 export function aiAttachmentsFrom(value: unknown): AiAttachment[] {
   if (!Array.isArray(value)) return []
   const out: AiAttachment[] = []

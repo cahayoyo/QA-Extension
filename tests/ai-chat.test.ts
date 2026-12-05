@@ -21,6 +21,7 @@ import {
   aiMessagesCost,
   aiMessagesFrom,
   aiModelsUrl,
+  aiModelNavIndex,
   aiModelPriceLabel,
   aiModelPricesFrom,
   aiOpenRouterUsageFrom,
@@ -164,6 +165,15 @@ assert.deepEqual(
   ),
   ['cheap-img', 'dear-img', 'text-model'],
 )
+// Roving focus wraps at both ends and starts from the first or last option.
+assert.equal(aiModelNavIndex(0, 3, 'ArrowDown'), 1)
+assert.equal(aiModelNavIndex(2, 3, 'ArrowDown'), 0)
+assert.equal(aiModelNavIndex(0, 3, 'ArrowUp'), 2)
+assert.equal(aiModelNavIndex(-1, 3, 'ArrowDown'), 0)
+assert.equal(aiModelNavIndex(-1, 3, 'ArrowUp'), 2)
+assert.equal(aiModelNavIndex(1, 3, 'Home'), 0)
+assert.equal(aiModelNavIndex(1, 3, 'End'), 2)
+assert.equal(aiModelNavIndex(0, 0, 'ArrowDown'), null)
 assert.deepEqual(aiModelPricesFrom('nope'), {})
 assert.equal(AI_DEFAULT_MODEL, 'deepseek-v4.1-flash')
 assert.equal(AI_OPENROUTER_DEFAULT_MODEL, 'openrouter/auto')

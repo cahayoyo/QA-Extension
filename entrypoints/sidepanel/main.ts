@@ -27,6 +27,7 @@ import {
   aiMessagesCost,
   aiMessagesFrom,
   aiModelsUrl,
+  aiModelNavIndex,
   aiModelPriceLabel,
   aiModelPricesFrom,
   aiOpenRouterUsageFrom,
@@ -485,6 +486,42 @@ function syncPageTop(): void {
   for (const page of PAGE_OVERLAYS()) {
     if (!page.hidden) page.style.top = top
   }
+}
+
+// Escape closes the topmost layer and returns focus to the control that opened it.
+function closeTopLayer(): boolean {
+  if (!ui.aiPage.hidden && !ui.aiModelMenu.hidden) {
+    showAiModelMenu(false)
+    ui.aiModelToggle.focus()
+    return true
+  }
+  if (!ui.aiPage.hidden && !ui.aiHistoryList.hidden) {
+    ui.aiHistoryList.hidden = true
+    ui.aiHistory.setAttribute('aria-expanded', 'false')
+    ui.aiHistory.focus()
+    return true
+  }
+  if (!ui.aiPage.hidden) {
+    showAi(false)
+    return true
+  }
+  if (!ui.genPage.hidden) {
+    showGenerator(false)
+    return true
+  }
+  if (!ui.consolePage.hidden) {
+    showConsole(false)
+    return true
+  }
+  if (!ui.dokuPage.hidden) {
+    showDoku(false)
+    return true
+  }
+  if (!ui.bookmarksPage.hidden) {
+    showBookmarks(false)
+    return true
+  }
+  return false
 }
 
 let aiProvider: AiProvider = 'go'
@@ -979,11 +1016,17 @@ function renderAiHistory(): void {
           minute: '2-digit',
         })
       : ''
+    if (date) {
+      // id-ID gives Indonesian month names, so mark that run for screen readers.
+      const dateEl = document.createElement('span')
+      dateEl.lang = 'id'
+      dateEl.textContent = date
+      meta.append(dateEl)
+    }
     const totals = aiChatTotals(chat)
     const cost = totals.cost > 0 ? `${totals.billed ? '' : '≈'}${aiCostText(totals.cost)}` : ''
-    meta.textContent = [date, `${totals.tokens.toLocaleString('en-US')} tokens`, cost]
-      .filter(Boolean)
-      .join(' · ')
+    const rest = [`${totals.tokens.toLocaleString('en-US')} tokens`, cost].filter(Boolean).join(' · ')
+    if (rest) meta.append(date ? ` · ${rest}` : rest)
     open.append(title, meta)
     open.addEventListener('click', () => loadAiChat(chat.session))
 
@@ -1134,6 +1177,8 @@ function renderAiModels(): void {
   const pool = aiModelImagesOnly ? all.filter((id) => aiImageTargets[id]) : all
   const query = aiModelQuery.trim().toLowerCase()
   const ids = aiSortModels(query ? pool.filter((id) => id.toLowerCase().includes(query)) : pool, aiModelPrices, aiModelSort)
+  // One tab stop for the listbox; arrows move the roving focus from there.
+  const tabStop = ids.includes(aiModel) ? aiModel : ids[0]
   ui.aiModelValue.textContent = aiModel
   ui.aiModelLabel.textContent = aiModel
   ui.aiModelLabel.title = aiModel
@@ -1170,11 +1215,21 @@ function renderAiModels(): void {
     }
     option.setAttribute('role', 'option')
     option.setAttribute('aria-selected', String(id === aiModel))
+    option.tabIndex = id === tabStop ? 0 : -1
     option.addEventListener('click', () => selectAiModel(id))
     ui.aiModelList.append(option)
   }
   renderAiContext()
   renderAiEffort()
+}
+
+// Roving focus keeps the listbox to one tab stop while arrows reach every option.
+function focusAiModelOption(option: HTMLElement | null | undefined): void {
+  if (!option) return
+  for (const item of ui.aiModelList.querySelectorAll<HTMLElement>('[role="option"]')) {
+    item.tabIndex = item === option ? 0 : -1
+  }
+  option.focus()
 }
 
 function aiEffortKey(): string {
@@ -3704,7 +3759,7 @@ function renderBookmarks(): void {
       } else {
         card = document.createElement('div')
         card.className = 'bookmark is-empty'
-        card.title = 'URL bookmark belum diisi'
+        card.title = 'Bookmark URL is not set'
       }
 
       const name = document.createElement('span')
@@ -4410,10 +4465,28 @@ ui.aiModelSort.addEventListener('change', () => {
   renderAiModels()
 })
 ui.aiModelSearch.addEventListener('keydown', (event) => {
+  if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    focusAiModelOption(
+      ui.aiModelList.querySelector<HTMLElement>('[role="option"][tabindex="0"]') ??
+        ui.aiModelList.querySelector<HTMLElement>('[role="option"]'),
+    )
+    return
+  }
   if (event.key !== 'Escape') return
   event.preventDefault()
   showAiModelMenu(false)
   ui.aiModelToggle.focus()
+})
+ui.aiModelList.addEventListener('keydown', (event) => {
+  const key = event.key
+  if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') return
+  const options = [...ui.aiModelList.querySelectorAll<HTMLElement>('[role="option"]')]
+  const current = options.indexOf(document.activeElement as HTMLElement)
+  const next = aiModelNavIndex(current, options.length, key)
+  if (next == null) return
+  event.preventDefault()
+  focusAiModelOption(options[next])
 })
 ui.aiModelToggle.addEventListener('click', () => showAiModelMenu(ui.aiModelMenu.hidden !== false))
 document.addEventListener('click', (event) => {
@@ -4422,6 +4495,12 @@ document.addEventListener('click', (event) => {
   if (!(target instanceof Node)) return
   if (ui.aiModelMenu.contains(target) || ui.aiModelToggle.contains(target)) return
   showAiModelMenu(false)
+})
+document.addEventListener('keydown', (event) => {
+  // Escape during IME composition cancels the candidate list, not the page.
+  if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
+  if (!closeTopLayer()) return
+  event.preventDefault()
 })
 ui.viewMobile.addEventListener('click', () => void openDevicePreview())
 ui.openDoku.addEventListener('click', () => showDoku(true))
@@ -4434,6 +4513,20 @@ ui.openConsole.addEventListener('click', () => {
 ui.consoleBack.addEventListener('click', () => showConsole(false))
 ui.openBookmarks.addEventListener('click', () => showBookmarks(true))
 ui.bookmarksBack.addEventListener('click', () => showBookmarks(false))
+// Key events inside an embedded page stay in that document, so mirror Escape there.
+for (const frame of [ui.consoleFrame, ui.dokuFrame]) {
+  frame.addEventListener('load', () => {
+    try {
+      frame.contentDocument?.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
+        if (!closeTopLayer()) return
+        event.preventDefault()
+      })
+    } catch {
+      // Cross-origin frame; Escape in the panel still closes the page.
+    }
+  })
+}
 ui.genOpen.addEventListener('click', () => showGenerator(true))
 ui.genBack.addEventListener('click', () => showGenerator(false))
 ui.autoStart.addEventListener('click', () => void startAuto())
