@@ -296,7 +296,7 @@ The form language is rounded industrial: small radii on controls, medium radii o
 - **Hover / Focus:** one step brighter on hover (0.15s ease); 2px #8b7bff outline with 2px offset on focus-visible.
 - **Secondary:** dark graphite gradient (#20283c → #1a2032) with a #3c455f border; hover lifts to #29314a / #212840.
 - **Danger:** red gradient (#dc2626 → #a81c1c) with a #e04848 border.
-- **Brand actions:** Jarvis ember (#c2410c → #b03a0a), DOKU red (#d92f25 → #c31c13), Bookmarks amber (#f7c14a → #d98f0b on a #2a1a00 label), Screenshot green (#0a7d60 → #07614a), Record red (#f05a5a → #b91c1c), Mobile preview violet (#a63cf0 → #7625d0). Each is reserved for its named action.
+- **Brand actions:** Payment Simulator cherry (#d20a1a → #9b0a17), Jarvis ember (#c2410c → #b03a0a), DOKU red (#d92f25 → #c31c13), Bookmarks amber (#b45309 → #854d0e on a white label), Screenshot green (#0a7d60 → #07614a), Record red (#f05a5a → #b91c1c), Mobile preview violet (#a63cf0 → #7625d0). Each is reserved for its named action.
 
 ### Status Pills
 - **Style:** inline-flex, 999px radius, 2px × 8px padding, 12px/600 text, 1px border at one step lighter than the fill.

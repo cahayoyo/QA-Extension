@@ -1010,43 +1010,46 @@ button.danger:hover {
   border-color: #f87171;
 }
 
-/* DOKU brand red; the logo is red on red, so it sits on a white chip. */
+/* The simulator opens both providers: cherry red, distinct from DOKU's orange red. */
 #open-doku {
   white-space: nowrap;
-  overflow: hidden;
-  background: linear-gradient(180deg, #d92f25, #c31c13);
-  border-color: #e1251b;
+  padding: 0 12px;
+  background: linear-gradient(180deg, #d20a1a, #9b0a17);
+  border-color: #f87171;
   color: #ffffff;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
 }
 
 #open-doku:hover {
-  background: linear-gradient(180deg, #dc352a, #c72016);
-  border-color: #ff6a5c;
+  background: linear-gradient(180deg, #bd0917, #840813);
+  border-color: #fca5a5;
+  box-shadow: 0 8px 20px rgba(210, 10, 26, 0.3);
 }
 
-#open-doku img {
-  width: 20px;
-  height: 20px;
-  box-sizing: border-box;
-  padding: 1px;
-  border-radius: 7px;
-  background: #ffffff;
+#open-doku .pay-sim-ico {
+  display: inline-flex;
   flex: none;
+  color: #ffffff;
 }
 
-/* Amber keeps Bookmarks distinct from purple primary and red DOKU. */
+#open-doku .pay-sim-ico svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Amber keeps Bookmarks distinct from purple primary and the simulator launcher. */
 #open-bookmarks {
-  background: linear-gradient(180deg, #f7c14a, #d98f0b);
-  border-color: #fbd77d;
-  color: #2a1a00;
+  background: linear-gradient(180deg, #b45309, #854d0e);
+  border-color: #fbbf24;
+  color: #ffffff;
   font-weight: 700;
 }
 
 #open-bookmarks:hover {
-  background: linear-gradient(180deg, #ffcf63, #eda116);
-  border-color: #ffe6a3;
+  background: linear-gradient(180deg, #b45309, #78350f);
+  border-color: #fde68a;
+  box-shadow: 0 8px 20px rgba(180, 83, 9, 0.3);
 }
 
 #clear-form {
