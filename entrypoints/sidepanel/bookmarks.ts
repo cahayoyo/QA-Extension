@@ -16,6 +16,7 @@ export type BookmarkGroup = {
 // Edit this list to add links or logos. Cards follow the array order.
 const figmaIcon = new URL('../../assets/logo-figma.webp', import.meta.url).href
 const dokuIcon = new URL('../../assets/logo-doku.png', import.meta.url).href
+const meetIcon = new URL('../../assets/logo-gmeet.webp', import.meta.url).href
 
 export const BOOKMARK_GROUPS: BookmarkGroup[] = [
   {
@@ -88,6 +89,16 @@ export const BOOKMARK_GROUPS: BookmarkGroup[] = [
         url: 'https://developer.kiriminaja.com/',
         icon: new URL('../../assets/logo-kiriminaja.svg', import.meta.url).href,
       },
+    ],
+  },
+  {
+    title: 'Link Meeting',
+    icon: 'i-video',
+    items: [
+      { name: 'Daily Standup', url: 'https://meet.google.com/paz-shqq-jzg', icon: meetIcon },
+      { name: 'Sprint Planning', url: 'https://meet.google.com/xnu-zcpi-fgg', icon: meetIcon },
+      { name: 'Sprint Grooming', url: 'https://meet.google.com/cbk-zpiq-dha', icon: meetIcon },
+      { name: 'Tech Meet', url: 'https://meet.google.com/wez-updk-ows', icon: meetIcon },
     ],
   },
 ]
