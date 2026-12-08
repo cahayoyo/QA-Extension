@@ -50,6 +50,15 @@ export function inboxUrl(login: string): string {
   return `${YOPMAIL_BASE}/en/?login=${encodeURIComponent(login)}`
 }
 
+// Yopmail replaced "This inbox is empty" with a marketing page ("The message
+// you're waiting for may still be on its way.") and dropped the "mail" suffix
+// from the counter, which is now just "0". An empty counter means the frame is
+// still loading, not an empty inbox.
+export function inboxEmpty(noInboxText: string, counterText: string): boolean {
+  if (/this inbox is empty|may still be on its way/i.test(noInboxText)) return true
+  return /^\s*0(\s+mails?)?\s*$/i.test(counterText)
+}
+
 // Senders often hide a snowflake-style tracking id (timestamp + random) at the
 // bottom of the HTML; innerText still sees it, so drop that trailing line.
 export function cleanBody(text: string): string {

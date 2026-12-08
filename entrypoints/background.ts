@@ -90,8 +90,11 @@ const JARVIS_TTL_MS = 5 * 60 * 1000
 const AUTO_TAB_ATTEMPTS = 30
 const AUTO_TAB_POLL_MS = 500
 // Yopmail may take a little longer than Get Data because Cloudflare's form
-// round-trip runs before the inbox document is ready.
-const YOPMAIL_TAB_ATTEMPTS = 60
+// round-trip runs before the inbox document is ready. The content script waits
+// up to 45 s for the inbox, so the whole fetch gets a little more than that.
+const YOPMAIL_WAIT_MS = 60_000
+const YOPMAIL_LOAD_MS = 10_000
+const YOPMAIL_RELOAD_MS = 8_000
 const YOPMAIL_POLL_MS = 500
 const LINKREACTOR_FETCH_TARGETS = [
   { url: 'https://staging.linkreator.id/', prefix: 'https://staging.linkreator.id/' },
@@ -735,6 +738,23 @@ async function findYopmailTab(login: string): Promise<number | null> {
   return fallback.id
 }
 
+// Resolves once the tab finishes its next load, so a navigation triggered here
+// is not read through the previous document's content script.
+function nextTabLoad(tabId: number, timeoutMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    const done = (): void => {
+      clearTimeout(timer)
+      browser.tabs.onUpdated.removeListener(listener)
+      resolve()
+    }
+    const timer = setTimeout(done, timeoutMs)
+    const listener = (id: number, info: { status?: string }): void => {
+      if (id === tabId && info.status === 'complete') done()
+    }
+    browser.tabs.onUpdated.addListener(listener)
+  })
+}
+
 async function readYopmail(payload: {
   login: string
   mailId?: string
@@ -755,6 +775,8 @@ async function readYopmail(payload: {
     reason: 'cancelled',
     error: 'Fetch cancelled.',
   })
+  const startedAt = Date.now()
+  const deadline = startedAt + YOPMAIL_WAIT_MS
 
   let tabId: number | null = null
   let keepTab = false
@@ -764,6 +786,13 @@ async function readYopmail(payload: {
     if (run.cancelled) return cancelled()
     if (existing != null) {
       tabId = existing
+      // Reload the inbox so the list is current: a tab left open from an
+      // earlier fetch keeps its old, possibly empty, iframe document.
+      if (!payload.mailId) {
+        const loaded = nextTabLoad(tabId, YOPMAIL_LOAD_MS)
+        await browser.tabs.update(tabId, { url: inboxUrl(login) }).catch(() => undefined)
+        await loaded
+      }
     } else {
       const tab = await browser.tabs.create({ url: inboxUrl(login), active: false })
       tabId = tab.id ?? null
@@ -773,14 +802,41 @@ async function readYopmail(payload: {
     if (tabId == null) return { ok: false, error: 'Could not open the Yopmail tab.' }
     if (run.cancelled) return cancelled()
 
-    const message: YopmailReadMessage = {
+    const loginMessage: YopmailLoginMessage = { type: 'yopmail:login' }
+    const readMessage: YopmailReadMessage = {
       type: 'yopmail:read',
       payload: { login, mailId: payload.mailId, requestId: run.requestId },
     }
-    for (let attempt = 0; attempt < YOPMAIL_TAB_ATTEMPTS; attempt++) {
+
+    // Wait for the content script before asking for a read. A tab opened
+    // before the extension was loaded has none, so one reload gives it one.
+    let ready = false
+    let reloaded = false
+    while (!ready && Date.now() < deadline) {
       if (run.cancelled) return cancelled()
       try {
-        const response = (await browser.tabs.sendMessage(tabId, message)) as
+        ready = !!(await browser.tabs.sendMessage(tabId, loginMessage))
+      } catch {
+        // the tab is still loading or the content script is not injected yet
+      }
+      if (ready) break
+      if (!reloaded && payload.mailId && Date.now() - startedAt >= YOPMAIL_RELOAD_MS) {
+        reloaded = true
+        const loaded = nextTabLoad(tabId, YOPMAIL_LOAD_MS)
+        await browser.tabs.reload(tabId).catch(() => undefined)
+        await loaded
+      }
+      await new Promise((resolve) => setTimeout(resolve, YOPMAIL_POLL_MS))
+    }
+    if (run.cancelled) return cancelled()
+    if (!ready) return { ok: false, error: 'Yopmail did not respond. Reload the extension, then try Fetch again.' }
+
+    // One read at a time. The content script cancels its own previous read, so
+    // polling it would make every attempt cancel the one before it.
+    while (Date.now() < deadline) {
+      if (run.cancelled) return cancelled()
+      try {
+        const response = (await browser.tabs.sendMessage(tabId, readMessage)) as
           | YopmailReadResponse
           | undefined
         if (run.cancelled) return cancelled()
@@ -797,12 +853,11 @@ async function readYopmail(payload: {
           return response
         }
       } catch {
-        // the tab is still loading, or the auto-submit navigation replaced the document
+        // the page navigated while reading; the fresh content script answers next
       }
-      if (run.cancelled) return cancelled()
       await new Promise((resolve) => setTimeout(resolve, YOPMAIL_POLL_MS))
     }
-    return run.cancelled ? cancelled() : { ok: false, error: 'Yopmail did not respond.' }
+    return run.cancelled ? cancelled() : { ok: false, reason: 'timeout', error: 'The Yopmail inbox did not finish loading.' }
   } catch (error) {
     return run.cancelled ? cancelled() : { ok: false, error: String(error) }
   } finally {

@@ -6,6 +6,7 @@ import {
   cleanLogin,
   dayDates,
   findCodes,
+  inboxEmpty,
   inboxUrl,
   loginFromName,
   loginValid,
@@ -44,6 +45,14 @@ assert.equal(captchaShown('Verify you are human'), true)
 assert.equal(captchaShown('This inbox is empty'), false)
 
 assert.equal(inboxUrl('qa team'), 'https://yopmail.com/en/?login=qa%20team')
+
+// Empty-inbox detection must survive Yopmail's new wording and bare "0" counter.
+assert.equal(inboxEmpty("The message you’re waiting for may still be on its way.", '0'), true)
+assert.equal(inboxEmpty('This inbox is empty', '0'), true)
+assert.equal(inboxEmpty('', '0'), true)
+assert.equal(inboxEmpty('', '0 mail'), true)
+assert.equal(inboxEmpty('', ''), false)
+assert.equal(inboxEmpty('', '4644'), false)
 
 assert.deepEqual(findCodes('Kode OTP kamu: 482913. Berlaku 10 menit.'), ['482913'])
 assert.deepEqual(findCodes('Total Rp 100.000. Kode verifikasi 731204.'), ['731204'])

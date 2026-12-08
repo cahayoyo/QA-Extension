@@ -1,5 +1,11 @@
 import { browser } from 'wxt/browser'
-import { addressLogin, captchaShown, cleanBody, dayDates } from '../utils/yopmail'
+import {
+  addressLogin,
+  captchaShown,
+  cleanBody,
+  dayDates,
+  inboxEmpty,
+} from '../utils/yopmail'
 import type {
   YopmailCancelMessage,
   YopmailLoginResponse,
@@ -10,8 +16,6 @@ import type {
 } from '../utils/types'
 
 const CAPTCHA_GRACE_MS = 4000
-const EMPTY_RE = /this inbox is empty/i
-const ZERO_RE = /^\s*0\s+mail/i
 const MAX_BODY = 20000
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -88,9 +92,11 @@ function listMails(): YopmailMail[] {
 function readyMails(): YopmailMail[] | null {
   const mails = listMails()
   if (mails.length) return mails
-  if (EMPTY_RE.test(frameDoc('ifnoinb')?.body?.innerText ?? '')) return []
-  if (ZERO_RE.test(text(document.querySelector('#nbmail')))) return []
-  return null
+  const empty = inboxEmpty(
+    frameDoc('ifnoinb')?.body?.innerText ?? '',
+    text(document.querySelector('#nbmail')),
+  )
+  return empty ? [] : null
 }
 
 async function openMail(
