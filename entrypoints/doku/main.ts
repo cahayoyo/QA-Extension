@@ -102,6 +102,21 @@ function syncVaClear(): void {
   ui.vaClear.hidden = !ui.va.value
 }
 
+const ICON_INQUIRY = '<circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />'
+const ICON_CLEAR =
+  '<path d="M3 6h18" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><path d="M10 11v6M14 11v6" />'
+
+// Payment and Bill both on screen and paid: the VA is spent, so the submit
+// button turns into a Clear for the results instead of a re-inquiry.
+function syncInquiryButton(): void {
+  const done =
+    !ui.payment.hidden && !ui.bill.hidden && ui.paymentPill.dataset.kind === 'ok'
+  const next = done ? 'clear' : 'inquiry'
+  if (ui.inquiry.dataset.mode === next) return
+  ui.inquiry.dataset.mode = next
+  ui.inquiry.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${done ? ICON_CLEAR : ICON_INQUIRY}</svg>${done ? 'Clear' : 'Inquiry'}`
+}
+
 // The background worker makes the call: DOKU's edge WAF answers 403 to any
 // request whose Origin is chrome-extension://, and the service worker lets a
 // declarativeNetRequest rule drop that header.
@@ -203,6 +218,7 @@ function reset(): void {
   ui.paymentRawDetails.hidden = false
   if (provider === 'doku') syncAmountRow(false)
   else ui.amountRow.hidden = true
+  syncInquiryButton()
 }
 
 function renderBill(data: DokuBill, raw: string, va: string): void {
@@ -236,6 +252,7 @@ function renderPayment(data: DokuPayment, raw: string): void {
     ['Response', data.responseMessage],
   ])
   fillRaw(ui.paymentRaw, raw)
+  syncInquiryButton()
 }
 
 function setTab(kind: 'non-snap' | 'snap'): void {
@@ -361,6 +378,7 @@ function renderSingapayMessage(data: SingapayMessage): void {
   ui.pay.textContent = 'Paid'
   // A successful payment is the answer; lift it above the bill it paid.
   ui.bill.before(ui.payment)
+  syncInquiryButton()
   ui.payment.scrollIntoView({ block: 'start' })
 }
 
@@ -627,6 +645,11 @@ ui.singapayBanks.addEventListener('click', (event) => {
 ui.singapayOpen.addEventListener('click', () => void openSingapayTab())
 ui.form.addEventListener('submit', (event) => {
   event.preventDefault()
+  if (ui.inquiry.dataset.mode === 'clear') {
+    reset()
+    setStatus('', 'ok')
+    return
+  }
   void inquiry()
 })
 ui.va.addEventListener('input', () => {

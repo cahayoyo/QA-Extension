@@ -483,6 +483,16 @@ button.primary:hover {
   border-color: #b3a6ff;
 }
 
+button#inquiry[data-mode="clear"] {
+  background: linear-gradient(180deg, #dc2626, #a81c1c);
+  border-color: #f87171;
+}
+
+button#inquiry[data-mode="clear"]:hover {
+  background: linear-gradient(180deg, #e83a3a, #b92222);
+  border-color: #fca5a5;
+}
+
 button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
