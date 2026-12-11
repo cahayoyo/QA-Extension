@@ -57,7 +57,6 @@ import type {
 import { clipboardHtml, clipboardText } from '../../utils/clipboard'
 import { envLabel } from '../../utils/env'
 import { SHOT_EDIT_KEY, type ShotEditPayload } from '../../utils/shot-edit'
-import { CAPTURE_LIMITS, startClip, type ClipSession } from '../../utils/recorder'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
 import { BOOKMARK_GROUPS } from './bookmarks'
 import { formatIdr, parseIdr, rupiahFormatter } from '../../utils/idr'
@@ -1943,8 +1942,6 @@ let mailRequestSeq = 0
 let mailRequestId = ''
 let mailStartedAt = 0
 
-const MAX_MS = 5 * 60 * 1000
-
 const APPOINTMENT_ONLINE_LINKS: Record<
   AppointmentOnline,
   { label: string; placeholder: string; value: string }
@@ -1977,20 +1974,8 @@ const DIGITAL_LINKS: Record<
   others: { label: 'Other Link', placeholder: 'Enter link', value: 'https://example.com' },
 }
 
-// desktopCapture stream ids are bound to the frame that asked for them, so a
-// picked window/screen must be recorded here instead of the offscreen document.
-// shortcut: closing the panel ends a picked window recording, move it to a
-// hidden recorder tab once a recording must survive the panel.
-type LocalRecording = {
-  session: ClipSession
-  stream: MediaStream
-  startedAt: number
-  base: string
-  cap: number
-}
-
-let local: LocalRecording | null = null
-let clipLocal = false
+// Screen/window recordings run in their own tab (see background.ts), so the
+// panel only mirrors the service worker's video state.
 
 function readForm(): ReportForm {
   return {
@@ -3902,109 +3887,12 @@ async function syncVideo(): Promise<void> {
     video = null
     clip = null
   }
-  clipLocal = false
   renderVideo()
   renderClip()
 }
 
-async function chooseScreen(): Promise<{ id?: string; cancelled: boolean }> {
-  try {
-    const id = await new Promise<string>((resolve) => {
-      browser.desktopCapture.chooseDesktopMedia(['screen', 'window'], (streamId) => resolve(streamId))
-    })
-    return id ? { id, cancelled: false } : { cancelled: true }
-  } catch {
-    // picker unavailable here: record the tab alone
-    return { cancelled: false }
-  }
-}
-
-function baseName(filename: string): string {
-  const dot = filename.lastIndexOf('.')
-  return dot > 0 ? filename.slice(0, dot) : filename
-}
-
-async function startLocal(desktopId: string): Promise<VideoState> {
-  const source = (await browser.runtime.sendMessage({ type: 'qa:video-source' })) as VideoResponse
-  if (!source?.ok || !source.state) {
-    throw new Error(source?.error ?? 'The recorder did not start')
-  }
-
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: false,
-    video: {
-      mandatory: {
-        chromeMediaSource: 'desktop',
-        chromeMediaSourceId: desktopId,
-        ...CAPTURE_LIMITS,
-      },
-    },
-  } as unknown as MediaStreamConstraints)
-
-  let session: ClipSession
-  try {
-    session = await startClip(stream)
-  } catch (error) {
-    stream.getTracks().forEach((track) => track.stop())
-    throw error
-  }
-
-  const active: LocalRecording = {
-    session,
-    stream,
-    startedAt: source.state.startedAt,
-    base: baseName(source.state.filename),
-    cap: 0,
-  }
-
-  local = active
-  active.cap = window.setTimeout(() => void finishLocal(), MAX_MS)
-  return source.state
-}
-
-async function stopLocal(): Promise<VideoClip> {
-  const active = local
-  if (!active) throw new Error('No recording in progress')
-  local = null
-  if (active.cap) clearTimeout(active.cap)
-
-  const durationMs = Date.now() - active.startedAt
-  const recorded = await active.session.stop().finally(() => {
-    active.stream.getTracks().forEach((track) => track.stop())
-  })
-
-  return {
-    url: URL.createObjectURL(recorded.blob),
-    filename: `${active.base}.${recorded.extension}`,
-    durationMs,
-    bytes: recorded.blob.size,
-  }
-}
-
-async function finishLocal(): Promise<void> {
-  if (!local) return
-  ui.record.disabled = true
-  setRecordStatus('Preparing preview…')
-  try {
-    clip = await stopLocal()
-    clipLocal = true
-    setRecordStatus('')
-  } catch {
-    setRecordStatus('The recording could not be saved', true)
-  } finally {
-    video = null
-    ui.record.disabled = false
-    renderVideo()
-    renderClip()
-  }
-}
-
 async function toggleVideo(): Promise<void> {
   if (video) {
-    if (local) {
-      await finishLocal()
-      return
-    }
     ui.record.disabled = true
     setRecordStatus('Preparing preview…')
     try {
@@ -4012,7 +3900,6 @@ async function toggleVideo(): Promise<void> {
       video = null
       if (response?.ok && response.clip) {
         clip = response.clip
-        clipLocal = false
         setRecordStatus('')
       } else {
         setRecordStatus(response?.error ?? 'The recording could not be saved', true)
@@ -4035,29 +3922,19 @@ async function toggleVideo(): Promise<void> {
 
   ui.record.disabled = true
   setRecordStatus('Choose the browser window to record…')
-  const screen = await chooseScreen()
-  if (screen.cancelled) {
-    setRecordStatus('Screen selection cancelled', true)
-    ui.record.disabled = false
-    return
-  }
-  setRecordStatus('Starting recorder…')
   try {
-    if (screen.id) {
-      video = await startLocal(screen.id)
+    const response = (await browser.runtime.sendMessage({
+      type: 'qa:video-start',
+      payload: { pick: true },
+    })) as VideoResponse
+    if (response?.ok && response.state) {
+      video = response.state
       clip = null
-      clipLocal = false
       setRecordStatus('')
+    } else if (response?.cancelled) {
+      setRecordStatus('Screen selection cancelled', true)
     } else {
-      const response = (await browser.runtime.sendMessage({ type: 'qa:video-start' })) as VideoResponse
-      if (response?.ok && response.state) {
-        video = response.state
-        clip = null
-        clipLocal = false
-        setRecordStatus('')
-      } else {
-        setRecordStatus(response?.error ?? 'The recorder did not start', true)
-      }
+      setRecordStatus(response?.error ?? 'The recorder did not start', true)
     }
   } catch (error) {
     setRecordStatus(
@@ -4086,17 +3963,11 @@ async function downloadVideo(): Promise<void> {
   const filename = clip.filename
   ui.downloadVideo.disabled = true
   try {
-    // the panel-made clip URL only lives in this document
-    if (clipLocal) {
-      await browser.downloads.download({ url: clip.url, filename, saveAs: false })
+    const response = (await browser.runtime.sendMessage({ type: 'qa:video-download' })) as VideoResponse
+    if (response?.ok) {
       setRecordStatus(`Downloaded ${filename}`)
     } else {
-      const response = (await browser.runtime.sendMessage({ type: 'qa:video-download' })) as VideoResponse
-      if (response?.ok) {
-        setRecordStatus(`Downloaded ${filename}`)
-      } else {
-        setRecordStatus(response?.error ?? 'The video could not be downloaded', true)
-      }
+      setRecordStatus(response?.error ?? 'The video could not be downloaded', true)
     }
   } catch {
     setRecordStatus('The video could not be downloaded', true)
@@ -4107,8 +3978,6 @@ async function downloadVideo(): Promise<void> {
 
 async function removeVideo(): Promise<void> {
   ui.removeVideo.disabled = true
-  if (clipLocal && clip) URL.revokeObjectURL(clip.url)
-  clipLocal = false
   clip = null
   renderClip()
   setRecordStatus('')
@@ -4787,7 +4656,8 @@ browser.runtime.onMessage.addListener((message) => {
   if (msg?.type !== 'qa:video-ended') return
   video = null
   clip = msg.payload
-  clipLocal = false
+  // a missing payload means the recorder tab died and took the blob with it
+  if (!msg.payload) setRecordStatus('The recorder tab was closed', true)
   renderVideo()
   renderClip()
 })

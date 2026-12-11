@@ -134,6 +134,9 @@ export type VideoState = {
   tabId: number
   startedAt: number
   filename: string
+  // A picked screen/window records in its own tab, so the clip survives the
+  // side panel closing.
+  recorderTabId?: number
 }
 
 export type VideoClip = {
@@ -141,6 +144,7 @@ export type VideoClip = {
   filename: string
   durationMs: number
   bytes: number
+  recorderTabId?: number
 }
 
 export type ProductType =
@@ -244,8 +248,9 @@ export type RuntimeMessage =
   | { type: 'qa:clear' }
   | { type: 'qa:screenshot' }
   | { type: 'qa:shot-edit'; payload: { dataUrl: string; filename: string } }
-  | { type: 'qa:video-start'; payload?: { crop?: CaptureCrop; label?: string } }
-  | { type: 'qa:video-source' }
+  | { type: 'qa:video-start'; payload?: { crop?: CaptureCrop; label?: string; pick?: boolean } }
+  | { type: 'qa:recorder-ready' }
+  | { type: 'qa:recorder-failed'; payload: { cancelled: boolean; error: string } }
   | { type: 'qa:video-stop' }
   | { type: 'qa:video-state' }
   | { type: 'qa:video-download' }
@@ -352,9 +357,11 @@ export type OffscreenMessage =
   | { target: 'offscreen'; type: 'stop' }
   | { target: 'offscreen'; type: 'revoke'; url: string }
 
+export type RecorderMessage = { target: 'recorder'; type: 'stop' }
+
 export type VideoEndedMessage = {
   type: 'qa:video-ended'
-  payload: VideoClip
+  payload: VideoClip | null
 }
 
 export type PageUpdatedMessage = {
@@ -409,6 +416,7 @@ export type JarvisTasksResponse =
 export type VideoResponse = {
   ok: boolean
   error?: string
+  cancelled?: boolean
   state?: VideoState | null
   clip?: VideoClip | null
 }

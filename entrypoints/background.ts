@@ -18,6 +18,7 @@ import type {
   OffscreenMessage,
   OffscreenResponse,
   PageInfo,
+  RecorderMessage,
   RuntimeMessage,
   RecordResponse,
   RegisterResponse,
@@ -467,6 +468,11 @@ async function discardClip(): Promise<void> {
   const clip = await loadClip()
   await browser.storage.session.remove(CLIP_KEY)
   if (!clip) return
+  if (clip.recorderTabId != null) {
+    // the recorder tab owns the blob behind the clip URL
+    await browser.tabs.remove(clip.recorderTabId).catch(() => undefined)
+    return
+  }
   await sendOffscreen({ target: 'offscreen', type: 'revoke', url: clip.url })
 }
 
@@ -499,6 +505,70 @@ async function sendOffscreen(message: OffscreenMessage): Promise<OffscreenRespon
   } catch {
     return null
   }
+}
+
+async function stopRecorderTab(tabId: number): Promise<OffscreenResponse | null> {
+  try {
+    const message: RecorderMessage = { target: 'recorder', type: 'stop' }
+    return (await browser.tabs.sendMessage(tabId, message)) as OffscreenResponse
+  } catch {
+    return null
+  }
+}
+
+// desktopCapture stream ids only work in the frame that opened the picker, so
+// a picked screen/window records in its own tab and keeps running after the
+// side panel closes.
+type PendingPick = {
+  tabId: number
+  videoTabId: number
+  base: string
+  previousTabId: number | null
+  resolve: (response: VideoResponse) => void
+}
+
+let pendingPick: PendingPick | null = null
+
+async function startPickedVideo(videoTabId: number, base: string): Promise<VideoResponse> {
+  if (pendingPick) return { ok: false, error: 'The screen picker is already open' }
+  await discardClip()
+  const previousTabId = await activeTabId()
+  const url = browser.runtime.getURL(`/recorder.html?base=${encodeURIComponent(base)}`)
+  const tab = await browser.tabs.create({ url, active: true }).catch(() => null)
+  if (tab?.id == null) return { ok: false, error: 'The recorder tab could not be opened' }
+  return new Promise((resolve) => {
+    pendingPick = { tabId: tab.id!, videoTabId, base, previousTabId, resolve }
+  })
+}
+
+// Hands focus back to the tab the picker was opened from.
+async function takePick(tabId: number): Promise<PendingPick | null> {
+  const pick = pendingPick
+  if (!pick || pick.tabId !== tabId) return null
+  pendingPick = null
+  if (pick.previousTabId != null) {
+    await browser.tabs.update(pick.previousTabId, { active: true }).catch(() => undefined)
+  }
+  return pick
+}
+
+async function handleRecorderTabClosed(tabId: number): Promise<void> {
+  const pick = pendingPick
+  if (pick?.tabId === tabId) {
+    pendingPick = null
+    pick.resolve({ ok: false, cancelled: true, error: 'The recorder tab was closed' })
+    return
+  }
+
+  if ((await loadVideo())?.recorderTabId === tabId) {
+    await browser.storage.session.remove(VIDEO_KEY)
+  } else if ((await loadClip())?.recorderTabId === tabId) {
+    await browser.storage.session.remove(CLIP_KEY)
+  } else {
+    return
+  }
+  // the panel stops showing a recording/clip whose blob died with the tab
+  void browser.runtime.sendMessage({ type: 'qa:video-ended', payload: null }).catch(() => undefined)
 }
 
 function errorText(error: unknown): string {
@@ -538,7 +608,7 @@ function readCrop(value: unknown): CaptureCrop | undefined {
 
 async function finishVideoForClosedTab(tabId: number): Promise<void> {
   const video = await loadVideo()
-  if (!video || video.tabId !== tabId) return
+  if (!video || video.recorderTabId != null || video.tabId !== tabId) return
   const stopped = await sendOffscreen({ target: 'offscreen', type: 'stop' })
   await browser.storage.session.remove(VIDEO_KEY)
   if (!stopped?.ok || !stopped.clip) return
@@ -1291,13 +1361,17 @@ async function handle(
       // to the Linkreator tab.
       const tabId = senderTabId ?? (await captureTabId())
       if (tabId == null) return { ok: false, error: 'No active tab to record' }
+      const state = await loadState(tabId)
+      const base = videoFilename(state.page, tabId, message.payload?.label)
+
+      // A picked screen/window records in its own tab, so the side panel
+      // closing does not end the recording.
+      if (message.payload?.pick) return startPickedVideo(tabId, base)
 
       try {
         await discardClip()
         await ensureOffscreen()
-        const state = await loadState(tabId)
         const streamId = await browser.tabCapture.getMediaStreamId({ targetTabId: tabId })
-        const base = videoFilename(state.page, tabId, message.payload?.label)
         const started = await sendOffscreen({
           target: 'offscreen',
           type: 'start',
@@ -1330,28 +1404,48 @@ async function handle(
         }
       }
     }
-    case 'qa:video-source': {
-      const tabId = await activeTabId()
-      if (tabId == null) return { ok: false, error: 'No active tab to record' }
-      try {
-        const state = await loadState(tabId)
-        const base = videoFilename(state.page, tabId)
-        return { ok: true, state: { tabId, startedAt: Date.now(), filename: `${base}.mp4` } }
-      } catch (error) {
-        return { ok: false, error: errorText(error) }
+    case 'qa:recorder-ready': {
+      const pick = senderTabId != null ? await takePick(senderTabId) : null
+      if (!pick) return { ok: true }
+      const video: VideoState = {
+        tabId: pick.videoTabId,
+        startedAt: Date.now(),
+        filename: `${pick.base}.mp4`,
+        recorderTabId: pick.tabId,
       }
+      await browser.storage.session.set({ [VIDEO_KEY]: video })
+      pick.resolve({ ok: true, state: video })
+      return { ok: true }
+    }
+    case 'qa:recorder-failed': {
+      const pick = senderTabId != null ? await takePick(senderTabId) : null
+      if (!pick) return { ok: true }
+      await browser.tabs.remove(pick.tabId).catch(() => undefined)
+      pick.resolve({
+        ok: false,
+        cancelled: message.payload.cancelled,
+        error: message.payload.error,
+      })
+      return { ok: true }
     }
     case 'qa:video-stop': {
       const video = await loadVideo()
       if (!video) return { ok: true, state: null }
 
-      const stopped = await sendOffscreen({ target: 'offscreen', type: 'stop' })
+      const stopped =
+        video.recorderTabId != null
+          ? await stopRecorderTab(video.recorderTabId)
+          : await sendOffscreen({ target: 'offscreen', type: 'stop' })
       await browser.storage.session.remove(VIDEO_KEY)
       if (!stopped?.ok || !stopped.clip) {
         return { ok: false, error: stopped?.error ?? 'The recording could not be saved' }
       }
-      await saveClip(stopped.clip)
-      return { ok: true, clip: stopped.clip }
+      const clip =
+        video.recorderTabId != null
+          ? { ...stopped.clip, recorderTabId: video.recorderTabId }
+          : stopped.clip
+      await saveClip(clip)
+      return { ok: true, clip }
     }
     case 'qa:video-state': {
       return { ok: true, state: await loadVideo(), clip: await loadClip() }
@@ -1371,11 +1465,13 @@ async function handle(
       return { ok: true }
     }
     case 'qa:video-finished': {
-      // the offscreen recorder stops itself at the duration cap
+      // the recorders stop themselves at the duration cap
       await browser.storage.session.remove(VIDEO_KEY)
-      await saveClip(message.payload)
+      const clip =
+        senderTabId != null ? { ...message.payload, recorderTabId: senderTabId } : message.payload
+      await saveClip(clip)
       void browser.runtime
-        .sendMessage({ type: 'qa:video-ended', payload: message.payload })
+        .sendMessage({ type: 'qa:video-ended', payload: clip })
         .catch(() => undefined)
       return { ok: true }
     }
@@ -1635,6 +1731,7 @@ export default defineBackground(() => {
     void browser.storage.session.remove(stateKey(tabId))
     void browser.storage.session.remove(`${AUTO_PREFIX}${tabId}`)
     void finishVideoForClosedTab(tabId)
+    void handleRecorderTabClosed(tabId)
     // the network log is per tab and would otherwise keep the tab's id forever
     void clearNetwork(tabId).catch(() => undefined)
   })
