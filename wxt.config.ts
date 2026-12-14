@@ -14,7 +14,7 @@ export default defineConfig({
   },
   manifest: {
     name: 'MEA Toolkit',
-    description: 'QA toolkit for Linkreator: capture, generate, and report bugs.',
+    description: 'disini moonrake disana moonrake',
     version: '1.4.11',
     permissions: [
       'storage',
