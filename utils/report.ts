@@ -10,7 +10,7 @@ export type ReportForm = {
   notes: string
 }
 
-export function buildMarkdown(data: CaptureData, form: ReportForm): string {
+export function buildMarkdown(data: CaptureData, form: ReportForm, screenshots: string[] = []): string {
   const page = data.page
   const user = page?.user
   const lines: string[] = []
@@ -44,6 +44,12 @@ export function buildMarkdown(data: CaptureData, form: ReportForm): string {
   lines.push('')
   lines.push('**Additional Notes**')
   lines.push(form.notes.trim() || '-')
+
+  if (screenshots.length) {
+    lines.push('')
+    lines.push('**Screenshot Evidence**')
+    for (const filename of screenshots) lines.push(`- ${filename}`)
+  }
 
   return lines.join('\n')
 }

@@ -107,4 +107,12 @@ assert.match(failed, /^1\. Click <button> "Pay"$/m)
 assert.match(failed, /^2\. Open \/checkout$/m)
 assert.ok(!failed.includes('(No Steps Recorded Yet)'), 'recorded steps must replace the placeholder')
 
+// Every captured screenshot filename is listed as evidence, and none adds an empty section.
+assert.ok(!empty.includes('Screenshot Evidence'))
+const withShots = buildMarkdown(base, form, ['shot-a.png', 'shot-b.png'])
+assert.match(withShots, /^\*\*Screenshot Evidence\*\*$/m)
+assert.match(withShots, /^- shot-a\.png$/m)
+assert.match(withShots, /^- shot-b\.png$/m)
+assert.ok(!buildMarkdown(base, form, []).includes('Screenshot Evidence'))
+
 console.log('report.test: ok')

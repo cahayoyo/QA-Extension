@@ -64,6 +64,7 @@ import {
 } from '../utils/network-log'
 import { JARVIS_BASE, pickJarvisTasks } from '../utils/jarvis'
 import { QA_MENUS, qaMenuId, qaMenuLabel, qaValue, type QaMenuGroup } from '../utils/qa-data'
+import { isTabCaptureUnavailable, needsScreenPicker } from '../utils/video-start'
 
 // WXT dev mode reloads every tab matching a content script after each save.
 // The device preview matches <all_urls>, so that is every tab. Keep pages
@@ -1365,8 +1366,11 @@ async function handle(
       const base = videoFilename(state.page, tabId, message.payload?.label)
 
       // A picked screen/window records in its own tab, so the side panel
-      // closing does not end the recording.
-      if (message.payload?.pick) return startPickedVideo(tabId, base)
+      // closing does not end the recording. Panel calls always take this path
+      // because Chrome cannot grant activeTab from a side-panel click.
+      if (needsScreenPicker(message.payload?.pick, senderTabId)) {
+        return startPickedVideo(tabId, base)
+      }
 
       try {
         await discardClip()
@@ -1390,18 +1394,15 @@ async function handle(
         await closeOffscreen()
         const text = errorText(error)
         // Chrome only captures a tab after the extension was invoked on it
-        // (activeTab); that grant is lost on reload or navigation.
-        if (/not been invoked/.test(text)) {
+        // (activeTab), and the grant is lost on reload or navigation.
+        if (isTabCaptureUnavailable(error)) {
           return {
             ok: false,
-            error:
-              'Chrome needs one toolbar click first: click the MEA Toolkit icon on this tab, then press Record again.',
+            reason: 'tab-capture-unavailable',
+            error: 'Tab capture is not available on this page. Use the screen picker to record instead.',
           }
         }
-        return {
-          ok: false,
-          error: `${text}. Open the panel from the extension icon, then try again.`,
-        }
+        return { ok: false, error: text }
       }
     }
     case 'qa:recorder-ready': {
@@ -1501,7 +1502,7 @@ async function handle(
         return { ok: true, dataUrl }
       } catch (error) {
         const text = error instanceof Error ? error.message : String(error)
-        return { ok: false, error: `${text}. Click the extension icon first, then try again.` }
+        return { ok: false, error: `${text}. Make sure the page is visible, then try again.` }
       }
     }
     case 'qa:shot-edit': {

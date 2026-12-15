@@ -12,6 +12,7 @@ import {
   type DevicePreset,
 } from '../utils/devices'
 import { CAPTURE_LIMITS, startClip, type ClipSession } from '../utils/recorder'
+import { isTabCaptureUnavailable } from '../utils/video-start'
 import type {
   CaptureCrop,
   DevicePreviewMessage,
@@ -528,8 +529,8 @@ function renderRecording(): void {
 }
 
 // Silent capture records the tab in the offscreen document and crops it to the
-// device frame. Chrome only allows it after the extension was clicked in the
-// toolbar on that tab (activeTab), so the share dialog is the fallback.
+// device frame. Chrome only allows it after the extension was invoked on that
+// tab (activeTab), so the page's own share dialog is the fallback.
 async function startRecording(): Promise<void> {
   if (!view) return
   const crop = captureCrop(captureArea(), {
@@ -559,7 +560,10 @@ async function startRecording(): Promise<void> {
       renderRecording()
       return
     }
-    if (!/not been invoked|toolbar click/.test(response?.error ?? '')) {
+    if (
+      response?.reason !== 'tab-capture-unavailable' &&
+      !isTabCaptureUnavailable(response?.error)
+    ) {
       alert(response?.error ?? 'The recorder did not start')
       return
     }

@@ -417,6 +417,7 @@ export type VideoResponse = {
   ok: boolean
   error?: string
   cancelled?: boolean
+  reason?: 'tab-capture-unavailable'
   state?: VideoState | null
   clip?: VideoClip | null
 }

@@ -56,10 +56,12 @@ import type {
 } from '../../utils/ai-chat'
 import { clipboardHtml, clipboardText } from '../../utils/clipboard'
 import { envLabel } from '../../utils/env'
+import { buildBugContext } from '../../utils/bug-context'
 import { SHOT_EDIT_KEY, type ShotEditPayload } from '../../utils/shot-edit'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
 import { BOOKMARK_GROUPS } from './bookmarks'
 import { formatJson, generateRandomString, minifyJson, textStats } from './it-tools'
+import { initUpdateNotice } from './update-notice'
 import { formatIdr, parseIdr, rupiahFormatter } from '../../utils/idr'
 import { JARVIS_BASE, jarvisDeployCopy, jarvisTaskCopy } from '../../utils/jarvis'
 import { cleanLogin, findCodes, inboxUrl, loginFromName, loginValid } from '../../utils/yopmail'
@@ -100,6 +102,8 @@ import type {
   JarvisTaskItem,
   JarvisTasksResponse,
   MetaResponse,
+  NetworkEntry,
+  NetworkListResponse,
   PageInfo,
   PageStats,
   PageUpdatedMessage,
@@ -195,11 +199,8 @@ const ui = {
   shot: el<HTMLButtonElement>('shot'),
   shotCard: el<HTMLElement>('shot-card'),
   shotMeta: el<HTMLSpanElement>('shot-meta'),
-  shotPreview: el<HTMLImageElement>('shot-preview'),
-  editShot: el<HTMLButtonElement>('edit-shot'),
-  copyShot: el<HTMLButtonElement>('copy-shot'),
-  downloadShot: el<HTMLButtonElement>('download-shot'),
-  removeShot: el<HTMLButtonElement>('remove-shot'),
+  shotList: el<HTMLDivElement>('shot-list'),
+  askAiBug: el<HTMLButtonElement>('ask-ai-bug'),
   record: el<HTMLButtonElement>('record'),
   viewMobile: el<HTMLButtonElement>('view-mobile'),
   openDoku: el<HTMLButtonElement>('open-doku'),
@@ -1915,9 +1916,58 @@ async function sendAi(): Promise<void> {
   }
 }
 
+async function askAiAboutBug(): Promise<void> {
+  ui.askAiBug.disabled = true
+  try {
+    await refresh()
+    let network: NetworkEntry[] = []
+    if (captureTabId != null) {
+      try {
+        const response = (await browser.runtime.sendMessage({
+          type: 'qa:network-list',
+          payload: { tabId: captureTabId },
+        })) as NetworkListResponse
+        if (response?.ok && Array.isArray(response.data)) network = response.data
+      } catch {
+        // the context still works without the network log
+      }
+    }
+    const context = buildBugContext({
+      page: current?.page ?? null,
+      steps: current?.steps ?? [],
+      console: current?.console ?? [],
+      network,
+      shots: shots.map(({ filename, dataUrl }) => ({ filename, dataUrl })),
+    })
+    newAiChat()
+    ui.aiInput.value = context.text
+    aiAttachments = context.attachments
+    renderAiAttachments()
+    syncAiSend()
+    showAi(true)
+    setAiStatus(
+      context.attachments.length
+        ? `Konteks bug siap dengan ${context.attachments.length} lampiran screenshot. Periksa lalu tekan Send.`
+        : 'Konteks bug siap. Periksa lalu tekan Send.',
+    )
+  } finally {
+    ui.askAiBug.disabled = false
+  }
+}
+
 let current: CaptureData | null = null
 let captureTabId: number | null = null
-let shotDataUrl: string | null = null
+type Shot = {
+  id: string
+  dataUrl: string
+  filename: string
+  width: number
+  height: number
+  type: 'PNG' | 'JPEG'
+  at: number
+}
+const MAX_SHOTS = 10
+let shots: Shot[] = []
 let video: VideoState | null = null
 let clip: VideoClip | null = null
 let autoJob: AutoJob | null = null
@@ -2023,10 +2073,11 @@ function updatePreview(): void {
     ui.preview.textContent = 'Open a Linkreator page, then click "Capture page data".'
     return
   }
-  const screenshotNote = shotDataUrl
-    ? '\n\nScreenshot: captured (copy or download the PNG separately).'
-    : ''
-  ui.preview.textContent = buildMarkdown(current, readForm()) + screenshotNote
+  ui.preview.textContent = buildMarkdown(
+    current,
+    readForm(),
+    shots.map((shot) => shot.filename),
+  )
 }
 
 function statusLabel(verified: boolean): string {
@@ -3550,7 +3601,81 @@ async function refresh(tabId?: number | null): Promise<void> {
   }
 }
 
+function shotTrayFull(): boolean {
+  if (shots.length < MAX_SHOTS) return false
+  alert(`Screenshot tray is full (${MAX_SHOTS}). Remove one before taking another.`)
+  return true
+}
+
+function renderShots(): void {
+  ui.shotCard.hidden = !shots.length
+  ui.shotMeta.textContent = shots.length ? `${shots.length} captured` : ''
+  ui.shotList.replaceChildren(
+    ...shots.map((shot) => {
+      const item = document.createElement('article')
+      item.className = 'shot-item'
+
+      const thumb = document.createElement('button')
+      thumb.type = 'button'
+      thumb.className = 'shot-thumb'
+      thumb.title = `Edit ${shot.filename}`
+      thumb.setAttribute('aria-label', `Edit ${shot.filename}`)
+      const image = document.createElement('img')
+      image.src = shot.dataUrl
+      image.alt = `Screenshot ${shot.filename}`
+      thumb.append(image)
+      thumb.addEventListener('click', () => void openShotEditor(shot))
+
+      const info = document.createElement('div')
+      info.className = 'shot-info'
+      const name = document.createElement('span')
+      name.className = 'shot-name'
+      name.textContent = shot.filename
+      name.title = shot.filename
+      const meta = document.createElement('span')
+      meta.className = 'shot-item-meta'
+      const time = new Date(shot.at).toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      })
+      meta.textContent = `${shot.width.toLocaleString('en-US')} × ${shot.height.toLocaleString('en-US')} • ${shot.type} • ${time}`
+
+      const actions = document.createElement('div')
+      actions.className = 'shot-item-actions'
+      const actionButton = (
+        label: string,
+        iconId: string,
+        onClick: (button: HTMLButtonElement) => void,
+        tone: 'edit' | 'copy' | 'download' | 'remove',
+      ): HTMLButtonElement => {
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.className = `shot-act-${tone}`
+        button.setAttribute('aria-label', `${label} ${shot.filename}`)
+        button.title = `${label} ${shot.filename}`
+        if (iconId) button.append(icon(iconId, ''), label)
+        else button.textContent = label
+        button.addEventListener('click', () => onClick(button))
+        return button
+      }
+      const copy = actionButton('Copy', '', (button) => void copyShot(shot, button), 'copy')
+      copy.replaceChildren(icon('i-copy', 'ico-copy'), icon('i-check', 'ico-check'), 'Copy')
+      actions.append(
+        actionButton('Edit', 'i-pencil', () => void openShotEditor(shot), 'edit'),
+        copy,
+        actionButton('Download', 'i-download', () => void downloadShot(shot), 'download'),
+        actionButton('Remove', 'i-trash', () => removeShot(shot.id), 'remove'),
+      )
+      info.append(name, meta, actions)
+      item.append(thumb, info)
+      return item
+    }),
+  )
+}
+
 async function takeShot(): Promise<void> {
+  if (shotTrayFull()) return
   ui.shot.disabled = true
   try {
     const response = (await browser.runtime.sendMessage({ type: 'qa:screenshot' })) as ScreenshotResponse
@@ -3566,7 +3691,7 @@ async function takeShot(): Promise<void> {
   }
 }
 
-function shotFilename(): string {
+function shotFilename(taken: Shot[]): string {
   const pad = (value: number): string => String(value).padStart(2, '0')
   const now = new Date()
   const date = `${pad(now.getDate())}${pad(now.getMonth() + 1)}${now.getFullYear()}`
@@ -3577,31 +3702,39 @@ function shotFilename(): string {
   } catch {
     // a missing page URL still gets a usable file name
   }
-  return `screenshot-evidence-${host}-${date}-${time}.png`
+  const base = `screenshot-evidence-${host}-${date}-${time}`
+  const names = new Set(taken.map((shot) => shot.filename))
+  let filename = `${base}.png`
+  for (let index = 2; names.has(filename); index++) filename = `${base}-${index}.png`
+  return filename
 }
 
 async function loadShot(dataUrl: string): Promise<void> {
+  if (shotTrayFull()) return
   const image = new Image()
   await new Promise<void>((resolve, reject) => {
     image.onload = () => resolve()
     image.onerror = () => reject(new Error('The screenshot could not be loaded'))
     image.src = dataUrl
   })
-  shotDataUrl = dataUrl
-  ui.shotPreview.src = dataUrl
-  const type = dataUrl.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG'
-  const size = `${image.naturalWidth.toLocaleString('en-US')} × ${image.naturalHeight.toLocaleString('en-US')}`
-  ui.shotMeta.textContent = `${size} • ${type}`
-  ui.shotCard.hidden = false
+  shots.push({
+    id: crypto.randomUUID(),
+    dataUrl,
+    filename: shotFilename(shots),
+    width: image.naturalWidth,
+    height: image.naturalHeight,
+    type: dataUrl.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG',
+    at: Date.now(),
+  })
+  renderShots()
   updatePreview()
 }
 
-async function openShotEditor(): Promise<void> {
-  if (!shotDataUrl) return
+async function openShotEditor(shot: Shot): Promise<void> {
   try {
     const payload: ShotEditPayload = {
-      dataUrl: shotDataUrl,
-      filename: shotFilename(),
+      dataUrl: shot.dataUrl,
+      filename: shot.filename,
     }
     await browser.storage.local.set({ [SHOT_EDIT_KEY]: payload })
     await browser.tabs.create({ url: browser.runtime.getURL('/editor.html') })
@@ -3610,17 +3743,15 @@ async function openShotEditor(): Promise<void> {
   }
 }
 
-async function downloadShot(): Promise<void> {
-  if (!shotDataUrl) return
-  const blob = await (await fetch(shotDataUrl)).blob()
+async function downloadShot(shot: Shot): Promise<void> {
+  const blob = await (await fetch(shot.dataUrl)).blob()
   const url = URL.createObjectURL(blob)
-  const filename = shotFilename()
   try {
-    await browser.downloads.download({ url, filename, saveAs: false })
+    await browser.downloads.download({ url, filename: shot.filename, saveAs: false })
   } catch {
     const link = document.createElement('a')
     link.href = url
-    link.download = filename
+    link.download = shot.filename
     link.click()
   } finally {
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
@@ -3903,12 +4034,10 @@ function copyItJson(): Promise<void> {
   return copyItText(ui.itJsonOutput.value, ui.itJsonCopy, ui.itJsonCopyLabel)
 }
 
-function removeShot(): void {
-  shotDataUrl = null
-  ui.shotCard.hidden = true
-  ui.shotMeta.textContent = ''
-  ui.shotPreview.removeAttribute('src')
-  void browser.storage.local.remove(SHOT_EDIT_KEY)
+function removeShot(id: string): void {
+  shots = shots.filter((shot) => shot.id !== id)
+  renderShots()
+  if (!shots.length) void browser.storage.local.remove(SHOT_EDIT_KEY)
   updatePreview()
 }
 
@@ -4042,7 +4171,7 @@ async function toggleVideo(): Promise<void> {
       clip = null
       setRecordStatus('')
     } else if (response?.cancelled) {
-      setRecordStatus('Screen selection cancelled', true)
+      setRecordStatus('Screen selection cancelled')
     } else {
       setRecordStatus(response?.error ?? 'The recorder did not start', true)
     }
@@ -4256,18 +4385,17 @@ async function setRecording(active: boolean): Promise<void> {
   recordTab = null
 }
 
-async function copyShot(): Promise<void> {
-  if (!shotDataUrl) return
-  const blob = await (await fetch(shotDataUrl)).blob()
+async function copyShot(shot: Shot, button: HTMLButtonElement): Promise<void> {
+  const blob = await (await fetch(shot.dataUrl)).blob()
   try {
     await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })])
   } catch {
     alert('Copy failed. Use Download instead.')
     return
   }
-  ui.copyShot.classList.add('done')
+  button.classList.add('done')
   window.setTimeout(() => {
-    ui.copyShot.classList.remove('done')
+    button.classList.remove('done')
   }, 1500)
 }
 
@@ -4746,10 +4874,7 @@ ui.clearForm.addEventListener('click', () => void clearForm())
 ui.start.addEventListener('click', () => void setRecording(true))
 ui.stop.addEventListener('click', () => void setRecording(false))
 ui.stepsClear.addEventListener('click', () => void clearSteps())
-ui.editShot.addEventListener('click', () => void openShotEditor())
-ui.copyShot.addEventListener('click', () => void copyShot())
-ui.downloadShot.addEventListener('click', () => void downloadShot())
-ui.removeShot.addEventListener('click', removeShot)
+ui.askAiBug.addEventListener('click', () => void askAiAboutBug())
 
 for (const input of [ui.title, ui.summary, ui.expected, ui.actual, ui.notes]) {
   input.addEventListener('input', updatePreview)
@@ -4800,6 +4925,7 @@ void loadJarvisTasks()
 void loadAi()
 renderBookmarks()
 renderItCount()
+void initUpdateNotice()
 void browser.storage.local.get('qa:mail-login').then((stored) => {
   const saved = stored['qa:mail-login']
   if (typeof saved === 'string' && saved) ui.mailLogin.value = saved
