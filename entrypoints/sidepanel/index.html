@@ -238,6 +238,11 @@
           <path d="m15 18-6-6 6-6" />
         </svg>
       </button>
+      <button id="it-tools-back" class="icon-btn hdr-back" type="button" aria-label="Back from IT Tools" title="Back from IT Tools" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+      </button>
       <button id="doku-back" class="icon-btn hdr-back" type="button" aria-label="Back from Payment Simulator" title="Back from Payment Simulator" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="m15 18-6-6 6-6" />
@@ -1645,6 +1650,15 @@
     <div class="divider section" role="separator"></div>
 
     <div class="actions center">
+      <button id="open-it-tools" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <use href="#i-code" />
+        </svg>
+        IT Tools
+      </button>
+    </div>
+
+    <div class="actions center">
       <button id="open-bookmarks" type="button">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <use href="#i-bookmark" />
@@ -1814,6 +1828,125 @@
         <span id="bookmarks-count" class="bookmarks-count"></span>
       </div>
       <div id="bookmarks-grid" class="bookmarks-grid"></div>
+    </section>
+
+    <section id="it-tools-page" class="it-tools-page" aria-label="IT Tools" hidden>
+      <div class="it-tools-head">
+        <span class="it-tools-title">
+          <svg aria-hidden="true"><use href="#i-code" /></svg>
+          IT Tools
+        </span>
+      </div>
+
+      <section class="it-card">
+        <h2 class="it-card-title">
+          <svg class="gen-ico" aria-hidden="true"><use href="#i-type" /></svg>
+          String Counter
+        </h2>
+        <textarea id="it-counter-input" rows="5" placeholder="Type or paste text..." aria-label="Text to count"></textarea>
+        <div class="it-stats">
+          <div class="it-stat">
+            <span id="it-stat-chars" class="it-stat-value">0</span>
+            <span class="it-stat-label">Characters</span>
+          </div>
+          <div class="it-stat">
+            <span id="it-stat-chars-no-spaces" class="it-stat-value">0</span>
+            <span class="it-stat-label">No spaces</span>
+          </div>
+          <div class="it-stat">
+            <span id="it-stat-words" class="it-stat-value">0</span>
+            <span class="it-stat-label">Words</span>
+          </div>
+          <div class="it-stat">
+            <span id="it-stat-lines" class="it-stat-value">0</span>
+            <span class="it-stat-label">Lines</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="it-card">
+        <h2 class="it-card-title">
+          <svg class="gen-ico" aria-hidden="true"><use href="#i-shuffle" /></svg>
+          Random String
+        </h2>
+        <label class="gen-field">
+          <span class="gen-label">Length</span>
+          <input id="it-random-length" type="number" min="1" max="256" step="1" value="16" />
+        </label>
+        <div class="it-toggles">
+          <label class="gen-check">
+            <input id="it-random-lowercase" type="checkbox" checked />
+            Lowercase
+          </label>
+          <label class="gen-check">
+            <input id="it-random-uppercase" type="checkbox" checked />
+            Uppercase
+          </label>
+          <label class="gen-check">
+            <input id="it-random-numbers" type="checkbox" checked />
+            Numbers
+          </label>
+          <label class="gen-check">
+            <input id="it-random-symbols" type="checkbox" />
+            Symbols
+          </label>
+        </div>
+        <div class="actions">
+          <button id="it-random-generate" class="primary" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <use href="#i-refresh" />
+            </svg>
+            Generate
+          </button>
+        </div>
+        <div class="it-output-row">
+          <input id="it-random-output" type="text" readonly placeholder="Click Generate" aria-label="Generated string" />
+          <button id="it-random-copy" type="button" title="Copy string" aria-label="Copy generated string">
+            <svg class="ico-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="12" height="12" rx="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+            <svg class="ico-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+            <span id="it-random-copy-label">Copy</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="it-card">
+        <h2 class="it-card-title">
+          <svg class="gen-ico" aria-hidden="true"><use href="#i-code" /></svg>
+          JSON Formatter
+        </h2>
+        <textarea id="it-json-input" class="it-json-input" rows="5" placeholder="Paste JSON here..." aria-label="JSON input"></textarea>
+        <p id="it-json-error" class="it-json-error" role="alert" hidden></p>
+        <div class="actions">
+          <button id="it-json-format" class="primary" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <use href="#i-code" />
+            </svg>
+            Format
+          </button>
+          <button id="it-json-minify" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <use href="#i-chevron" />
+            </svg>
+            Minify
+          </button>
+          <button id="it-json-copy" type="button" title="Copy JSON" aria-label="Copy JSON output" disabled>
+            <svg class="ico-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="12" height="12" rx="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+            <svg class="ico-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+            <span id="it-json-copy-label">Copy</span>
+          </button>
+        </div>
+        <textarea id="it-json-output" class="it-json-output" rows="8" readonly placeholder="Output appears here" aria-label="JSON output"></textarea>
+      </section>
     </section>
 
     <section id="console-page" class="console-page" hidden>

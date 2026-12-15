@@ -59,6 +59,7 @@ import { envLabel } from '../../utils/env'
 import { SHOT_EDIT_KEY, type ShotEditPayload } from '../../utils/shot-edit'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
 import { BOOKMARK_GROUPS } from './bookmarks'
+import { formatJson, generateRandomString, minifyJson, textStats } from './it-tools'
 import { formatIdr, parseIdr, rupiahFormatter } from '../../utils/idr'
 import { JARVIS_BASE, jarvisDeployCopy, jarvisTaskCopy } from '../../utils/jarvis'
 import { cleanLogin, findCodes, inboxUrl, loginFromName, loginValid } from '../../utils/yopmail'
@@ -214,6 +215,30 @@ const ui = {
   bookmarksBack: el<HTMLButtonElement>('bookmarks-back'),
   bookmarksCount: el<HTMLSpanElement>('bookmarks-count'),
   bookmarksGrid: el<HTMLDivElement>('bookmarks-grid'),
+  openItTools: el<HTMLButtonElement>('open-it-tools'),
+  itToolsPage: el<HTMLElement>('it-tools-page'),
+  itToolsBack: el<HTMLButtonElement>('it-tools-back'),
+  itCounterInput: el<HTMLTextAreaElement>('it-counter-input'),
+  itStatChars: el<HTMLSpanElement>('it-stat-chars'),
+  itStatCharsNoSpaces: el<HTMLSpanElement>('it-stat-chars-no-spaces'),
+  itStatWords: el<HTMLSpanElement>('it-stat-words'),
+  itStatLines: el<HTMLSpanElement>('it-stat-lines'),
+  itRandomLength: el<HTMLInputElement>('it-random-length'),
+  itRandomLowercase: el<HTMLInputElement>('it-random-lowercase'),
+  itRandomUppercase: el<HTMLInputElement>('it-random-uppercase'),
+  itRandomNumbers: el<HTMLInputElement>('it-random-numbers'),
+  itRandomSymbols: el<HTMLInputElement>('it-random-symbols'),
+  itRandomGenerate: el<HTMLButtonElement>('it-random-generate'),
+  itRandomOutput: el<HTMLInputElement>('it-random-output'),
+  itRandomCopy: el<HTMLButtonElement>('it-random-copy'),
+  itRandomCopyLabel: el<HTMLSpanElement>('it-random-copy-label'),
+  itJsonInput: el<HTMLTextAreaElement>('it-json-input'),
+  itJsonError: el<HTMLParagraphElement>('it-json-error'),
+  itJsonFormat: el<HTMLButtonElement>('it-json-format'),
+  itJsonMinify: el<HTMLButtonElement>('it-json-minify'),
+  itJsonCopy: el<HTMLButtonElement>('it-json-copy'),
+  itJsonCopyLabel: el<HTMLSpanElement>('it-json-copy-label'),
+  itJsonOutput: el<HTMLTextAreaElement>('it-json-output'),
   autoType: el<HTMLDivElement>('auto-type'),
   autoPreset: el<HTMLDivElement>('auto-preset'),
   genPresetInfo: el<HTMLElement>('gen-preset-info'),
@@ -462,6 +487,7 @@ const PAGE_OVERLAYS = (): HTMLElement[] => [
   ui.aiPage,
   ui.genPage,
   ui.bookmarksPage,
+  ui.itToolsPage,
   ui.consolePage,
   ui.dokuPage,
 ]
@@ -518,6 +544,10 @@ function closeTopLayer(): boolean {
   }
   if (!ui.bookmarksPage.hidden) {
     showBookmarks(false)
+    return true
+  }
+  if (!ui.itToolsPage.hidden) {
+    showItTools(false)
     return true
   }
   return false
@@ -3793,6 +3823,86 @@ function showBookmarks(open: boolean): void {
   if (!open) window.scrollTo(0, bookmarksScrollY)
 }
 
+let itToolsScrollY = 0
+
+function renderItCount(): void {
+  const stats = textStats(ui.itCounterInput.value)
+  ui.itStatChars.textContent = String(stats.characters)
+  ui.itStatCharsNoSpaces.textContent = String(stats.charactersNoSpaces)
+  ui.itStatWords.textContent = String(stats.words)
+  ui.itStatLines.textContent = String(stats.lines)
+}
+
+function showItTools(open: boolean): void {
+  if (open) {
+    itToolsScrollY = window.scrollY
+    window.scrollTo(0, 0)
+    const header = document.querySelector('header')
+    if (header) ui.itToolsPage.style.top = `${header.getBoundingClientRect().bottom}px`
+  }
+  ui.itToolsPage.hidden = !open
+  ui.itToolsBack.hidden = !open
+  document.body.classList.toggle('it-tools-open', open)
+  syncPageInert()
+  if (open) ui.itToolsPage.scrollTop = 0
+  const target = open ? ui.itToolsBack : ui.openItTools
+  target.focus({ preventScroll: true })
+  if (!open) window.scrollTo(0, itToolsScrollY)
+}
+
+function generateItString(): void {
+  ui.itRandomOutput.value = generateRandomString({
+    length: Number(ui.itRandomLength.value),
+    lowercase: ui.itRandomLowercase.checked,
+    uppercase: ui.itRandomUppercase.checked,
+    numbers: ui.itRandomNumbers.checked,
+    symbols: ui.itRandomSymbols.checked,
+  })
+  ui.itRandomCopy.classList.remove('done')
+  ui.itRandomCopyLabel.textContent = 'Copy'
+}
+
+async function copyItText(
+  text: string,
+  button: HTMLButtonElement,
+  label: HTMLSpanElement,
+): Promise<void> {
+  if (!text) return
+  try {
+    await navigator.clipboard.writeText(text)
+    button.classList.add('done')
+    label.textContent = 'Copied'
+    window.setTimeout(() => {
+      button.classList.remove('done')
+      label.textContent = 'Copy'
+    }, 1500)
+  } catch {
+    // clipboard may be unavailable
+  }
+}
+
+function copyItString(): Promise<void> {
+  return copyItText(ui.itRandomOutput.value, ui.itRandomCopy, ui.itRandomCopyLabel)
+}
+
+function renderItJson(result: string | null): void {
+  if (result === null) {
+    ui.itJsonError.textContent = 'Invalid JSON'
+    ui.itJsonError.hidden = false
+    return
+  }
+  ui.itJsonError.textContent = ''
+  ui.itJsonError.hidden = true
+  ui.itJsonOutput.value = result
+  ui.itJsonCopy.disabled = !result
+  ui.itJsonCopy.classList.remove('done')
+  ui.itJsonCopyLabel.textContent = 'Copy'
+}
+
+function copyItJson(): Promise<void> {
+  return copyItText(ui.itJsonOutput.value, ui.itJsonCopy, ui.itJsonCopyLabel)
+}
+
 function removeShot(): void {
   shotDataUrl = null
   ui.shotCard.hidden = true
@@ -4382,6 +4492,14 @@ ui.openConsole.addEventListener('click', () => {
 ui.consoleBack.addEventListener('click', () => showConsole(false))
 ui.openBookmarks.addEventListener('click', () => showBookmarks(true))
 ui.bookmarksBack.addEventListener('click', () => showBookmarks(false))
+ui.openItTools.addEventListener('click', () => showItTools(true))
+ui.itToolsBack.addEventListener('click', () => showItTools(false))
+ui.itCounterInput.addEventListener('input', renderItCount)
+ui.itRandomGenerate.addEventListener('click', generateItString)
+ui.itRandomCopy.addEventListener('click', () => void copyItString())
+ui.itJsonFormat.addEventListener('click', () => renderItJson(formatJson(ui.itJsonInput.value)))
+ui.itJsonMinify.addEventListener('click', () => renderItJson(minifyJson(ui.itJsonInput.value)))
+ui.itJsonCopy.addEventListener('click', () => void copyItJson())
 // Key events inside an embedded page stay in that document, so mirror Escape there.
 for (const frame of [ui.consoleFrame, ui.dokuFrame]) {
   frame.addEventListener('load', () => {
@@ -4681,6 +4799,7 @@ renderPreset()
 void loadJarvisTasks()
 void loadAi()
 renderBookmarks()
+renderItCount()
 void browser.storage.local.get('qa:mail-login').then((stored) => {
   const saved = stored['qa:mail-login']
   if (typeof saved === 'string' && saved) ui.mailLogin.value = saved
