@@ -2,7 +2,6 @@ import { browser } from 'wxt/browser'
 import {
   arrowHead,
   boxBetween,
-  clampPoint,
   distanceToSegment,
   pointNearBoxEdge,
   translatePoints,
@@ -23,16 +22,25 @@ import {
   type ShotLayout,
   type ShotPlacement,
 } from '../../utils/shot-edit'
+import {
+  clampPointInBox,
+  clampShift,
+  contrastInk,
+  fitZoom,
+  intersectBox,
+  nextZoom,
+  stepNumber,
+} from '../../utils/editor-tools'
 
-type ShotDrawTool = 'arrow' | 'line' | 'box' | 'text' | 'blur'
-type ShotTool = 'select' | ShotDrawTool
+type ShotDrawTool = 'arrow' | 'line' | 'box' | 'redact' | 'text' | 'blur' | 'step'
+type ShotTool = 'select' | 'crop' | ShotDrawTool
 type ShotSource = {
   image: HTMLImageElement
   dataUrl: string
   filename: string
 }
 type ShotDragMark = {
-  tool: 'arrow' | 'line' | 'box'
+  tool: 'arrow' | 'line' | 'box' | 'redact'
   color: string
   level: number
   size: number
@@ -56,21 +64,42 @@ type ShotTextMark = {
   y: number
   text: string
 }
-type ShotMark = ShotDragMark | ShotBlurMark | ShotTextMark
+type ShotStepMark = {
+  tool: 'step'
+  color: string
+  level: number
+  size: number
+  x: number
+  y: number
+}
+type ShotMark = ShotDragMark | ShotBlurMark | ShotTextMark | ShotStepMark
 type MarkEditSnapshot = { level: number; size: number; color: string | null }
 type MarkPosition =
-  | { tool: 'arrow' | 'line' | 'box'; x1: number; y1: number; x2: number; y2: number }
+  | { tool: 'arrow' | 'line' | 'box' | 'redact'; x1: number; y1: number; x2: number; y2: number }
   | { tool: 'text'; x: number; y: number }
   | { tool: 'blur'; points: { x: number; y: number }[] }
+  | { tool: 'step'; x: number; y: number }
+type EditHistoryAction = {
+  type: 'edit'
+  mark: ShotMark
+  before: MarkEditSnapshot
+  after: MarkEditSnapshot
+}
 type HistoryAction =
   | { type: 'add'; mark: ShotMark }
-  | { type: 'edit'; mark: ShotMark; before: MarkEditSnapshot }
-  | { type: 'move'; mark: ShotMark; before: MarkPosition }
-  | { type: 'text'; mark: ShotTextMark; before: string }
-  | { type: 'photo'; placement: ShotPlacement; before: { x: number; y: number } }
-  | { type: 'resize'; placement: ShotPlacement; before: ShotPlacement }
+  | EditHistoryAction
+  | { type: 'move'; mark: ShotMark; before: MarkPosition; after: MarkPosition }
+  | { type: 'text'; mark: ShotTextMark; before: string; after: string }
+  | {
+      type: 'photo'
+      placement: ShotPlacement
+      before: { x: number; y: number }
+      after: { x: number; y: number }
+    }
+  | { type: 'resize'; placement: ShotPlacement; before: ShotPlacement; after: ShotPlacement }
+  | { type: 'crop'; before: Box | null; after: Box | null }
   | { type: 'remove'; mark: ShotMark; index: number }
-type ActiveEdit = { mark: ShotMark; control: 'size' | 'color' }
+type ActiveEdit = { mark: ShotMark; control: 'size' | 'color'; action: EditHistoryAction }
 type TextEdit = {
   mode: 'new' | 'edit'
   mark: ShotTextMark | null
@@ -107,7 +136,31 @@ type PhotoResizeDrag = {
   before: ShotPlacement
   moved: boolean
 }
+type CropDrag = {
+  pointerId: number
+  start: { x: number; y: number }
+  end: { x: number; y: number }
+}
+type PanDrag = {
+  pointerId: number
+  startX: number
+  startY: number
+  scrollLeft: number
+  scrollTop: number
+}
 const PHOTO_CORNERS: ShotCorner[] = ['nw', 'ne', 'sw', 'se']
+const FIT_PADDING = 20
+const TOOL_SHORTCUTS: Record<string, ShotTool> = {
+  a: 'arrow',
+  l: 'line',
+  b: 'box',
+  t: 'text',
+  r: 'redact',
+  p: 'blur',
+  n: 'step',
+  v: 'select',
+  c: 'crop',
+}
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id)
@@ -129,8 +182,14 @@ const ui = {
   size: el<HTMLInputElement>('size'),
   sizeValue: el<HTMLOutputElement>('size-value'),
   undo: el<HTMLButtonElement>('undo'),
+  redo: el<HTMLButtonElement>('redo'),
   reset: el<HTMLButtonElement>('reset'),
   removeSelected: el<HTMLButtonElement>('remove-selected'),
+  zoomOut: el<HTMLButtonElement>('zoom-out'),
+  zoomIn: el<HTMLButtonElement>('zoom-in'),
+  zoomFit: el<HTMLButtonElement>('zoom-fit'),
+  zoom100: el<HTMLButtonElement>('zoom-100'),
+  zoomValue: el<HTMLOutputElement>('zoom-value'),
   copy: el<HTMLButtonElement>('copy'),
   download: el<HTMLButtonElement>('download'),
   remove: el<HTMLButtonElement>('remove'),
@@ -150,10 +209,25 @@ let frameFilename = ''
 let blurCanvas: HTMLCanvasElement | null = null
 let marks: ShotMark[] = []
 let history: HistoryAction[] = []
+let redoHistory: HistoryAction[] = []
+let cropRect: Box | null = null
+let cropDrag: CropDrag | null = null
+let zoomMode: 'fit' | 'manual' = 'fit'
+let zoomScale = 1
+let panDrag: PanDrag | null = null
+let spaceHeld = false
 let activeEdit: ActiveEdit | null = null
 let textEdit: TextEdit | null = null
 let activeTool: ShotTool = 'arrow'
-const toolSizes: Record<ShotDrawTool, number> = { arrow: 2, line: 2, box: 2, text: 4, blur: 5 }
+const toolSizes: Record<ShotDrawTool, number> = {
+  arrow: 2,
+  line: 2,
+  box: 2,
+  redact: 2,
+  text: 4,
+  blur: 5,
+  step: 4,
+}
 let selectedMark: ShotMark | null = null
 let selectedPhoto: ShotPlacement | null = null
 let lastTextClick: { mark: ShotTextMark; time: number; x: number; y: number } | null = null
@@ -184,6 +258,163 @@ function clearStatus(): void {
     statusTimer = null
   }
   ui.status.hidden = true
+}
+
+function fullFrame(): Box {
+  if (!layout) return { x: 0, y: 0, width: 0, height: 0 }
+  return { x: 0, y: 0, width: layout.width, height: layout.height }
+}
+
+function activeView(): Box {
+  return cropRect ?? fullFrame()
+}
+
+function sameBox(a: Box | null, b: Box | null): boolean {
+  if (a === b) return true
+  if (!a || !b) return false
+  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
+}
+
+function setCanvasBitmapSize(): void {
+  const view = activeView()
+  ui.canvas.width = Math.max(1, Math.round(view.width))
+  ui.canvas.height = Math.max(1, Math.round(view.height))
+}
+
+function updateMeta(): void {
+  if (!layout) return
+  const view = activeView()
+  const size = `${Math.round(view.width).toLocaleString('en-US')} × ${Math.round(view.height).toLocaleString('en-US')}`
+  const first = sources[0]
+  const detail =
+    sources.length > 1 ? `${sources.length} images` : imageTypeLabel(first?.dataUrl ?? '')
+  ui.meta.textContent = `${size} • ${detail}${cropRect ? ' • cropped' : ''}`
+}
+
+function fitScale(): number {
+  if (!layout) return 1
+  return fitZoom(activeView(), ui.stage.clientWidth, ui.stage.clientHeight, FIT_PADDING)
+}
+
+function currentZoom(): number {
+  if (!layout) return 1
+  return zoomMode === 'fit' ? fitScale() : zoomScale
+}
+
+function syncZoomControls(scale = currentZoom()): void {
+  const hasLayout = !!layout
+  ui.zoomOut.disabled = !hasLayout
+  ui.zoomIn.disabled = !hasLayout
+  ui.zoomFit.disabled = !hasLayout
+  ui.zoom100.disabled = !hasLayout
+  ui.zoomValue.textContent = hasLayout ? `${Math.round(scale * 100)}%` : '100%'
+  const fitActive = zoomMode === 'fit'
+  const actualActive = zoomMode === 'manual' && Math.abs(zoomScale - 1) < 0.001
+  ui.zoomFit.setAttribute('aria-pressed', String(fitActive))
+  ui.zoom100.setAttribute('aria-pressed', String(actualActive))
+}
+
+function applyZoom(): void {
+  if (!layout) {
+    syncZoomControls(1)
+    return
+  }
+  const view = activeView()
+  const sizeCanvas = (scale: number): void => {
+    ui.canvas.style.width = `${Math.max(1, Math.round(view.width * scale))}px`
+    ui.canvas.style.height = `${Math.max(1, Math.round(view.height * scale))}px`
+  }
+  let scale = currentZoom()
+  sizeCanvas(scale)
+  if (zoomMode === 'fit') {
+    // Scrollbars can disappear after shrinking; measure once more so Fit fills the freed space.
+    const remeasured = currentZoom()
+    if (Math.abs(remeasured - scale) > 1e-6) {
+      scale = remeasured
+      sizeCanvas(scale)
+    }
+  }
+  syncZoomControls(scale)
+  syncTextEditor()
+  draw()
+}
+
+function zoomBy(direction: 'in' | 'out'): void {
+  if (!layout) return
+  const current = currentZoom()
+  const fit = fitScale()
+  const next = nextZoom(current, direction, fit)
+  if (direction === 'out' && next >= current - 1e-6) return
+  zoomScale = next
+  zoomMode = 'manual'
+  applyZoom()
+}
+
+function zoomToFit(): void {
+  if (!layout) return
+  zoomMode = 'fit'
+  ui.stage.scrollLeft = 0
+  ui.stage.scrollTop = 0
+  applyZoom()
+}
+
+function zoomToActual(): void {
+  if (!layout) return
+  zoomMode = 'manual'
+  zoomScale = 1
+  applyZoom()
+}
+
+function normalizeCropBox(
+  start: { x: number; y: number },
+  end: { x: number; y: number },
+  bounds: Box,
+): Box | null {
+  const x1 = Math.round(Math.max(bounds.x, Math.min(start.x, end.x)))
+  const y1 = Math.round(Math.max(bounds.y, Math.min(start.y, end.y)))
+  const x2 = Math.round(Math.min(bounds.x + bounds.width, Math.max(start.x, end.x)))
+  const y2 = Math.round(Math.min(bounds.y + bounds.height, Math.max(start.y, end.y)))
+  if (x2 - x1 < 6 || y2 - y1 < 6) return null
+  return { x: x1, y: y1, width: x2 - x1, height: y2 - y1 }
+}
+
+function cancelCropDrag(): void {
+  if (!cropDrag) return
+  const pointerId = cropDrag.pointerId
+  cropDrag = null
+  if (ui.canvas.hasPointerCapture(pointerId)) ui.canvas.releasePointerCapture(pointerId)
+}
+
+function startPan(event: PointerEvent): void {
+  if (!layout) return
+  event.preventDefault()
+  commitTextEdit()
+  closeEdit()
+  cancelDragWork()
+  ui.canvas.focus({ preventScroll: true })
+  panDrag = {
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+    scrollLeft: ui.stage.scrollLeft,
+    scrollTop: ui.stage.scrollTop,
+  }
+  ui.canvas.setPointerCapture(event.pointerId)
+  ui.canvas.classList.add('is-panning')
+}
+
+function endPan(pointerId?: number, restore = false): void {
+  if (!panDrag || (pointerId !== undefined && pointerId !== panDrag.pointerId)) return
+  const current = panDrag
+  panDrag = null
+  if (restore) {
+    ui.stage.scrollLeft = current.scrollLeft
+    ui.stage.scrollTop = current.scrollTop
+  }
+  ui.canvas.classList.remove('is-panning')
+  if (ui.canvas.hasPointerCapture(current.pointerId)) {
+    ui.canvas.releasePointerCapture(current.pointerId)
+  }
 }
 
 // A small copy of the composed frame is the source for the blur tool. Redrawing
@@ -224,6 +455,9 @@ function toolSizePixels(tool: ShotDrawTool, rawLevel = toolSizes[tool]): number 
   if (tool === 'blur') {
     return Math.max(level, Math.round((width * level) / 300))
   }
+  if (tool === 'step') {
+    return Math.max(20, Math.round((width * level) / 140))
+  }
   return Math.max(level, Math.round((width * level) / 600))
 }
 
@@ -235,7 +469,7 @@ function syncSizeControl(): void {
       level = selectedMark.level
       tool = selectedMark.tool
     }
-  } else {
+  } else if (activeTool !== 'crop') {
     level = toolSizes[activeTool]
     tool = activeTool
     toolSizes[activeTool] = Math.min(10, Math.max(1, Math.round(level)))
@@ -245,15 +479,22 @@ function syncSizeControl(): void {
   ui.size.max = '10'
   ui.size.value = String(level)
   ui.sizeValue.textContent = String(level)
-  ui.size.setAttribute('aria-label', `${tool ?? 'annotation'} size`)
+  const label = tool === 'blur' ? 'pixelate' : tool
+  ui.size.setAttribute('aria-label', `${label ?? 'annotation'} size`)
 }
 
 function syncSelectionControls(): void {
   syncSizeControl()
   const selecting = activeTool === 'select'
   ui.removeSelected.disabled = !(selecting && selectedMark)
-  ui.size.disabled = selecting && !selectedMark
-  ui.color.disabled = selecting && (!selectedMark || selectedMark.tool === 'blur')
+  ui.size.disabled =
+    activeTool === 'crop' ||
+    activeTool === 'redact' ||
+    (selecting && (!selectedMark || selectedMark.tool === 'redact'))
+  ui.color.disabled =
+    activeTool === 'blur' ||
+    activeTool === 'crop' ||
+    (selecting && (!selectedMark || selectedMark.tool === 'blur'))
   if (selecting && selectedMark && selectedMark.tool !== 'blur') {
     ui.color.value = selectedMark.color
   }
@@ -263,8 +504,10 @@ function resetToolSizes(): void {
   toolSizes.arrow = 2
   toolSizes.line = 2
   toolSizes.box = 2
+  toolSizes.redact = 2
   toolSizes.text = 4
   toolSizes.blur = 5
+  toolSizes.step = 4
   syncSelectionControls()
 }
 
@@ -276,15 +519,41 @@ function snapshotMark(mark: ShotMark): MarkEditSnapshot {
   }
 }
 
+function recordHistory(action: HistoryAction): void {
+  history.push(action)
+  redoHistory = []
+  ui.undo.disabled = false
+  ui.redo.disabled = true
+}
+
+function applyEditSnapshot(mark: ShotMark, snapshot: MarkEditSnapshot): void {
+  mark.level = snapshot.level
+  mark.size = snapshot.size
+  if (snapshot.color !== null && mark.tool !== 'blur') mark.color = snapshot.color
+}
+
+function sameEditSnapshot(a: MarkEditSnapshot, b: MarkEditSnapshot): boolean {
+  return a.level === b.level && a.size === b.size && a.color === b.color
+}
+
 function closeEdit(): void {
+  if (!activeEdit) return
+  const action = activeEdit.action
+  action.after = snapshotMark(action.mark)
   activeEdit = null
+  if (!sameEditSnapshot(action.before, action.after)) recordHistory(action)
 }
 
 function beginEdit(mark: ShotMark, control: 'size' | 'color'): void {
   if (activeEdit && activeEdit.mark === mark && activeEdit.control === control) return
-  const before = snapshotMark(mark)
-  activeEdit = { mark, control }
-  history.push({ type: 'edit', mark, before })
+  closeEdit()
+  const action: EditHistoryAction = {
+    type: 'edit',
+    mark,
+    before: snapshotMark(mark),
+    after: snapshotMark(mark),
+  }
+  activeEdit = { mark, control, action }
 }
 
 function snapshotPosition(mark: ShotMark): MarkPosition {
@@ -292,10 +561,36 @@ function snapshotPosition(mark: ShotMark): MarkPosition {
     return { tool: 'blur', points: mark.points.map((item) => ({ x: item.x, y: item.y })) }
   }
   if (mark.tool === 'text') return { tool: 'text', x: mark.x, y: mark.y }
+  if (mark.tool === 'step') return { tool: 'step', x: mark.x, y: mark.y }
   return { tool: mark.tool, x1: mark.x1, y1: mark.y1, x2: mark.x2, y2: mark.y2 }
 }
 
+function samePosition(a: MarkPosition, b: MarkPosition): boolean {
+  if (a.tool !== b.tool) return false
+  if (a.tool === 'blur') {
+    if (b.tool !== 'blur' || a.points.length !== b.points.length) return false
+    return a.points.every((point, index) => {
+      const other = b.points[index]
+      return !!other && point.x === other.x && point.y === other.y
+    })
+  }
+  if (a.tool === 'text' || a.tool === 'step') {
+    if (b.tool !== a.tool) return false
+    return a.x === b.x && a.y === b.y
+  }
+  if (b.tool !== 'arrow' && b.tool !== 'line' && b.tool !== 'box' && b.tool !== 'redact') {
+    return false
+  }
+  return a.x1 === b.x1 && a.y1 === b.y1 && a.x2 === b.x2 && a.y2 === b.y2
+}
+
 function applyPosition(mark: ShotMark, before: MarkPosition, dx: number, dy: number): void {
+  if (mark.tool === 'step') {
+    if (before.tool !== 'step') return
+    mark.x = before.x + dx
+    mark.y = before.y + dy
+    return
+  }
   if (mark.tool === 'blur') {
     if (before.tool !== 'blur') return
     mark.points = translatePoints(before.points, dx, dy)
@@ -307,7 +602,15 @@ function applyPosition(mark: ShotMark, before: MarkPosition, dx: number, dy: num
     mark.y = before.y + dy
     return
   }
-  if (before.tool !== 'arrow' && before.tool !== 'line' && before.tool !== 'box') return
+  if (
+    before.tool !== 'arrow' &&
+    before.tool !== 'line' &&
+    before.tool !== 'box' &&
+    before.tool !== 'redact'
+  ) {
+    return
+  }
+  if (before.tool !== mark.tool) return
   mark.x1 = before.x1 + dx
   mark.y1 = before.y1 + dy
   mark.x2 = before.x2 + dx
@@ -320,6 +623,15 @@ function cancelMoveDrag(): void {
   const pointerId = moveDrag.pointerId
   moveDrag = null
   if (ui.canvas.hasPointerCapture(pointerId)) ui.canvas.releasePointerCapture(pointerId)
+}
+
+function cancelDragWork(): void {
+  cancelMoveDrag()
+  cancelPhotoDrag()
+  cancelPhotoResize()
+  cancelCropDrag()
+  endPan(undefined, true)
+  drag = null
 }
 
 function cancelPhotoDrag(): void {
@@ -410,9 +722,51 @@ function paintMark(ctx: CanvasRenderingContext2D, mark: ShotMark): void {
       ctx.restore()
       return
     }
+    if (!layout) {
+      ctx.restore()
+      return
+    }
     ctx.clip(blurBrushPath(mark))
     ctx.imageSmoothingEnabled = false
-    ctx.drawImage(blurCanvas, 0, 0, ui.canvas.width, ui.canvas.height)
+    ctx.drawImage(blurCanvas, 0, 0, layout.width, layout.height)
+    ctx.restore()
+    return
+  }
+
+  if (mark.tool === 'redact') {
+    const box = boxBetween(mark.x1, mark.y1, mark.x2, mark.y2)
+    ctx.fillStyle = mark.color
+    ctx.fillRect(box.x, box.y, box.width, box.height)
+    ctx.restore()
+    return
+  }
+
+  if (mark.tool === 'step') {
+    const radius = Math.max(1, mark.size / 2)
+    const ink = contrastInk(mark.color)
+    const border = Math.max(2, mark.size * 0.1)
+    ctx.beginPath()
+    ctx.arc(mark.x, mark.y, radius, 0, Math.PI * 2)
+    ctx.fillStyle = mark.color
+    ctx.fill()
+    ctx.beginPath()
+    ctx.arc(mark.x, mark.y, Math.max(0.5, radius - border / 2), 0, Math.PI * 2)
+    ctx.lineWidth = border
+    ctx.strokeStyle = ink
+    ctx.stroke()
+    const label = String(stepNumber(marks, mark))
+    let fontSize = Math.max(1, mark.size * 0.55)
+    ctx.font = `700 ${fontSize}px Inter, system-ui, sans-serif`
+    const measured = ctx.measureText(label).width
+    const maxWidth = mark.size * 0.7
+    if (measured > maxWidth && measured > 0) {
+      fontSize = Math.max(1, fontSize * (maxWidth / measured))
+      ctx.font = `700 ${fontSize}px Inter, system-ui, sans-serif`
+    }
+    ctx.fillStyle = ink
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(label, mark.x, mark.y)
     ctx.restore()
     return
   }
@@ -442,7 +796,7 @@ function paintMark(ctx: CanvasRenderingContext2D, mark: ShotMark): void {
 }
 
 function selectionPadding(): number {
-  return Math.max(4, ui.canvas.width / 400)
+  return 4 / Math.max(0.01, currentZoom())
 }
 
 function expandBox(box: Box, pad: number): Box {
@@ -486,44 +840,78 @@ function textBox(mark: ShotTextMark): Box {
   }
 }
 
-function markBounds(mark: ShotMark): Box {
-  const pad = selectionPadding()
-  if (mark.tool === 'arrow') {
+function positionExtent(mark: ShotMark, position: MarkPosition): Box {
+  if (position.tool === 'arrow') {
     return boundsOfPoints(
       [
-        { x: mark.x1, y: mark.y1 },
-        { x: mark.x2, y: mark.y2 },
-        ...arrowHead(mark.x1, mark.y1, mark.x2, mark.y2, mark.size * 3.2).map(
-          ([x, y]) => ({ x, y }),
-        ),
+        { x: position.x1, y: position.y1 },
+        { x: position.x2, y: position.y2 },
+        ...arrowHead(
+          position.x1,
+          position.y1,
+          position.x2,
+          position.y2,
+          mark.size * 3.2,
+        ).map(([x, y]) => ({ x, y })),
       ],
-      mark.size / 2 + pad,
+      mark.size / 2,
     )
   }
-  if (mark.tool === 'line') {
-    return expandBox(boxBetween(mark.x1, mark.y1, mark.x2, mark.y2), mark.size / 2 + pad)
+  if (position.tool === 'line' || position.tool === 'box') {
+    return expandBox(
+      boxBetween(position.x1, position.y1, position.x2, position.y2),
+      mark.size / 2,
+    )
   }
-  if (mark.tool === 'box') {
-    return expandBox(boxBetween(mark.x1, mark.y1, mark.x2, mark.y2), mark.size / 2 + pad)
+  if (position.tool === 'redact') {
+    return boxBetween(position.x1, position.y1, position.x2, position.y2)
   }
-  if (mark.tool === 'text') {
-    return expandBox(textBox(mark), pad)
+  if (position.tool === 'text') {
+    return expandBox(
+      {
+        x: position.x,
+        y: position.y,
+        width: measureTextWidth(mark.tool === 'text' ? mark.text : '', mark.size),
+        height: mark.size * 1.2,
+      },
+      Math.max(2, mark.size / 7) / 2,
+    )
   }
-  if (mark.tool === 'blur') {
-    return boundsOfPoints(mark.points, mark.size / 2 + pad)
+  if (position.tool === 'blur') {
+    if (position.points.length === 0) return { x: 0, y: 0, width: 0, height: 0 }
+    return boundsOfPoints(position.points, mark.size / 2)
+  }
+  if (position.tool === 'step') {
+    return {
+      x: position.x - mark.size / 2,
+      y: position.y - mark.size / 2,
+      width: mark.size,
+      height: mark.size,
+    }
   }
   return { x: 0, y: 0, width: 0, height: 0 }
+}
+
+function markExtent(mark: ShotMark): Box {
+  return positionExtent(mark, snapshotPosition(mark))
+}
+
+function markBounds(mark: ShotMark): Box {
+  return expandBox(markExtent(mark), selectionPadding())
 }
 
 function drawSelection(ctx: CanvasRenderingContext2D): void {
   if (!selectedMark || activeTool !== 'select') return
   const box = markBounds(selectedMark)
-  const dash = Math.max(6, ui.canvas.width / 140)
-  const width = Math.max(2, ui.canvas.width / 500)
+  const view = activeView()
+  const zoom = Math.max(0.01, currentZoom())
+  const dash = 6 / zoom
+  const width = 2 / zoom
   ctx.save()
+  ctx.translate(-view.x, -view.y)
   ctx.setLineDash([dash, dash * 0.65])
   ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)'
-  ctx.lineWidth = width + Math.max(2, width)
+  ctx.lineWidth = width * 2
   ctx.strokeRect(box.x, box.y, box.width, box.height)
   ctx.strokeStyle = '#c4b5fd'
   ctx.lineWidth = width
@@ -532,29 +920,44 @@ function drawSelection(ctx: CanvasRenderingContext2D): void {
 }
 
 function photoHandleSize(): number {
-  const rect = ui.canvas.getBoundingClientRect()
-  const scale = rect.width > 0 ? ui.canvas.width / rect.width : 1
-  return Math.max(ui.canvas.width / 80, 11 * scale)
+  return 11 / Math.max(0.01, currentZoom())
+}
+
+function photoHandles(
+  place: ShotPlacement,
+): { corner: ShotCorner; center: { x: number; y: number } }[] {
+  const view = activeView()
+  const visible = intersectBox(place, view)
+  if (visible.width <= 0 || visible.height <= 0) return []
+  return PHOTO_CORNERS.map((corner) => {
+    const raw = cornerPoint(place, corner)
+    return { corner, center: clampPointInBox(raw.x, raw.y, view) }
+  })
 }
 
 function drawPhotoSelection(ctx: CanvasRenderingContext2D): void {
   if (activeTool !== 'select' || !selectedPhoto || !layout) return
   if (!layout.placements.includes(selectedPhoto)) return
   const place = selectedPhoto
-  const lineWidth = Math.max(2, ui.canvas.width / 500)
+  const handles = photoHandles(place)
+  if (handles.length === 0) return
+  const view = activeView()
+  const bounds = intersectBox(place, view)
+  const zoom = Math.max(0.01, currentZoom())
+  const lineWidth = 2 / zoom
   const side = photoHandleSize()
   ctx.save()
+  ctx.translate(-view.x, -view.y)
   ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)'
-  ctx.lineWidth = lineWidth + 2
-  ctx.strokeRect(place.x, place.y, place.width, place.height)
+  ctx.lineWidth = lineWidth * 2
+  ctx.strokeRect(bounds.x, bounds.y, bounds.width, bounds.height)
   ctx.strokeStyle = '#38bdf8'
   ctx.lineWidth = lineWidth
-  ctx.strokeRect(place.x, place.y, place.width, place.height)
+  ctx.strokeRect(bounds.x, bounds.y, bounds.width, bounds.height)
   ctx.fillStyle = '#38bdf8'
   ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)'
-  ctx.lineWidth = Math.max(1.5, lineWidth / 1.5)
-  for (const corner of PHOTO_CORNERS) {
-    const center = cornerPoint(place, corner)
+  ctx.lineWidth = 1.5 / zoom
+  for (const { center } of handles) {
     const left = center.x - side / 2
     const top = center.y - side / 2
     ctx.fillRect(left, top, side, side)
@@ -574,8 +977,11 @@ function measureTextWidth(text: string, size: number): number {
 }
 
 function paintBase(ctx: CanvasRenderingContext2D): void {
-  ctx.clearRect(0, 0, ui.canvas.width, ui.canvas.height)
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
   if (!layout) return
+  const view = activeView()
+  ctx.save()
+  ctx.translate(-view.x, -view.y)
   if (layout.background) {
     ctx.fillStyle = layout.background
     ctx.fillRect(0, 0, layout.width, layout.height)
@@ -590,6 +996,31 @@ function paintBase(ctx: CanvasRenderingContext2D): void {
     if (textEdit?.mode === 'edit' && textEdit.mark === mark) continue
     paintMark(ctx, mark)
   }
+  ctx.restore()
+}
+
+function drawCropOverlay(ctx: CanvasRenderingContext2D): void {
+  if (activeTool !== 'crop' || !cropDrag) return
+  const view = activeView()
+  const x = Math.max(view.x, Math.min(cropDrag.start.x, cropDrag.end.x))
+  const y = Math.max(view.y, Math.min(cropDrag.start.y, cropDrag.end.y))
+  const right = Math.min(view.x + view.width, Math.max(cropDrag.start.x, cropDrag.end.x))
+  const bottom = Math.min(view.y + view.height, Math.max(cropDrag.start.y, cropDrag.end.y))
+  const width = Math.max(0, right - x)
+  const height = Math.max(0, bottom - y)
+  const zoom = Math.max(0.01, currentZoom())
+  ctx.save()
+  ctx.translate(-view.x, -view.y)
+  ctx.fillStyle = 'rgba(4, 7, 14, 0.62)'
+  ctx.fillRect(view.x, view.y, view.width, Math.max(0, y - view.y))
+  ctx.fillRect(view.x, bottom, view.width, Math.max(0, view.y + view.height - bottom))
+  ctx.fillRect(view.x, y, Math.max(0, x - view.x), height)
+  ctx.fillRect(right, y, Math.max(0, view.x + view.width - right), height)
+  ctx.strokeStyle = '#c4b5fd'
+  ctx.lineWidth = 2 / zoom
+  ctx.setLineDash([8 / zoom, 5 / zoom])
+  ctx.strokeRect(x, y, width, height)
+  ctx.restore()
 }
 
 function draw(): void {
@@ -604,20 +1035,26 @@ function draw(): void {
     syncSelectionControls()
   }
   paintBase(ctx)
-  if (drag) paintMark(ctx, drag.mark)
+  if (drag) {
+    const view = activeView()
+    ctx.save()
+    ctx.translate(-view.x, -view.y)
+    paintMark(ctx, drag.mark)
+    ctx.restore()
+  }
   drawSelection(ctx)
   drawPhotoSelection(ctx)
-  const empty = marks.length === 0
+  drawCropOverlay(ctx)
+  const empty = marks.length === 0 && !cropRect
   ui.undo.disabled = history.length === 0
+  ui.redo.disabled = redoHistory.length === 0
   ui.reset.disabled = empty
   ui.remove.disabled = sources.length === 0
   ui.removeSelected.disabled = !(activeTool === 'select' && selectedMark)
 }
 
 function hitTolerance(): number {
-  const rect = ui.canvas.getBoundingClientRect()
-  const scale = rect.width > 0 ? ui.canvas.width / rect.width : 1
-  return Math.max(6, 8 * scale)
+  return 8 / Math.max(0.01, currentZoom())
 }
 
 function hitTestMark(mark: ShotMark, point: { x: number; y: number }, tolerance: number): boolean {
@@ -633,6 +1070,15 @@ function hitTestMark(mark: ShotMark, point: { x: number; y: number }, tolerance:
       point,
       Math.max(tolerance, mark.size / 2),
     )
+  }
+  if (mark.tool === 'redact') {
+    return boxContains(
+      expandBox(boxBetween(mark.x1, mark.y1, mark.x2, mark.y2), tolerance),
+      point,
+    )
+  }
+  if (mark.tool === 'step') {
+    return Math.hypot(point.x - mark.x, point.y - mark.y) <= mark.size / 2 + tolerance
   }
   if (mark.tool === 'text') {
     return boxContains(expandBox(textBox(mark), tolerance), point)
@@ -679,8 +1125,7 @@ function photoHandleAt(point: { x: number; y: number }): {
   if (activeTool !== 'select' || !selectedPhoto || !layout) return null
   if (!layout.placements.includes(selectedPhoto)) return null
   const half = photoHandleSize() / 2 + hitTolerance() / 2
-  for (const corner of PHOTO_CORNERS) {
-    const center = cornerPoint(selectedPhoto, corner)
+  for (const { corner, center } of photoHandles(selectedPhoto)) {
     if (
       point.x >= center.x - half &&
       point.x <= center.x + half &&
@@ -695,21 +1140,46 @@ function photoHandleAt(point: { x: number; y: number }): {
 
 function rawPoint(event: { clientX: number; clientY: number }): { x: number; y: number } {
   const rect = ui.canvas.getBoundingClientRect()
+  const left = rect.left + ui.canvas.clientLeft
+  const top = rect.top + ui.canvas.clientTop
+  const width = ui.canvas.clientWidth || rect.width
+  const height = ui.canvas.clientHeight || rect.height
+  const view = activeView()
+  if (width <= 0 || height <= 0 || view.width <= 0 || view.height <= 0) return { x: 0, y: 0 }
   return {
-    x: ((event.clientX - rect.left) / rect.width) * ui.canvas.width,
-    y: ((event.clientY - rect.top) / rect.height) * ui.canvas.height,
+    x: view.x + ((event.clientX - left) / width) * view.width,
+    y: view.y + ((event.clientY - top) / height) * view.height,
   }
 }
 
 function point(event: { clientX: number; clientY: number }): { x: number; y: number } {
-  const next = rawPoint(event)
-  return clampPoint(next.x, next.y, ui.canvas.width, ui.canvas.height)
+  const raw = rawPoint(event)
+  return clampPointInBox(raw.x, raw.y, activeView())
 }
 
 function moveThreshold(): number {
-  const rect = ui.canvas.getBoundingClientRect()
-  const scale = rect.width > 0 ? ui.canvas.width / rect.width : 1
-  return Math.max(2, 3 * scale)
+  return 3 / Math.max(0.01, currentZoom())
+}
+
+function clampMoveShift(
+  mark: ShotMark,
+  before: MarkPosition,
+  dx: number,
+  dy: number,
+): { x: number; y: number } {
+  return clampShift(positionExtent(mark, before), dx, dy, activeView())
+}
+
+function clampStepCenter(x: number, y: number, radius: number): { x: number; y: number } {
+  const view = activeView()
+  const fit = (value: number, min: number, max: number): number => {
+    if (max - min < radius * 2) return (min + max) / 2
+    return Math.min(Math.max(value, min + radius), max - radius)
+  }
+  return {
+    x: fit(x, view.x, view.x + view.width),
+    y: fit(y, view.y, view.y + view.height),
+  }
 }
 
 function syncTextEditor(): void {
@@ -717,14 +1187,15 @@ function syncTextEditor(): void {
   const canvas = ui.canvas
   const edit = textEdit
   const value = ui.textEditor.value
-  const scaleX = canvas.width > 0 ? canvas.clientWidth / canvas.width : 1
-  const scaleY = canvas.height > 0 ? canvas.clientHeight / canvas.height : 1
+  const view = activeView()
+  const scaleX = canvas.clientWidth > 0 ? canvas.clientWidth / canvas.width : 1
+  const scaleY = canvas.clientHeight > 0 ? canvas.clientHeight / canvas.height : 1
   const target =
     edit.mode === 'edit' && edit.mark
       ? { color: edit.mark.color, size: edit.mark.size, x: edit.mark.x, y: edit.mark.y }
       : { color: edit.color, size: edit.size, x: edit.x, y: edit.y }
-  const left = canvas.offsetLeft + canvas.clientLeft + target.x * scaleX
-  const top = canvas.offsetTop + canvas.clientTop + target.y * scaleY
+  const left = canvas.offsetLeft + canvas.clientLeft + (target.x - view.x) * scaleX
+  const top = canvas.offsetTop + canvas.clientTop + (target.y - view.y) * scaleY
   const fontSize = Math.max(1, target.size * scaleY)
   const textWidth = measureTextWidth(value, target.size) * scaleX
   const lineHeight = Math.max(fontSize * 1.2, fontSize + 4)
@@ -763,7 +1234,7 @@ function commitTextEdit(): void {
         text: value,
       }
       marks.push(mark)
-      history.push({ type: 'add', mark })
+      recordHistory({ type: 'add', mark })
     }
     draw()
     return
@@ -779,7 +1250,7 @@ function commitTextEdit(): void {
   } else {
     mark.text = value
     if (value !== edit.beforeText) {
-      history.push({ type: 'text', mark, before: edit.beforeText })
+      recordHistory({ type: 'text', mark, before: edit.beforeText, after: value })
     }
   }
   syncSelectionControls()
@@ -846,9 +1317,7 @@ function startMarkTextEdit(mark: ShotTextMark): void {
 
 function selectTool(tool: ShotTool): void {
   commitTextEdit()
-  cancelMoveDrag()
-  cancelPhotoDrag()
-  cancelPhotoResize()
+  cancelDragWork()
   closeEdit()
   lastTextClick = null
   activeTool = tool
@@ -865,11 +1334,83 @@ function selectTool(tool: ShotTool): void {
   if (layout) draw()
 }
 
+function applyHistory(action: HistoryAction, direction: 'undo' | 'redo'): void {
+  // History steps can change crop geometry, so any active pointer work is cancelled first.
+  const undoStep = direction === 'undo'
+  if (action.type === 'add') {
+    if (undoStep) {
+      const index = marks.indexOf(action.mark)
+      if (index !== -1) marks.splice(index, 1)
+      if (selectedMark === action.mark) selectedMark = null
+    } else if (!marks.includes(action.mark)) {
+      marks.push(action.mark)
+    }
+    return
+  }
+  if (action.type === 'remove') {
+    if (undoStep) {
+      if (!marks.includes(action.mark)) {
+        marks.splice(Math.min(action.index, marks.length), 0, action.mark)
+      }
+    } else {
+      const index = marks.indexOf(action.mark)
+      if (index !== -1) marks.splice(index, 1)
+      if (selectedMark === action.mark) selectedMark = null
+    }
+    return
+  }
+  if (action.type === 'edit') {
+    applyEditSnapshot(action.mark, undoStep ? action.before : action.after)
+    return
+  }
+  if (action.type === 'text') {
+    action.mark.text = undoStep ? action.before : action.after
+    return
+  }
+  if (action.type === 'move') {
+    applyPosition(action.mark, undoStep ? action.before : action.after, 0, 0)
+    return
+  }
+  if (action.type === 'crop') {
+    cropRect = undoStep ? action.before : action.after
+    cancelCropDrag()
+    selectedMark = null
+    selectedPhoto = null
+    zoomMode = 'fit'
+    ui.stage.scrollLeft = 0
+    ui.stage.scrollTop = 0
+    setCanvasBitmapSize()
+    updateMeta()
+    applyZoom()
+    return
+  }
+  if (action.type === 'resize') {
+    const target = undoStep ? action.before : action.after
+    action.placement.x = target.x
+    action.placement.y = target.y
+    action.placement.width = target.width
+    action.placement.height = target.height
+    if (layout) blurCanvas = pixelCanvas(sources, layout)
+    return
+  }
+  const target = undoStep ? action.before : action.after
+  action.placement.x = target.x
+  action.placement.y = target.y
+  if (layout) blurCanvas = pixelCanvas(sources, layout)
+}
+
+function finishHistoryStep(): void {
+  if (selectedMark && !marks.includes(selectedMark)) selectedMark = null
+  if (selectedPhoto && (!layout || !layout.placements.includes(selectedPhoto))) {
+    selectedPhoto = null
+  }
+  syncSelectionControls()
+  draw()
+}
+
 function undo(): void {
   commitTextEdit()
-  cancelMoveDrag()
-  cancelPhotoDrag()
-  cancelPhotoResize()
+  cancelDragWork()
   closeEdit()
   lastTextClick = null
   const action = history.pop()
@@ -877,38 +1418,24 @@ function undo(): void {
     draw()
     return
   }
-  if (action.type === 'add') {
-    const index = marks.indexOf(action.mark)
-    if (index !== -1) marks.splice(index, 1)
-    if (selectedMark === action.mark) selectedMark = null
-  } else if (action.type === 'edit') {
-    action.mark.level = action.before.level
-    action.mark.size = action.before.size
-    if (action.before.color !== null && action.mark.tool !== 'blur') {
-      action.mark.color = action.before.color
-    }
-  } else if (action.type === 'text') {
-    action.mark.text = action.before
-  } else if (action.type === 'resize') {
-    action.placement.x = action.before.x
-    action.placement.y = action.before.y
-    action.placement.width = action.before.width
-    action.placement.height = action.before.height
-    if (layout) blurCanvas = pixelCanvas(sources, layout)
-  } else if (action.type === 'photo') {
-    action.placement.x = action.before.x
-    action.placement.y = action.before.y
-    if (layout) blurCanvas = pixelCanvas(sources, layout)
-  } else if (action.type === 'remove') {
-    marks.splice(Math.min(action.index, marks.length), 0, action.mark)
-  } else {
-    applyPosition(action.mark, action.before, 0, 0)
+  redoHistory.push(action)
+  applyHistory(action, 'undo')
+  finishHistoryStep()
+}
+
+function redo(): void {
+  commitTextEdit()
+  cancelDragWork()
+  closeEdit()
+  lastTextClick = null
+  const action = redoHistory.pop()
+  if (!action) {
+    draw()
+    return
   }
-  if (selectedPhoto && (!layout || !layout.placements.includes(selectedPhoto))) {
-    selectedPhoto = null
-  }
-  syncSelectionControls()
-  draw()
+  history.push(action)
+  applyHistory(action, 'redo')
+  finishHistoryStep()
 }
 
 function removeSelected(): void {
@@ -928,23 +1455,16 @@ function removeSelected(): void {
     return
   }
   marks.splice(index, 1)
-  history.push({ type: 'remove', mark, index })
+  recordHistory({ type: 'remove', mark, index })
   selectedMark = null
   syncSelectionControls()
   draw()
 }
 
-// Scale the canvas to the available stage, keeping the full-resolution bitmap
-// for export. Pointer coordinates are mapped from the CSS box, so either size
-// draws in the right place.
+// The canvas bitmap stays at crop resolution; CSS size applies zoom, so pointer
+// coordinates map from the content box while export keeps native pixels.
 function fitCanvas(): void {
-  if (!layout) return
-  const width = Math.max(1, ui.stage.clientWidth - 36)
-  const height = Math.max(1, ui.stage.clientHeight - 36)
-  const scale = Math.min(1, width / layout.width, height / layout.height)
-  ui.canvas.style.width = `${Math.max(1, Math.round(layout.width * scale))}px`
-  ui.canvas.style.height = `${Math.max(1, Math.round(layout.height * scale))}px`
-  syncTextEditor()
+  applyZoom()
 }
 
 function decodeImage(dataUrl: string): Promise<HTMLImageElement> {
@@ -965,17 +1485,22 @@ function applySources(
   cancelMoveDrag()
   cancelPhotoDrag()
   cancelPhotoResize()
+  cancelCropDrag()
+  endPan()
   closeEdit()
   lastTextClick = null
   sources = nextSources
   layout = nextLayout
+  cropRect = null
+  zoomMode = 'fit'
+  zoomScale = 1
   marks = []
   history = []
+  redoHistory = []
   selectedMark = null
   selectedPhoto = null
   drag = null
-  ui.canvas.width = nextLayout.width
-  ui.canvas.height = nextLayout.height
+  setCanvasBitmapSize()
   resetToolSizes()
   blurCanvas = pixelCanvas(nextSources, nextLayout)
   draw()
@@ -985,12 +1510,8 @@ function applySources(
     nextSources.length > 1
       ? comparisonFilename(nextSources.length)
       : (first?.filename ?? 'image.png')
-  const size = `${nextLayout.width.toLocaleString('en-US')} × ${nextLayout.height.toLocaleString('en-US')}`
   ui.filename.textContent = frameFilename
-  ui.meta.textContent =
-    nextSources.length > 1
-      ? `${size} • ${nextSources.length} images`
-      : `${size} • ${imageTypeLabel(first?.dataUrl ?? '')}`
+  updateMeta()
   document.title = `Screenshot Editor - ${frameFilename}`
   ui.empty.hidden = true
   ui.workspace.hidden = false
@@ -1009,7 +1530,9 @@ function applySources(
   } else {
     clearStatus()
   }
-  fitCanvas()
+  ui.stage.scrollLeft = 0
+  ui.stage.scrollTop = 0
+  applyZoom()
 }
 
 function removePhotos(): void {
@@ -1018,6 +1541,8 @@ function removePhotos(): void {
   cancelMoveDrag()
   cancelPhotoDrag()
   cancelPhotoResize()
+  cancelCropDrag()
+  endPan()
   closeEdit()
   lastTextClick = null
   clearStatus()
@@ -1025,8 +1550,12 @@ function removePhotos(): void {
   layout = null
   frameFilename = ''
   blurCanvas = null
+  cropRect = null
+  zoomMode = 'fit'
+  zoomScale = 1
   marks = []
   history = []
+  redoHistory = []
   selectedMark = null
   selectedPhoto = null
   drag = null
@@ -1043,6 +1572,7 @@ function removePhotos(): void {
   ui.file.value = ''
   syncSelectionControls()
   draw()
+  applyZoom()
 }
 
 async function showImage(next: ShotEditPayload, generation: number): Promise<void> {
@@ -1113,11 +1643,12 @@ async function loadFiles(files: File[], source: 'upload' | 'paste'): Promise<voi
       return
     }
   }
-  if (
-    sources.length > 0 &&
-    marks.length > 0 &&
-    !window.confirm('Add image(s) and discard annotations?')
-  ) {
+  const dirty =
+    marks.length > 0 ||
+    cropRect !== null ||
+    history.length > 0 ||
+    redoHistory.length > 0
+  if (sources.length > 0 && dirty && !window.confirm('Add image(s) and discard edits?')) {
     return
   }
   const generation = ++loadGeneration
@@ -1168,8 +1699,9 @@ function clipboardImages(event: ClipboardEvent): File[] {
 function blob(): Promise<Blob | null> {
   return new Promise((resolve) => {
     const canvas = document.createElement('canvas')
-    canvas.width = ui.canvas.width
-    canvas.height = ui.canvas.height
+    const view = activeView()
+    canvas.width = Math.max(1, Math.round(view.width))
+    canvas.height = Math.max(1, Math.round(view.height))
     const ctx = canvas.getContext('2d')
     if (!ctx) {
       resolve(null)
@@ -1218,12 +1750,44 @@ async function downloadShot(): Promise<void> {
   }
 }
 
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  return (
+    target === ui.textEditor ||
+    target.isContentEditable ||
+    target.tagName === 'INPUT' ||
+    target.tagName === 'TEXTAREA' ||
+    target.tagName === 'SELECT'
+  )
+}
+
+function isTextEditingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  if (target === ui.textEditor || target.isContentEditable) return true
+  if (target.tagName === 'TEXTAREA') return true
+  if (target instanceof HTMLInputElement) {
+    return [
+      'text',
+      'search',
+      'url',
+      'tel',
+      'email',
+      'password',
+      'number',
+    ].includes(target.type.toLowerCase())
+  }
+  return false
+}
+
 ui.tools.addEventListener('click', (event) => {
   const target = event.target
   if (!(target instanceof Element)) return
   const button = target.closest<HTMLButtonElement>('[data-shot-tool]')
   const tool = button?.dataset.shotTool as ShotTool | undefined
   if (tool) selectTool(tool)
+  if (event.detail > 0 && target.closest('button') && layout) {
+    ui.canvas.focus({ preventScroll: true })
+  }
 })
 
 ui.size.addEventListener('input', () => {
@@ -1233,7 +1797,7 @@ ui.size.addEventListener('input', () => {
   const level = Math.min(10, Math.max(1, Math.round(value)))
   ui.sizeValue.textContent = String(level)
   if (activeTool === 'select') {
-    if (!selectedMark) return
+    if (!selectedMark || selectedMark.tool === 'redact') return
     const mark = selectedMark
     const size = toolSizePixels(mark.tool, level)
     if (mark.level === level && mark.size === size) return
@@ -1244,6 +1808,7 @@ ui.size.addEventListener('input', () => {
     draw()
     return
   }
+  if (activeTool === 'crop' || activeTool === 'redact') return
   toolSizes[activeTool] = level
 })
 
@@ -1265,19 +1830,42 @@ ui.color.addEventListener('change', closeEdit)
 ui.color.addEventListener('blur', closeEdit)
 
 ui.undo.addEventListener('click', undo)
+ui.redo.addEventListener('click', redo)
 ui.removeSelected.addEventListener('click', removeSelected)
+ui.zoomOut.addEventListener('click', () => zoomBy('out'))
+ui.zoomIn.addEventListener('click', () => zoomBy('in'))
+ui.zoomFit.addEventListener('click', zoomToFit)
+ui.zoom100.addEventListener('click', zoomToActual)
 ui.reset.addEventListener('click', () => {
+  if (
+    (marks.length > 0 || cropRect !== null) &&
+    !window.confirm('Reset all annotations and crop?')
+  ) {
+    return
+  }
   cancelTextEdit()
   cancelMoveDrag()
   cancelPhotoDrag()
   cancelPhotoResize()
+  cancelCropDrag()
+  endPan()
   closeEdit()
   lastTextClick = null
   marks = []
   history = []
+  redoHistory = []
   selectedMark = null
   selectedPhoto = null
+  drag = null
+  cropRect = null
+  zoomMode = 'fit'
+  zoomScale = 1
+  setCanvasBitmapSize()
+  updateMeta()
   syncSelectionControls()
+  ui.stage.scrollLeft = 0
+  ui.stage.scrollTop = 0
+  applyZoom()
   draw()
 })
 
@@ -1294,9 +1882,11 @@ ui.textEditor.addEventListener('keydown', (event) => {
   if (event.key === 'Enter') {
     event.preventDefault()
     commitTextEdit()
+    ui.canvas.focus({ preventScroll: true })
   } else if (event.key === 'Escape') {
     event.preventDefault()
     cancelTextEdit()
+    ui.canvas.focus({ preventScroll: true })
   }
 })
 
@@ -1305,14 +1895,27 @@ ui.textEditor.addEventListener('blur', () => {
 })
 
 ui.canvas.addEventListener('pointerdown', (event) => {
-  if (!layout || event.button !== 0) return
+  if (!layout) return
+  if (event.button === 1 || (event.button === 0 && spaceHeld)) {
+    startPan(event)
+    return
+  }
+  if (event.button !== 0) return
   commitTextEdit()
   cancelMoveDrag()
   cancelPhotoDrag()
   cancelPhotoResize()
+  cancelCropDrag()
   closeEdit()
   event.preventDefault()
+  ui.canvas.focus({ preventScroll: true })
   const start = point(event)
+  if (activeTool === 'crop') {
+    cropDrag = { pointerId: event.pointerId, start, end: start }
+    ui.canvas.setPointerCapture(event.pointerId)
+    draw()
+    return
+  }
   if (activeTool === 'select') {
     const raw = rawPoint(event)
     const handle = photoHandleAt(raw)
@@ -1394,6 +1997,25 @@ ui.canvas.addEventListener('pointerdown', (event) => {
     startNewText(start.x, start.y)
     return
   }
+  if (activeTool === 'step') {
+    const level = toolSizes.step
+    const size = toolSizePixels('step', level)
+    const center = clampStepCenter(start.x, start.y, size / 2)
+    const mark: ShotStepMark = {
+      tool: 'step',
+      color: ui.color.value,
+      level,
+      size,
+      x: center.x,
+      y: center.y,
+    }
+    marks.push(mark)
+    lastTextClick = null
+    recordHistory({ type: 'add', mark })
+    ui.canvas.focus({ preventScroll: true })
+    draw()
+    return
+  }
   if (activeTool === 'blur') {
     drag = {
       mark: {
@@ -1422,6 +2044,18 @@ ui.canvas.addEventListener('pointerdown', (event) => {
 })
 
 ui.canvas.addEventListener('pointermove', (event) => {
+  if (panDrag) {
+    if (event.pointerId !== panDrag.pointerId) return
+    ui.stage.scrollLeft = panDrag.scrollLeft - (event.clientX - panDrag.startX)
+    ui.stage.scrollTop = panDrag.scrollTop - (event.clientY - panDrag.startY)
+    return
+  }
+  if (cropDrag) {
+    if (event.pointerId !== cropDrag.pointerId) return
+    cropDrag.end = point(event)
+    draw()
+    return
+  }
   if (photoResize) {
     if (event.pointerId !== photoResize.pointerId) return
     if (!layout) return
@@ -1465,7 +2099,8 @@ ui.canvas.addEventListener('pointermove', (event) => {
       moveDrag.moved = true
       lastTextClick = null
     }
-    applyPosition(moveDrag.mark, moveDrag.before, dx, dy)
+    const shift = clampMoveShift(moveDrag.mark, moveDrag.before, dx, dy)
+    applyPosition(moveDrag.mark, moveDrag.before, shift.x, shift.y)
     draw()
     return
   }
@@ -1511,15 +2146,52 @@ ui.canvas.addEventListener('pointermove', (event) => {
 })
 
 ui.canvas.addEventListener('pointerup', (event) => {
+  if (panDrag) {
+    endPan(event.pointerId)
+    return
+  }
+  if (cropDrag) {
+    if (event.pointerId !== cropDrag.pointerId) return
+    const drag = cropDrag
+    cropDrag = null
+    if (ui.canvas.hasPointerCapture(event.pointerId)) {
+      ui.canvas.releasePointerCapture(event.pointerId)
+    }
+    const next = normalizeCropBox(drag.start, drag.end, activeView())
+    if (!next || sameBox(next, activeView())) {
+      draw()
+      return
+    }
+    recordHistory({ type: 'crop', before: cropRect, after: next })
+    cropRect = next
+    selectedMark = null
+    selectedPhoto = null
+    zoomMode = 'fit'
+    zoomScale = 1
+    ui.stage.scrollLeft = 0
+    ui.stage.scrollTop = 0
+    setCanvasBitmapSize()
+    updateMeta()
+    syncSelectionControls()
+    applyZoom()
+    draw()
+    return
+  }
   if (photoResize) {
     if (event.pointerId !== photoResize.pointerId) return
     const resize = photoResize
     photoResize = null
     if (!samePlacement(resize.placement, resize.before)) {
-      history.push({
+      recordHistory({
         type: 'resize',
         placement: resize.placement,
         before: resize.before,
+        after: {
+          x: resize.placement.x,
+          y: resize.placement.y,
+          width: resize.placement.width,
+          height: resize.placement.height,
+        },
       })
     }
     if (ui.canvas.hasPointerCapture(event.pointerId)) {
@@ -1533,10 +2205,11 @@ ui.canvas.addEventListener('pointerup', (event) => {
     const photo = photoDrag
     photoDrag = null
     if (photo.placement.x !== photo.beforeX || photo.placement.y !== photo.beforeY) {
-      history.push({
+      recordHistory({
         type: 'photo',
         placement: photo.placement,
         before: { x: photo.beforeX, y: photo.beforeY },
+        after: { x: photo.placement.x, y: photo.placement.y },
       })
     }
     draw()
@@ -1546,7 +2219,15 @@ ui.canvas.addEventListener('pointerup', (event) => {
     if (event.pointerId !== moveDrag.pointerId) return
     const move = moveDrag
     moveDrag = null
-    if (move.moved) history.push({ type: 'move', mark: move.mark, before: move.before })
+    const after = snapshotPosition(move.mark)
+    if (move.moved && !samePosition(move.before, after)) {
+      recordHistory({
+        type: 'move',
+        mark: move.mark,
+        before: move.before,
+        after,
+      })
+    }
     draw()
     return
   }
@@ -1555,18 +2236,33 @@ ui.canvas.addEventListener('pointerup', (event) => {
   drag = null
   if (mark.tool === 'blur') {
     marks.push(mark)
-    history.push({ type: 'add', mark })
+    recordHistory({ type: 'add', mark })
   } else {
     const box = boxBetween(mark.x1, mark.y1, mark.x2, mark.y2)
-    if (Math.max(box.width, box.height) >= 6) {
+    const accepted =
+      mark.tool === 'redact'
+        ? box.width >= 6 && box.height >= 6
+        : Math.max(box.width, box.height) >= 6
+    if (accepted) {
       marks.push(mark)
-      history.push({ type: 'add', mark })
+      recordHistory({ type: 'add', mark })
     }
   }
   draw()
 })
 
 ui.canvas.addEventListener('pointercancel', (event) => {
+  if (panDrag) {
+    if (event.pointerId !== panDrag.pointerId) return
+    endPan(event.pointerId, true)
+    return
+  }
+  if (cropDrag) {
+    if (event.pointerId !== cropDrag.pointerId) return
+    cancelCropDrag()
+    draw()
+    return
+  }
   if (photoResize) {
     if (event.pointerId !== photoResize.pointerId) return
     cancelPhotoResize()
@@ -1591,10 +2287,89 @@ ui.canvas.addEventListener('pointercancel', (event) => {
 
 window.addEventListener('keydown', (event) => {
   if (event.target === ui.textEditor) return
+  const key = event.key
+  const lower = key.toLowerCase()
+  const mod = event.ctrlKey || event.metaKey
+  const keyboardButton =
+    event.target instanceof HTMLButtonElement && event.target.matches(':focus-visible')
   if (
-    event.key === 'Enter' &&
-    !event.ctrlKey &&
-    !event.metaKey &&
+    event.code === 'Space' &&
+    layout &&
+    !mod &&
+    !event.altKey &&
+    !event.shiftKey &&
+    !isTypingTarget(event.target) &&
+    !keyboardButton
+  ) {
+    event.preventDefault()
+    if (!spaceHeld) {
+      spaceHeld = true
+      ui.canvas.classList.add('is-pannable')
+    }
+    return
+  }
+  if (mod && !event.altKey && (lower === 'z' || lower === 'y')) {
+    if (isTextEditingTarget(event.target)) return
+    event.preventDefault()
+    if (lower === 'y' || event.shiftKey) redo()
+    else undo()
+    return
+  }
+  if (key === 'Escape') {
+    if (textEdit) return
+    let handled = false
+    if (panDrag) {
+      endPan(undefined, true)
+      handled = true
+    }
+    if (cropDrag) {
+      cancelCropDrag()
+      handled = true
+    }
+    if (moveDrag) {
+      cancelMoveDrag()
+      handled = true
+    }
+    if (photoDrag) {
+      cancelPhotoDrag()
+      handled = true
+    }
+    if (photoResize) {
+      cancelPhotoResize()
+      handled = true
+    }
+    if (drag) {
+      drag = null
+      handled = true
+    }
+    if (!handled && activeTool === 'crop') {
+      event.preventDefault()
+      selectTool('select')
+      return
+    }
+    if (!handled && activeTool === 'select' && (selectedMark || selectedPhoto)) {
+      selectedMark = null
+      selectedPhoto = null
+      syncSelectionControls()
+      handled = true
+    }
+    if (handled) {
+      event.preventDefault()
+      if (layout) draw()
+    }
+    return
+  }
+  if ((key === 'Delete' || key === 'Backspace') && !mod && !event.altKey) {
+    if (isTextEditingTarget(event.target)) return
+    if (activeTool === 'select' && selectedMark) {
+      event.preventDefault()
+      removeSelected()
+    }
+    return
+  }
+  if (
+    key === 'Enter' &&
+    !mod &&
     !event.altKey &&
     activeTool === 'select' &&
     (event.target === ui.canvas || event.target === document.body)
@@ -1606,16 +2381,54 @@ window.addEventListener('keydown', (event) => {
       return
     }
   }
-  if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z') return
+  if (mod || event.altKey || event.repeat) return
+  if (textEdit || isTextEditingTarget(event.target)) return
+  if (layout && key === '0') {
+    event.preventDefault()
+    zoomToFit()
+    return
+  }
+  if (layout && key === '1') {
+    event.preventDefault()
+    zoomToActual()
+    return
+  }
+  if (layout && (key === '-' || key === '_')) {
+    event.preventDefault()
+    zoomBy('out')
+    return
+  }
+  if (layout && (key === '+' || key === '=')) {
+    event.preventDefault()
+    zoomBy('in')
+    return
+  }
+  const tool = TOOL_SHORTCUTS[lower]
+  if (!tool) return
   event.preventDefault()
-  undo()
+  selectTool(tool)
+})
+
+window.addEventListener('keyup', (event) => {
+  if (event.code !== 'Space') return
+  spaceHeld = false
+  ui.canvas.classList.remove('is-pannable')
+})
+
+window.addEventListener('blur', () => {
+  spaceHeld = false
+  ui.canvas.classList.remove('is-pannable')
+  endPan(undefined, true)
 })
 
 window.addEventListener('resize', fitCanvas)
 
 ui.copy.addEventListener('click', () => void copyShot())
 ui.download.addEventListener('click', () => void downloadShot())
-ui.remove.addEventListener('click', removePhotos)
+ui.remove.addEventListener('click', () => {
+  if (sources.length > 0 && !window.confirm('Remove all images?')) return
+  removePhotos()
+})
 ui.upload.addEventListener('click', () => {
   commitTextEdit()
   ui.file.click()
