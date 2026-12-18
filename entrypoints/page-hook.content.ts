@@ -4,6 +4,9 @@ const MATCHES = [
   // Payment QA: the checkout redirect lands on DOKU and its console must be
   // recorded in the same tab run.
   'https://sandbox.doku.com/*',
+  // Tiksmart QA shares the same page-side hooks.
+  'https://tiksmart.ai/*',
+  'https://staging.tiksmart.ai/*',
 ]
 const SOURCE = 'qa-linkreator'
 // Chrome records console.error calls made by content script code as extension
@@ -56,6 +59,10 @@ function apiUrl(url: string): string | null {
     if (/^api-sebari\./.test(parsed.hostname)) return parsed.href
     // DOKU has no /api prefix; every fetch/XHR it makes is a payment API call.
     if (parsed.hostname === 'sandbox.doku.com') return parsed.href
+    // Tiksmart API path prefix is unconfirmed; record every fetch/XHR on its hosts.
+    if (parsed.hostname === 'tiksmart.ai' || parsed.hostname === 'staging.tiksmart.ai') {
+      return parsed.href
+    }
     return parsed.pathname.startsWith('/api/') ? parsed.href : null
   } catch {
     return null

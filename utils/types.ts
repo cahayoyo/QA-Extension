@@ -229,6 +229,7 @@ export type AutoJob = {
 
 export type RuntimeMessage =
   | { type: 'qa:page'; payload: PageInfo }
+  | { type: 'qa:tiksmart-profile' }
   | { type: 'qa:step'; payload: StepEvent }
   | { type: 'qa:console'; payload: ConsoleEntry }
   | { type: 'qa:http'; payload: NetworkEntry }
@@ -389,6 +390,47 @@ export type RecordResponse =
 export type MetaResponse =
   | { ok: true; data: PageInfo | null }
   | { ok: false; error: string }
+
+export type TiksmartProfile = {
+  userId: string
+  name: string
+  email: string
+  emailVerified: boolean
+  phone: string
+  phoneVerified: boolean
+  freeTrialExpiredAt: string
+  freeTrialValid: boolean
+}
+
+export type TiksmartPackage = {
+  name: string
+  isBundle: boolean
+  priceMonthly: number | null
+  priceYearly: number | null
+  allowedDashboardNumber: string
+  limitAccountBinding: number | null
+  remainingDays: number | null
+}
+
+export type TiksmartShopeeStatus = {
+  productId: string
+  expiredAt: string
+  expiredValid: boolean
+  isExpired: boolean
+}
+
+export type TiksmartData = {
+  profile: TiksmartProfile
+  package: TiksmartPackage | null
+  shopee: TiksmartShopeeStatus | null
+  page: PageInfo
+}
+
+export type TiksmartProfileResponse =
+  | { ok: true; data: TiksmartData | null }
+  | { ok: false; error: string }
+
+export type TiksmartProfileMessage = { type: 'qa:tiksmart-profile' }
 
 export type ScreenshotResponse =
   | { ok: true; dataUrl: string }

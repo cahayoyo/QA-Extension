@@ -215,6 +215,15 @@ header::after {
   opacity: 0.62;
 }
 
+.brand-tab.tiksmart:not(.is-active) {
+  border-color: rgba(56, 103, 76, 0.55);
+  background: linear-gradient(180deg, #101d17, #0d1512);
+}
+
+.brand-tab.tiksmart:not(.is-active) img {
+  opacity: 0.62;
+}
+
 .brand-tab.jarvis:not(.is-active) {
   border-color: rgba(249, 115, 22, 0.42);
   background: linear-gradient(180deg, #1b1310, #120f0e);
@@ -241,6 +250,15 @@ header::after {
   opacity: 1;
 }
 
+.brand-tab.tiksmart:not(.is-active):hover {
+  border-color: #38674C;
+  background: linear-gradient(180deg, #14261d, #0f1a15);
+}
+
+.brand-tab.tiksmart:not(.is-active):hover img {
+  opacity: 1;
+}
+
 .brand-tab.jarvis:not(.is-active):hover {
   border-color: #f97316;
   background: linear-gradient(180deg, #241610, #16100d);
@@ -256,6 +274,11 @@ header::after {
   width: auto;
   max-width: 100%;
   object-fit: contain;
+}
+
+/* Tiksmart lockup includes an icon, so it needs a bit more height to match Linkreator's visual weight. */
+.brand-tab.tiksmart img {
+  height: 18px;
 }
 
 .brand-mark {
@@ -303,6 +326,20 @@ header::after {
   box-shadow:
     0 0 0 1px rgba(249, 115, 22, 0.32) inset,
     0 6px 20px rgba(249, 115, 22, 0.25);
+}
+
+.brand-tab.tiksmart.is-active {
+  border-color: #38674C;
+  background:
+    radial-gradient(120% 190% at 50% 128%, rgba(56, 103, 76, 0.34), transparent 68%),
+    #0c111d;
+  box-shadow:
+    0 0 0 1px rgba(56, 103, 76, 0.32) inset,
+    0 6px 20px rgba(56, 103, 76, 0.25);
+}
+
+.brand-tab.jarvis {
+  grid-column: 1 / -1;
 }
 
 .brand-tab.ai {
@@ -955,6 +992,73 @@ button:focus-visible {
 .env-btn.production:hover {
   border-color: #b3b3ff;
   background: linear-gradient(180deg, #6868f7, #5252d6);
+}
+
+/* Tiksmart meta card: same layout as Linkreator, brand green #38674C. */
+.tiksmart-meta {
+  border-color: rgba(56, 103, 76, 0.55);
+}
+
+.tiksmart-meta > summary {
+  background: linear-gradient(180deg, #3e7255, #38674c);
+  border-bottom-color: #4d8062;
+}
+
+.tiksmart-meta .hdr-ico {
+  color: #a7d9bb;
+}
+
+.tiksmart-meta .header-btn.primary {
+  background: linear-gradient(180deg, #8fd3b0, #6db994);
+  border-color: #a5e3c4;
+  color: #0b2618;
+}
+
+.tiksmart-meta .header-btn.primary:hover {
+  background: linear-gradient(180deg, #a0e0c0, #7cc6a1);
+  border-color: #b8eed3;
+}
+
+.tiksmart-meta .env-btn.staging {
+  border-color: #3f6b54;
+  background: #21382c;
+  color: #dff1e7;
+}
+
+.tiksmart-meta .env-btn.staging:hover {
+  border-color: #5e9b79;
+  background: #2a4636;
+  color: #ffffff;
+}
+
+.tiksmart-meta .env-btn.production {
+  border-color: #5e9b79;
+  background: linear-gradient(180deg, #437a5a, #38674c);
+  color: #ffffff;
+}
+
+.tiksmart-meta .env-btn.production:hover {
+  border-color: #79b695;
+  background: linear-gradient(180deg, #4b8764, #3d7054);
+}
+
+.tiksmart-meta .section-head {
+  background: #2b4a3b;
+  color: #e4f5eb;
+}
+
+.tiksmart-meta .pill-env {
+  background: #38674C;
+  border-color: #4f8a68;
+  color: #f2fff7;
+}
+
+.tiksmart-avatar {
+  display: block;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  object-fit: contain;
 }
 
 .meta > .actions {

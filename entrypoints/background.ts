@@ -24,6 +24,8 @@ import type {
   RegisterResponse,
   ScreenshotResponse,
   StepEvent,
+  TiksmartProfileMessage,
+  TiksmartProfileResponse,
   VideoClip,
   VideoResponse,
   VideoState,
@@ -102,6 +104,11 @@ const LINKREACTOR_FETCH_TARGETS = [
   { url: 'https://staging.linkreator.id/', prefix: 'https://staging.linkreator.id/' },
   { url: 'https://linkreator.id/', prefix: 'https://linkreator.id/' },
 ] as const
+const TIKSMART_FETCH_TARGETS = [
+  { url: 'https://staging.tiksmart.ai/', prefix: 'https://staging.tiksmart.ai/' },
+  { url: 'https://tiksmart.ai/', prefix: 'https://tiksmart.ai/' },
+] as const
+const isTiksmartUrl = (url: string): boolean => /^https:\/\/(staging\.)?tiksmart\.ai\//.test(url)
 const API_FILTER = {
   urls: [
     'https://linkreator.id/api/*',
@@ -633,16 +640,23 @@ async function refreshTabPage(tabId: number): Promise<PageInfo | null> {
     // content script may be missing after an extension reload; inject it once
     try {
       const tab = await browser.tabs.get(tabId).catch(() => null)
-      const doku = /^https:\/\/sandbox\.doku\.com\//.test(tab?.url ?? '')
+      const url = tab?.url ?? ''
+      const doku = /^https:\/\/sandbox\.doku\.com\//.test(url)
+      const tiksmart = /^https:\/\/(staging\.)?tiksmart\.ai\//.test(url)
+      const isolated = doku
+        ? 'content-scripts/doku-hook.js'
+        : tiksmart
+          ? 'content-scripts/tiksmart-hook.js'
+          : 'content-scripts/content.js'
       await browser.scripting.executeScript({
         target: { tabId },
         // WXT types force a leading slash, Chrome expects it relative to the extension root.
-        files: [doku ? 'content-scripts/doku-hook.js' : 'content-scripts/content.js'] as never,
+        files: [isolated] as never,
       })
-      if (doku) {
-        // A DOKU tab opened before the extension was installed has no page-world
-        // hook, so console logs and API calls stay invisible until it reloads.
-        // The script's own flag keeps a live hook from wrapping twice.
+      if (doku || tiksmart) {
+        // A DOKU or Tiksmart tab opened before the extension was installed has no
+        // page-world hook, so console logs and API calls stay invisible until it
+        // reloads. The script's own flag keeps a live hook from wrapping twice.
         await browser.scripting.executeScript({
           target: { tabId },
           world: 'MAIN',
@@ -766,6 +780,110 @@ async function loadLinkreatorMeta(): Promise<MetaResponse> {
     if (page?.user) return { ok: true, data: page }
   }
 
+  return { ok: true, data: null }
+}
+
+async function requestTiksmartProfile(
+  tabId: number,
+): Promise<TiksmartProfileResponse | null> {
+  const message: TiksmartProfileMessage = { type: 'qa:tiksmart-profile' }
+  try {
+    const response = (await browser.tabs.sendMessage(tabId, message)) as
+      | TiksmartProfileResponse
+      | undefined
+    return response ?? null
+  } catch {
+    // The tab may predate the extension reload; inject the hooks once and retry.
+    const tab = await browser.tabs.get(tabId).catch(() => null)
+    if (!isTiksmartUrl(tab?.url ?? '')) return null
+    await browser.scripting
+      .executeScript({
+        target: { tabId },
+        // WXT types force a leading slash, Chrome expects it relative to the extension root.
+        files: ['content-scripts/tiksmart-hook.js'] as never,
+      })
+      .catch(() => undefined)
+    await browser.scripting
+      .executeScript({
+        target: { tabId },
+        world: 'MAIN',
+        files: ['content-scripts/page-hook.js'] as never,
+      })
+      .catch(() => undefined)
+    try {
+      const response = (await browser.tabs.sendMessage(tabId, message)) as
+        | TiksmartProfileResponse
+        | undefined
+      return response ?? null
+    } catch {
+      return null
+    }
+  }
+}
+
+async function readTiksmartInBackgroundTab(
+  url: string,
+  prefix: string,
+): Promise<TiksmartProfileResponse | null> {
+  let tabId: number | null = null
+  try {
+    const tab = await browser.tabs.create({ url, active: false })
+    tabId = tab.id ?? null
+    if (tabId == null) return null
+    hiddenFetchTabs.add(tabId)
+
+    for (let attempt = 0; attempt < AUTO_TAB_ATTEMPTS; attempt++) {
+      // Ignore a page that still belongs to a previous document while the new
+      // navigation commits; only trust an answer from the requested site.
+      const current = await browser.tabs.get(tabId).catch(() => null)
+      if (current?.url?.startsWith(prefix)) {
+        const response = await requestTiksmartProfile(tabId)
+        // Any answer (signed in, signed out, or a request error) is final; only
+        // keep polling while the content script has not responded yet.
+        if (response) return response
+      }
+      await new Promise((resolve) => setTimeout(resolve, AUTO_TAB_POLL_MS))
+    }
+    return null
+  } catch {
+    return null
+  } finally {
+    if (tabId != null) {
+      hiddenFetchTabs.delete(tabId)
+      await browser.tabs.remove(tabId).catch(() => undefined)
+    }
+  }
+}
+
+async function loadTiksmartProfile(): Promise<TiksmartProfileResponse> {
+  const checkedOut = new Set<string>()
+  let lastError: { ok: false; error: string } | null = null
+
+  for (const target of TIKSMART_FETCH_TARGETS) {
+    const tabId = await linkreatorTabIdFor(target.prefix)
+    if (tabId == null) continue
+    const response = await requestTiksmartProfile(tabId)
+    if (response?.ok) {
+      if (response.data) return response
+      // Answered without a signed-in user: that environment is logged out.
+      checkedOut.add(target.prefix)
+    } else if (response) {
+      lastError = response
+    }
+  }
+
+  for (const target of TIKSMART_FETCH_TARGETS) {
+    if (checkedOut.has(target.prefix)) continue
+    const response = await readTiksmartInBackgroundTab(target.url, target.prefix)
+    if (response?.ok) {
+      if (response.data) return response
+      checkedOut.add(target.prefix)
+    } else if (response) {
+      lastError = response
+    }
+  }
+
+  if (lastError && checkedOut.size === 0) return lastError
   return { ok: true, data: null }
 }
 
@@ -1240,7 +1358,7 @@ async function loadJarvisTasks(force: boolean): Promise<JarvisTasksResponse> {
 async function handle(
   message: RuntimeMessage,
   sender: { tab?: { id?: number } },
-): Promise<CaptureResponse | MetaResponse | ScreenshotResponse | VideoResponse | ActionResponse | AutoResponse | RecordResponse | NetworkListResponse | JarvisTasksResponse | YopmailReadResponse | DokuCallResponse | RegisterResponse | { ok: true }> {
+): Promise<CaptureResponse | MetaResponse | TiksmartProfileResponse | ScreenshotResponse | VideoResponse | ActionResponse | AutoResponse | RecordResponse | NetworkListResponse | JarvisTasksResponse | YopmailReadResponse | DokuCallResponse | RegisterResponse | { ok: true }> {
   const senderTabId = sender.tab?.id
 
   switch (message.type) {
@@ -1252,6 +1370,9 @@ async function handle(
         // Hidden Get Data tabs are transient; do not replace the panel's page.
         if (hiddenFetchTabs.has(senderTabId)) return { ok: true }
       }
+      // Tiksmart pages are not Linkreator account pages; broadcasting them would
+      // wipe the Linkreator card and report metadata in an open panel.
+      if (isTiksmartUrl(message.payload.url)) return { ok: true }
       // keep an open panel in sync with route, user, and viewport changes
       void browser.runtime
         .sendMessage({ type: 'qa:page-updated', payload: message.payload })
@@ -1346,6 +1467,9 @@ async function handle(
       // No open Linkreator tab is required; staging then production are checked,
       // opening hidden tabs when necessary.
       return await loadLinkreatorMeta()
+    }
+    case 'qa:tiksmart-profile': {
+      return await loadTiksmartProfile()
     }
     case 'qa:capture': {
       const tabId = message.payload?.tabId ?? (await activeTabId())
@@ -1519,11 +1643,12 @@ async function handle(
     case 'qa:tab-capture': {
       let { tabId } = message.payload
       const known = tabId >= 0 ? await browser.tabs.get(tabId).catch(() => null) : null
-      // DOKU checkout and simulator pages are QA evidence too; the Linkreator
-      // fallback must not steal the console away from them.
+      // DOKU checkout, simulator, and Tiksmart pages are QA evidence too; the
+      // Linkreator fallback must not steal the console away from them.
       const onQaPage =
         /^https:\/\/(staging\.)?linkreator\.id\//.test(known?.url ?? '') ||
-        /^https:\/\/sandbox\.doku\.com\//.test(known?.url ?? '')
+        /^https:\/\/sandbox\.doku\.com\//.test(known?.url ?? '') ||
+        /^https:\/\/(staging\.)?tiksmart\.ai\//.test(known?.url ?? '')
       if (!onQaPage) {
         tabId = (await linkreatorTabId()) ?? (known ? tabId : (await activeTabId()) ?? -1)
       }

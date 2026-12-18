@@ -64,6 +64,7 @@ import { formatJson, generateRandomString, minifyJson, textStats } from './it-to
 import { initUpdateNotice } from './update-notice'
 import { formatIdr, parseIdr, rupiahFormatter } from '../../utils/idr'
 import { JARVIS_BASE, jarvisDeployCopy, jarvisTaskCopy } from '../../utils/jarvis'
+import { tiksmartPackageLabel, tiksmartRemainingDays } from '../../utils/tiksmart'
 import { cleanLogin, findCodes, inboxUrl, loginFromName, loginValid } from '../../utils/yopmail'
 import {
   appointmentError,
@@ -112,6 +113,8 @@ import type {
   RegisterResponse,
   ScreenshotResponse,
   TicketOrientation,
+  TiksmartData,
+  TiksmartProfileResponse,
   TipItem,
   VideoClip,
   VideoEndedMessage,
@@ -196,6 +199,34 @@ const ui = {
   userLogin: el<HTMLDivElement>('user-login'),
   openStaging: el<HTMLButtonElement>('open-staging'),
   openProduction: el<HTMLButtonElement>('open-production'),
+  tiksmartMeta: el<HTMLDetailsElement>('tiksmart-meta'),
+  tiksmartCapture: el<HTMLButtonElement>('tiksmart-capture'),
+  tiksmartNotice: el<HTMLElement>('tiksmart-notice'),
+  tiksmartLogin: el<HTMLDivElement>('tiksmart-login'),
+  tiksmartOpenStaging: el<HTMLButtonElement>('tiksmart-open-staging'),
+  tiksmartOpenProduction: el<HTMLButtonElement>('tiksmart-open-production'),
+  tiksmartName: el<HTMLSpanElement>('tiksmart-name'),
+  tiksmartEmail: el<HTMLSpanElement>('tiksmart-email'),
+  tiksmartUserId: el<HTMLSpanElement>('tiksmart-user-id'),
+  tiksmartFullName: el<HTMLSpanElement>('tiksmart-full-name'),
+  tiksmartAccountEmail: el<HTMLSpanElement>('tiksmart-account-email'),
+  tiksmartPhone: el<HTMLSpanElement>('tiksmart-phone'),
+  tiksmartFreeTrial: el<HTMLSpanElement>('tiksmart-free-trial'),
+  tiksmartEmailStatus: el<HTMLSpanElement>('tiksmart-email-status'),
+  tiksmartPhoneStatus: el<HTMLSpanElement>('tiksmart-phone-status'),
+  tiksmartPackage: el<HTMLSpanElement>('tiksmart-package'),
+  tiksmartAllowedDashboard: el<HTMLSpanElement>('tiksmart-allowed-dashboard'),
+  tiksmartLimitBinding: el<HTMLSpanElement>('tiksmart-limit-binding'),
+  tiksmartRemainingDays: el<HTMLSpanElement>('tiksmart-remaining-days'),
+  tiksmartShopeeSection: el<HTMLElement>('tiksmart-shopee-section'),
+  tiksmartShopeeExpiredAt: el<HTMLSpanElement>('tiksmart-shopee-expired-at'),
+  tiksmartShopeeStatus: el<HTMLSpanElement>('tiksmart-shopee-status'),
+  tiksmartShopeeRemainingDays: el<HTMLSpanElement>('tiksmart-shopee-remaining-days'),
+  tiksmartPageUrl: el<HTMLSpanElement>('tiksmart-page-url'),
+  tiksmartEnv: el<HTMLSpanElement>('tiksmart-env'),
+  tiksmartViewport: el<HTMLSpanElement>('tiksmart-viewport'),
+  tiksmartUserAgent: el<HTMLSpanElement>('tiksmart-user-agent'),
+  tiksmartBrowserVersion: el<HTMLSpanElement>('tiksmart-browser-version'),
   shot: el<HTMLButtonElement>('shot'),
   openEditor: el<HTMLButtonElement>('open-editor'),
   shotCard: el<HTMLElement>('shot-card'),
@@ -428,9 +459,11 @@ const ui = {
   transactionCount: el<HTMLSpanElement>('transaction-count'),
   withdrawalCount: el<HTMLSpanElement>('withdrawal-count'),
   brandTabLinkreator: el<HTMLButtonElement>('brand-tab-linkreator'),
+  brandTabTiksmart: el<HTMLButtonElement>('brand-tab-tiksmart'),
   brandTabJarvis: el<HTMLButtonElement>('brand-tab-jarvis'),
   openAi: el<HTMLButtonElement>('open-ai'),
   brandLinkreator: el<HTMLElement>('brand-linkreator'),
+  brandTiksmart: el<HTMLElement>('brand-tiksmart'),
   brandJarvis: el<HTMLElement>('brand-jarvis'),
   aiPage: el<HTMLElement>('ai-page'),
   aiBack: el<HTMLButtonElement>('ai-back'),
@@ -471,14 +504,19 @@ const ui = {
 ui.appVersion.textContent = `v${browser.runtime.getManifest().version}`
 
 // Brand switch: one data group visible at a time, QA tooling stays below both.
-function setBrand(next: 'linkreator' | 'jarvis'): void {
+function setBrand(next: 'linkreator' | 'tiksmart' | 'jarvis'): void {
   const isLinkreator = next === 'linkreator'
+  const isTiksmart = next === 'tiksmart'
+  const isJarvis = next === 'jarvis'
   ui.brandTabLinkreator.classList.toggle('is-active', isLinkreator)
-  ui.brandTabJarvis.classList.toggle('is-active', !isLinkreator)
+  ui.brandTabTiksmart.classList.toggle('is-active', isTiksmart)
+  ui.brandTabJarvis.classList.toggle('is-active', isJarvis)
   ui.brandTabLinkreator.setAttribute('aria-pressed', String(isLinkreator))
-  ui.brandTabJarvis.setAttribute('aria-pressed', String(!isLinkreator))
+  ui.brandTabTiksmart.setAttribute('aria-pressed', String(isTiksmart))
+  ui.brandTabJarvis.setAttribute('aria-pressed', String(isJarvis))
   ui.brandLinkreator.hidden = !isLinkreator
-  ui.brandJarvis.hidden = isLinkreator
+  ui.brandTiksmart.hidden = !isTiksmart
+  ui.brandJarvis.hidden = !isJarvis
   // Create Account and Test Email are Linkreator-only tools.
   ui.regPanel.hidden = !isLinkreator
   ui.mailPanel.hidden = !isLinkreator
@@ -2097,6 +2135,7 @@ const STATUS_TONES: Record<string, string> = {
   Allowed: 'status-allowed',
   Yes: 'status-yes',
   Inactive: 'status-unverified',
+  Expired: 'status-rejected',
   Banned: 'status-rejected',
   No: 'status-unverified',
 }
@@ -2871,6 +2910,80 @@ function renderMeta(page: PageInfo | null): void {
   ui.tokenAppointment.textContent = stats ? String(stats.tokenAppointment) : '-'
   ui.tokenGroupChat.textContent = stats ? String(stats.tokenGroupChat) : '-'
   ui.tokenOnlineCourse.textContent = stats ? String(stats.tokenOnlineCourse) : '-'
+}
+
+function renderTiksmart(data: TiksmartData | null): void {
+  const profile = data?.profile ?? null
+  const pkg = data?.package ?? null
+  const page = data?.page ?? null
+
+  ui.tiksmartNotice.hidden = profile != null
+  ui.tiksmartLogin.hidden = profile != null
+  ui.tiksmartMeta.classList.toggle('is-empty', profile == null)
+  if (profile == null) ui.tiksmartMeta.open = true
+
+  ui.tiksmartName.textContent = profile?.name || '-'
+  ui.tiksmartName.title = profile?.name || ''
+  ui.tiksmartEmail.textContent = profile?.email || '-'
+  ui.tiksmartEmail.title = profile?.email || ''
+  ui.tiksmartUserId.textContent = profile?.userId || '-'
+  ui.tiksmartFullName.textContent = profile?.name || '-'
+  ui.tiksmartAccountEmail.textContent = profile?.email || '-'
+  ui.tiksmartPhone.textContent = profile?.phone || '-'
+  ui.tiksmartFreeTrial.textContent = profile
+    ? profile.freeTrialExpiredAt && !profile.freeTrialExpiredAt.startsWith('0001-')
+      ? formatExpiry(profile.freeTrialExpiredAt)
+      : 'No free trial'
+    : '-'
+  setStatus(ui.tiksmartEmailStatus, profile ? statusLabel(profile.emailVerified) : '')
+  setStatus(ui.tiksmartPhoneStatus, profile ? statusLabel(profile.phoneVerified) : '')
+  ui.tiksmartPackage.textContent = pkg ? tiksmartPackageLabel(pkg) : '-'
+  ui.tiksmartAllowedDashboard.textContent = pkg?.allowedDashboardNumber || '-'
+  ui.tiksmartLimitBinding.textContent =
+    pkg?.limitAccountBinding != null ? String(pkg.limitAccountBinding) : '-'
+  ui.tiksmartRemainingDays.textContent = pkg?.remainingDays != null ? String(pkg.remainingDays) : '-'
+
+  const shopee = data?.shopee ?? null
+  ui.tiksmartShopeeSection.hidden = shopee == null
+  ui.tiksmartShopeeExpiredAt.textContent = shopee?.expiredValid
+    ? formatExpiry(shopee.expiredAt)
+    : '-'
+  setStatus(ui.tiksmartShopeeStatus, shopee ? (shopee.isExpired ? 'Expired' : 'Active') : '')
+  const shopeeDays = shopee
+    ? tiksmartRemainingDays(shopee.expiredAt, shopee.isExpired)
+    : null
+  ui.tiksmartShopeeRemainingDays.textContent = shopeeDays != null ? String(shopeeDays) : '-'
+
+  ui.tiksmartPageUrl.textContent = page?.url || '-'
+  ui.tiksmartPageUrl.title = page?.url || ''
+  ui.tiksmartEnv.textContent = page ? envLabel(page.env) : '-'
+  ui.tiksmartViewport.textContent = page
+    ? `${page.viewport.width} × ${page.viewport.height}`
+    : '-'
+  ui.tiksmartUserAgent.textContent = page?.userAgent || '-'
+  ui.tiksmartBrowserVersion.textContent = page?.browserVersion || '-'
+}
+
+let tiksmartPending = false
+
+async function loadTiksmart(): Promise<void> {
+  if (tiksmartPending) return
+  tiksmartPending = true
+  ui.tiksmartCapture.disabled = true
+  ui.tiksmartCapture.classList.add('loading')
+  try {
+    const response = (await browser.runtime.sendMessage({
+      type: 'qa:tiksmart-profile',
+    })) as TiksmartProfileResponse | undefined
+    // Keep the previous card on a failed request, same as Linkreator Get Data.
+    if (response?.ok) renderTiksmart(response.data)
+  } catch {
+    // keep the previous card
+  } finally {
+    tiksmartPending = false
+    ui.tiksmartCapture.disabled = false
+    ui.tiksmartCapture.classList.remove('loading')
+  }
 }
 
 function renderRecording(): void {
@@ -4487,11 +4600,24 @@ ui.openStaging.addEventListener('click', () => {
 ui.openProduction.addEventListener('click', () => {
   void browser.tabs.create({ url: 'https://linkreator.id' })
 })
+// Sit inside <summary>; keep clicks from toggling the card.
+ui.tiksmartCapture.addEventListener('click', (event) => {
+  event.preventDefault()
+  event.stopPropagation()
+  void loadTiksmart()
+})
+ui.tiksmartOpenStaging.addEventListener('click', () => {
+  void browser.tabs.create({ url: 'https://staging.tiksmart.ai' })
+})
+ui.tiksmartOpenProduction.addEventListener('click', () => {
+  void browser.tabs.create({ url: 'https://tiksmart.ai' })
+})
 ui.shot.addEventListener('click', () => void takeShot())
 ui.openEditor.addEventListener('click', () => void openStandaloneEditor())
 ui.openNotes.addEventListener('click', () => void openNotesPage())
 ui.record.addEventListener('click', () => void toggleVideo())
 ui.brandTabLinkreator.addEventListener('click', () => setBrand('linkreator'))
+ui.brandTabTiksmart.addEventListener('click', () => setBrand('tiksmart'))
 ui.brandTabJarvis.addEventListener('click', () => setBrand('jarvis'))
 ui.openAi.addEventListener('click', () => showAi(true))
 ui.aiBack.addEventListener('click', () => showAi(false))
@@ -4907,6 +5033,7 @@ window.addEventListener('resize', syncPageTop)
 void refresh()
 void syncVideo()
 void syncAuto()
+renderTiksmart(null)
 renderAutoCount()
 renderAutoMode()
 renderPriceMode()

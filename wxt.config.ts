@@ -39,6 +39,8 @@ export default defineConfig({
       'https://api-sebari.staging.linkreator.id/*',
       'https://jarvis.smarketing.id/*',
       'https://sandbox.doku.com/*',
+      'https://tiksmart.ai/*',
+      'https://staging.tiksmart.ai/*',
     ],
     action: {
       default_title: 'MEA Toolkit',
