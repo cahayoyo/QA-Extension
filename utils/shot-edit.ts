@@ -100,6 +100,44 @@ export function clampPlacement(
   }
 }
 
+// Carries manual placement edits for existing images into a newly computed
+// grid layout. Each existing placement keeps its offset and size relative to
+// the auto placement it used to occupy; new images keep their auto placement.
+export function carryShotLayout(
+  previous: ShotLayout,
+  previousSizes: ShotImageSize[],
+  next: ShotLayout,
+): ShotLayout {
+  if (previous.placements.length === 0) return next
+  const previousAuto = shotLayout(previousSizes)
+  const placements = next.placements.map((nextAuto, index) => {
+    const old = previous.placements[index]
+    const oldAuto = previousAuto.placements[index]
+    if (!old || !oldAuto) return nextAuto
+    if (
+      ![
+        old.x,
+        old.y,
+        old.width,
+        old.height,
+        oldAuto.x,
+        oldAuto.y,
+        nextAuto.x,
+        nextAuto.y,
+      ].every(Number.isFinite)
+    ) {
+      return nextAuto
+    }
+    const width = old.width
+    const height = old.height
+    const rawX = nextAuto.x + (old.x - oldAuto.x)
+    const rawY = nextAuto.y + (old.y - oldAuto.y)
+    const clamped = clampPlacement({ x: rawX, y: rawY, width, height }, rawX, rawY, next)
+    return { x: clamped.x, y: clamped.y, width, height }
+  })
+  return { ...next, placements }
+}
+
 export type ShotCorner = 'nw' | 'ne' | 'sw' | 'se'
 export const SHOT_PLACEMENT_MIN_SIZE = 32
 

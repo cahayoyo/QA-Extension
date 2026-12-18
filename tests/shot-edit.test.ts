@@ -5,6 +5,7 @@ import {
   SHOT_LAYOUT_GAP,
   SHOT_LAYOUT_PADDING,
   SHOT_PLACEMENT_MIN_SIZE,
+  carryShotLayout,
   clampPlacement,
   cornerPoint,
   imageDimensionError,
@@ -179,5 +180,79 @@ const tinyMin = resizePlacement(tiny, 'se', -500, -500, resizeFrame)
 nearPlacement(tinyMin, tiny)
 const tinyGrow = resizePlacement(tiny, 'se', 20, 20, resizeFrame)
 nearPlacement(tinyGrow, { x: 10, y: 10, width: 40, height: 40 })
+
+// Carry manual placements across a layout change.
+const carryEmptyNext = shotLayout([
+  { width: 100, height: 80 },
+  { width: 100, height: 80 },
+])
+assert.deepEqual(carryShotLayout(shotLayout([]), [], carryEmptyNext), carryEmptyNext)
+
+const carrySingleSizes = [{ width: 800, height: 600 }]
+const carrySinglePrev = shotLayout(carrySingleSizes)
+assert.deepEqual(carrySinglePrev.placements[0], { x: 0, y: 0, width: 800, height: 600 })
+const carryPairSizes = [...carrySingleSizes, { width: 400, height: 300 }]
+const carryPairNext = shotLayout(carryPairSizes)
+const carriedPair = carryShotLayout(carrySinglePrev, carrySingleSizes, carryPairNext)
+assert.deepEqual(carriedPair, carryPairNext)
+assert.equal(carriedPair.width, carryPairNext.width)
+assert.equal(carriedPair.height, carryPairNext.height)
+assert.equal(carriedPair.background, carryPairNext.background)
+
+// Manual move and resize on an existing image follow its new auto cell.
+const carryManualSizes = [
+  { width: 100, height: 100 },
+  { width: 100, height: 100 },
+]
+const carryManualPrev = shotLayout(carryManualSizes)
+const carryManualEdited = {
+  ...carryManualPrev,
+  placements: [
+    { x: 24, y: 30, width: 120, height: 90 },
+    { x: 132, y: 16, width: 100, height: 100 },
+  ],
+}
+const carryTripleSizes = [...carryManualSizes, { width: 100, height: 100 }]
+const carryTripleNext = shotLayout(carryTripleSizes)
+const carriedManual = carryShotLayout(carryManualEdited, carryManualSizes, carryTripleNext)
+assert.deepEqual(carriedManual.placements[0], { x: 24, y: 30, width: 120, height: 90 })
+assert.deepEqual(carriedManual.placements[1], carryTripleNext.placements[1])
+
+// Second image manually edited; adding a third keeps each image's own offset/size.
+const carrySecondEdited = {
+  ...carryManualPrev,
+  placements: [
+    { x: 16, y: 16, width: 100, height: 100 },
+    { x: 110, y: 36, width: 130, height: 80 },
+  ],
+}
+const carriedSecond = carryShotLayout(carrySecondEdited, carryManualSizes, carryTripleNext)
+assert.deepEqual(carriedSecond.placements[0], carryTripleNext.placements[0])
+assert.deepEqual(carriedSecond.placements[1], { x: 110, y: 36, width: 130, height: 80 })
+assert.deepEqual(carriedSecond.placements[2], carryTripleNext.placements[2])
+
+// Translated placement is clamped inside the next frame.
+const carryClampSizes = [{ width: 100, height: 100 }]
+const carryClampPrev = {
+  ...shotLayout(carryClampSizes),
+  placements: [{ x: 200, y: 150, width: 100, height: 100 }],
+}
+const carryClampNext = shotLayout([
+  { width: 100, height: 100 },
+  { width: 100, height: 100 },
+])
+assert.deepEqual(carryClampNext.placements[0], { x: 16, y: 16, width: 100, height: 100 })
+const carriedClamp = carryShotLayout(carryClampPrev, carryClampSizes, carryClampNext)
+assert.deepEqual(carriedClamp.placements[0], { x: 148, y: 32, width: 100, height: 100 })
+const carryNegativePrev = {
+  ...shotLayout(carryClampSizes),
+  placements: [{ x: -50, y: -20, width: 100, height: 100 }],
+}
+const carriedNegative = carryShotLayout(carryNegativePrev, carryClampSizes, carryClampNext)
+assert.deepEqual(carriedNegative.placements[0], { x: 0, y: 0, width: 100, height: 100 })
+
+// Carrying an already-carried layout keeps the same manual offsets.
+const recarried = carryShotLayout(carriedSecond, carryTripleSizes, carryTripleNext)
+assert.deepEqual(recarried, carriedSecond)
 
 console.log('shot-edit.test: ok')

@@ -98,3 +98,58 @@ export function nextZoom(current: number, direction: 'in' | 'out', fitScale: num
   }
   return clampZoom(value / 1.25)
 }
+
+export type ResizeCorner = 'nw' | 'ne' | 'sw' | 'se'
+
+// Uniformly scales `start` around the corner opposite `corner` so the dragged
+// corner follows the pointer delta projected onto the original diagonal.
+export function scaleBoxFromCorner(
+  start: Box,
+  corner: ResizeCorner,
+  dx: number,
+  dy: number,
+  bounds: Box,
+  minScale = 0.05,
+): { box: Box; scale: number } {
+  if (
+    !Number.isFinite(start.width) ||
+    !Number.isFinite(start.height) ||
+    start.width <= 0 ||
+    start.height <= 0
+  ) {
+    return { box: { ...start }, scale: 1 }
+  }
+  const xSign = corner === 'ne' || corner === 'se' ? 1 : -1
+  const ySign = corner === 'sw' || corner === 'se' ? 1 : -1
+  const anchorX = xSign === 1 ? start.x : start.x + start.width
+  const anchorY = ySign === 1 ? start.y : start.y + start.height
+
+  const rawScale =
+    1 +
+    (xSign * start.width * dx + ySign * start.height * dy) /
+      (start.width * start.width + start.height * start.height)
+  const safeMin = Number.isFinite(minScale) ? minScale : 0.05
+  const availableWidth =
+    xSign === 1 ? bounds.x + bounds.width - anchorX : anchorX - bounds.x
+  const availableHeight =
+    ySign === 1 ? bounds.y + bounds.height - anchorY : anchorY - bounds.y
+  const maxScale = Math.max(
+    1,
+    safeMin,
+    Math.min(availableWidth / start.width, availableHeight / start.height),
+  )
+  const scale = Math.min(Math.max(rawScale, safeMin), maxScale)
+  if (scale === 1) return { box: { ...start }, scale: 1 }
+
+  const width = start.width * scale
+  const height = start.height * scale
+  return {
+    box: {
+      x: xSign === 1 ? anchorX : anchorX - width,
+      y: ySign === 1 ? anchorY : anchorY - height,
+      width,
+      height,
+    },
+    scale,
+  }
+}
