@@ -153,7 +153,7 @@ let history: HistoryAction[] = []
 let activeEdit: ActiveEdit | null = null
 let textEdit: TextEdit | null = null
 let activeTool: ShotTool = 'arrow'
-const toolSizes: Record<ShotDrawTool, number> = { arrow: 2, box: 2, text: 2, blur: 5 }
+const toolSizes: Record<ShotDrawTool, number> = { arrow: 2, box: 2, text: 4, blur: 5 }
 let selectedMark: ShotMark | null = null
 let selectedPhoto: ShotPlacement | null = null
 let lastTextClick: { mark: ShotTextMark; time: number; x: number; y: number } | null = null
@@ -262,7 +262,7 @@ function syncSelectionControls(): void {
 function resetToolSizes(): void {
   toolSizes.arrow = 2
   toolSizes.box = 2
-  toolSizes.text = 2
+  toolSizes.text = 4
   toolSizes.blur = 5
   syncSelectionControls()
 }
