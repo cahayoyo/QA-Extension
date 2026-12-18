@@ -24,7 +24,7 @@ import {
   type ShotPlacement,
 } from '../../utils/shot-edit'
 
-type ShotDrawTool = 'arrow' | 'box' | 'text' | 'blur'
+type ShotDrawTool = 'arrow' | 'line' | 'box' | 'text' | 'blur'
 type ShotTool = 'select' | ShotDrawTool
 type ShotSource = {
   image: HTMLImageElement
@@ -32,7 +32,7 @@ type ShotSource = {
   filename: string
 }
 type ShotDragMark = {
-  tool: 'arrow' | 'box'
+  tool: 'arrow' | 'line' | 'box'
   color: string
   level: number
   size: number
@@ -59,7 +59,7 @@ type ShotTextMark = {
 type ShotMark = ShotDragMark | ShotBlurMark | ShotTextMark
 type MarkEditSnapshot = { level: number; size: number; color: string | null }
 type MarkPosition =
-  | { tool: 'arrow' | 'box'; x1: number; y1: number; x2: number; y2: number }
+  | { tool: 'arrow' | 'line' | 'box'; x1: number; y1: number; x2: number; y2: number }
   | { tool: 'text'; x: number; y: number }
   | { tool: 'blur'; points: { x: number; y: number }[] }
 type HistoryAction =
@@ -153,7 +153,7 @@ let history: HistoryAction[] = []
 let activeEdit: ActiveEdit | null = null
 let textEdit: TextEdit | null = null
 let activeTool: ShotTool = 'arrow'
-const toolSizes: Record<ShotDrawTool, number> = { arrow: 2, box: 2, text: 4, blur: 5 }
+const toolSizes: Record<ShotDrawTool, number> = { arrow: 2, line: 2, box: 2, text: 4, blur: 5 }
 let selectedMark: ShotMark | null = null
 let selectedPhoto: ShotPlacement | null = null
 let lastTextClick: { mark: ShotTextMark; time: number; x: number; y: number } | null = null
@@ -261,6 +261,7 @@ function syncSelectionControls(): void {
 
 function resetToolSizes(): void {
   toolSizes.arrow = 2
+  toolSizes.line = 2
   toolSizes.box = 2
   toolSizes.text = 4
   toolSizes.blur = 5
@@ -306,7 +307,7 @@ function applyPosition(mark: ShotMark, before: MarkPosition, dx: number, dy: num
     mark.y = before.y + dy
     return
   }
-  if (before.tool !== 'arrow' && before.tool !== 'box') return
+  if (before.tool !== 'arrow' && before.tool !== 'line' && before.tool !== 'box') return
   mark.x1 = before.x1 + dx
   mark.y1 = before.y1 + dy
   mark.x2 = before.x2 + dx
@@ -421,17 +422,19 @@ function paintMark(ctx: CanvasRenderingContext2D, mark: ShotMark): void {
   ctx.lineWidth = mark.size
   const box = boxBetween(mark.x1, mark.y1, mark.x2, mark.y2)
 
-  if (mark.tool === 'arrow') {
+  if (mark.tool === 'arrow' || mark.tool === 'line') {
     ctx.beginPath()
     ctx.moveTo(mark.x1, mark.y1)
     ctx.lineTo(mark.x2, mark.y2)
     ctx.stroke()
-    ctx.beginPath()
-    for (const [x, y] of arrowHead(mark.x1, mark.y1, mark.x2, mark.y2, mark.size * 3.2)) {
-      ctx.lineTo(x, y)
+    if (mark.tool === 'arrow') {
+      ctx.beginPath()
+      for (const [x, y] of arrowHead(mark.x1, mark.y1, mark.x2, mark.y2, mark.size * 3.2)) {
+        ctx.lineTo(x, y)
+      }
+      ctx.closePath()
+      ctx.fill()
     }
-    ctx.closePath()
-    ctx.fill()
   } else {
     ctx.strokeRect(box.x, box.y, box.width, box.height)
   }
@@ -496,6 +499,9 @@ function markBounds(mark: ShotMark): Box {
       ],
       mark.size / 2 + pad,
     )
+  }
+  if (mark.tool === 'line') {
+    return expandBox(boxBetween(mark.x1, mark.y1, mark.x2, mark.y2), mark.size / 2 + pad)
   }
   if (mark.tool === 'box') {
     return expandBox(boxBetween(mark.x1, mark.y1, mark.x2, mark.y2), mark.size / 2 + pad)
@@ -615,7 +621,7 @@ function hitTolerance(): number {
 }
 
 function hitTestMark(mark: ShotMark, point: { x: number; y: number }, tolerance: number): boolean {
-  if (mark.tool === 'arrow') {
+  if (mark.tool === 'arrow' || mark.tool === 'line') {
     return (
       distanceToSegment(point.x, point.y, mark.x1, mark.y1, mark.x2, mark.y2) <=
       Math.max(tolerance, mark.size * 2)

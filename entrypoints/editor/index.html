@@ -25,7 +25,7 @@
           </svg>
           Upload
         </button>
-        <button id="remove" type="button" disabled>
+        <button id="remove" class="danger" type="button" disabled>
           <svg class="head-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M3 6h18" />
             <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
@@ -77,6 +77,12 @@
               </svg>
               Arrow
             </button>
+            <button type="button" class="tool" data-shot-tool="line" aria-pressed="false">
+              <svg class="tool-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 19 19 5" />
+              </svg>
+              Line
+            </button>
             <button type="button" class="tool" data-shot-tool="box" aria-pressed="false">
               <svg class="tool-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -110,9 +116,21 @@
             <input id="size" class="size-input" type="range" min="1" max="10" step="1" value="2" aria-label="Tool size" />
             <output id="size-value" class="size-value" for="size">2</output>
           </label>
-          <button id="undo" class="tool" type="button" disabled>Undo</button>
-          <button id="reset" class="tool" type="button" disabled>Reset</button>
-          <button id="remove-selected" class="tool" type="button" disabled title="Remove selected annotation (Free Hand)">
+          <button id="undo" class="tool" type="button" disabled>
+            <svg class="tool-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 14 4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
+            </svg>
+            Undo
+          </button>
+          <button id="reset" class="tool" type="button" disabled>
+            <svg class="tool-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+            Reset
+          </button>
+          <button id="remove-selected" class="tool danger" type="button" disabled title="Remove selected annotation (Free Hand)">
             <svg class="tool-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 6h18" />
               <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
