@@ -17,8 +17,39 @@
         </div>
       </div>
       <div class="head-actions">
-        <button id="copy" class="primary" type="button" disabled>Copy</button>
-        <button id="download" type="button" disabled>Download</button>
+        <button id="upload" type="button" hidden>
+          <svg class="head-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 16V4" />
+            <path d="m7 9 5-5 5 5" />
+            <path d="M4 20h16" />
+          </svg>
+          Upload
+        </button>
+        <button id="remove" type="button" disabled>
+          <svg class="head-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 6h18" />
+            <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+            <path d="M10 11v6" />
+            <path d="M14 11v6" />
+          </svg>
+          Remove
+        </button>
+        <button id="copy" class="primary" type="button" disabled>
+          <svg class="head-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="11" height="11" rx="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+          Copy
+        </button>
+        <button id="download" type="button" disabled>
+          <svg class="head-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 4v12" />
+            <path d="m7 11 5 5 5-5" />
+            <path d="M4 20h16" />
+          </svg>
+          Download
+        </button>
       </div>
     </header>
 
@@ -28,30 +59,81 @@
           <rect x="9" y="9" width="12" height="12" rx="2" />
           <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
         </svg>
-        <h2>No screenshot to edit</h2>
-        <p>Open the MEA Toolkit side panel, take a screenshot, then click Edit.</p>
+        <h2 id="empty-title">No screenshot to edit</h2>
+        <p id="empty-text">Open the MEA Toolkit side panel, take a screenshot, then click Edit.</p>
+        <div id="empty-actions" class="empty-actions" hidden>
+          <button id="pick-image" class="primary" type="button">Upload images</button>
+        </div>
+        <p id="paste-hint" class="empty-hint" hidden>PNG, JPG, WebP, or GIF up to 10 MB each. Select one or more images, or paste from clipboard (Ctrl+V / Cmd+V).</p>
       </div>
 
       <section id="workspace" class="workspace" hidden>
         <div class="toolbar" id="tools">
           <div class="tool-group" role="group" aria-label="Annotation tools">
-            <button type="button" class="tool active" data-shot-tool="arrow" aria-pressed="true">Arrow</button>
-            <button type="button" class="tool" data-shot-tool="box" aria-pressed="false">Box</button>
-            <button type="button" class="tool" data-shot-tool="text" aria-pressed="false">Text</button>
-            <button type="button" class="tool" data-shot-tool="blur" aria-pressed="false">Blur</button>
+            <button type="button" class="tool active" data-shot-tool="arrow" aria-pressed="true">
+              <svg class="tool-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 7h10v10" />
+                <path d="M7 17 17 7" />
+              </svg>
+              Arrow
+            </button>
+            <button type="button" class="tool" data-shot-tool="box" aria-pressed="false">
+              <svg class="tool-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+              </svg>
+              Box
+            </button>
+            <button type="button" class="tool" data-shot-tool="text" aria-pressed="false">
+              <svg class="tool-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 7V4h16v3" />
+                <path d="M9 20h6" />
+                <path d="M12 4v16" />
+              </svg>
+              Text
+            </button>
+            <button type="button" class="tool" data-shot-tool="blur" aria-pressed="false">
+              <svg class="tool-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" />
+              </svg>
+              Blur
+            </button>
+            <button type="button" class="tool" data-shot-tool="select" aria-pressed="false" title="Select an annotation to change its size and color">
+              <svg class="tool-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 4l7.07 17 2.51-7.39L21 11.07z" />
+              </svg>
+              Free Hand
+            </button>
           </div>
-          <input id="text" class="text-input" type="text" placeholder="Text label" maxlength="60" aria-label="Annotation text" />
           <input id="color" class="color-input" type="color" value="#ff3b30" aria-label="Annotation color" />
+          <label class="size-control" title="Active tool size (1-10)">
+            <span>Size</span>
+            <input id="size" class="size-input" type="range" min="1" max="10" step="1" value="2" aria-label="Tool size" />
+            <output id="size-value" class="size-value" for="size">2</output>
+          </label>
           <button id="undo" class="tool" type="button" disabled>Undo</button>
           <button id="reset" class="tool" type="button" disabled>Reset</button>
+          <button id="remove-selected" class="tool" type="button" disabled title="Remove selected annotation (Free Hand)">
+            <svg class="tool-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6h18" />
+              <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6" />
+              <path d="M14 11v6" />
+            </svg>
+            Remove
+          </button>
           <span id="meta" class="meta"></span>
         </div>
         <div class="stage" id="stage">
-          <canvas id="canvas" aria-label="Screenshot annotation canvas"></canvas>
+          <div class="canvas-wrap" id="canvas-wrap">
+            <canvas id="canvas" tabindex="0" aria-label="Screenshot annotation canvas"></canvas>
+            <input id="text-editor" class="text-editor" type="text" maxlength="60" hidden autocomplete="off" spellcheck="false" aria-label="Annotation text" />
+          </div>
         </div>
       </section>
     </main>
 
+    <input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden />
     <p id="status" class="status" role="status" hidden></p>
     <script type="module" src="./main.ts"></script>
   </body>

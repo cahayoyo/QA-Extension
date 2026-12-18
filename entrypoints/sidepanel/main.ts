@@ -197,6 +197,7 @@ const ui = {
   openStaging: el<HTMLButtonElement>('open-staging'),
   openProduction: el<HTMLButtonElement>('open-production'),
   shot: el<HTMLButtonElement>('shot'),
+  openEditor: el<HTMLButtonElement>('open-editor'),
   shotCard: el<HTMLElement>('shot-card'),
   shotMeta: el<HTMLSpanElement>('shot-meta'),
   shotList: el<HTMLDivElement>('shot-list'),
@@ -3743,6 +3744,14 @@ async function openShotEditor(shot: Shot): Promise<void> {
   }
 }
 
+async function openStandaloneEditor(): Promise<void> {
+  try {
+    await browser.tabs.create({ url: browser.runtime.getURL('/editor.html?standalone=1') })
+  } catch (error) {
+    alert(error instanceof Error ? error.message : String(error))
+  }
+}
+
 async function downloadShot(shot: Shot): Promise<void> {
   const blob = await (await fetch(shot.dataUrl)).blob()
   const url = URL.createObjectURL(blob)
@@ -4492,6 +4501,7 @@ ui.openProduction.addEventListener('click', () => {
   void browser.tabs.create({ url: 'https://linkreator.id' })
 })
 ui.shot.addEventListener('click', () => void takeShot())
+ui.openEditor.addEventListener('click', () => void openStandaloneEditor())
 ui.record.addEventListener('click', () => void toggleVideo())
 ui.brandTabLinkreator.addEventListener('click', () => setBrand('linkreator'))
 ui.brandTabJarvis.addEventListener('click', () => setBrand('jarvis'))

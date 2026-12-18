@@ -40,3 +40,43 @@ export function clampPoint(x: number, y: number, width: number, height: number):
     y: Math.min(Math.max(y, 0), height),
   }
 }
+
+export function translatePoints(points: Point[], dx: number, dy: number): Point[] {
+  return points.map((point) => ({ x: point.x + dx, y: point.y + dy }))
+}
+
+export function pointNearBoxEdge(box: Box, point: Point, tolerance: number): boolean {
+  if (
+    point.x < box.x - tolerance ||
+    point.x > box.x + box.width + tolerance ||
+    point.y < box.y - tolerance ||
+    point.y > box.y + box.height + tolerance
+  ) {
+    return false
+  }
+  const innerWidth = box.width - tolerance * 2
+  const innerHeight = box.height - tolerance * 2
+  if (innerWidth <= 0 || innerHeight <= 0) return true
+  const insideInner =
+    point.x > box.x + tolerance &&
+    point.x < box.x + box.width - tolerance &&
+    point.y > box.y + tolerance &&
+    point.y < box.y + box.height - tolerance
+  return !insideInner
+}
+
+export function distanceToSegment(
+  px: number,
+  py: number,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+): number {
+  const dx = x2 - x1
+  const dy = y2 - y1
+  const lengthSq = dx * dx + dy * dy
+  if (lengthSq === 0) return Math.hypot(px - x1, py - y1)
+  const t = Math.min(1, Math.max(0, ((px - x1) * dx + (py - y1) * dy) / lengthSq))
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
+}

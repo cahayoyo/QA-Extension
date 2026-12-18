@@ -1053,6 +1053,7 @@ button.danger:hover {
 }
 
 #open-it-tools {
+  white-space: nowrap;
   background: linear-gradient(180deg, #0e7490, #155e75);
   border-color: #38bdf8;
   color: #ffffff;
@@ -1115,6 +1116,23 @@ button.danger:hover {
 #shot:hover {
   background: linear-gradient(135deg, #0b8264, #087055);
   border-color: rgba(255, 255, 255, 0.34);
+}
+
+#open-editor {
+  white-space: nowrap;
+  background: linear-gradient(135deg, #7657f0, #6847d9);
+  border-color: #9b8aff;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+#open-editor:hover {
+  background: linear-gradient(135deg, #8265f5, #7150e2);
+  border-color: #b3a6ff;
+}
+
+#open-editor svg {
+  color: #ffffff;
 }
 
 #record {
