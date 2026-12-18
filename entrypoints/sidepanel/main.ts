@@ -367,8 +367,7 @@ const ui = {
   actual: el<HTMLTextAreaElement>('actual'),
   notes: el<HTMLTextAreaElement>('notes'),
   quickNotes: el<HTMLTextAreaElement>('quick-notes'),
-  copyNotes: el<HTMLButtonElement>('copy-notes'),
-  copyNotesLabel: el<HTMLSpanElement>('copy-notes-label'),
+  openNotes: el<HTMLButtonElement>('open-notes'),
   copy: el<HTMLButtonElement>('copy'),
   copyLabel: el<HTMLSpanElement>('copy-label'),
   clearForm: el<HTMLButtonElement>('clear-form'),
@@ -3752,6 +3751,14 @@ async function openStandaloneEditor(): Promise<void> {
   }
 }
 
+async function openNotesPage(): Promise<void> {
+  try {
+    await browser.tabs.create({ url: browser.runtime.getURL('/notes.html') })
+  } catch (error) {
+    alert(error instanceof Error ? error.message : String(error))
+  }
+}
+
 async function downloadShot(shot: Shot): Promise<void> {
   const blob = await (await fetch(shot.dataUrl)).blob()
   const url = URL.createObjectURL(blob)
@@ -4257,26 +4264,6 @@ async function copyRichText(text: string): Promise<boolean> {
   }
 }
 
-async function copyNotes(): Promise<void> {
-  const selected = ui.quickNotes.value.slice(
-    ui.quickNotes.selectionStart ?? 0,
-    ui.quickNotes.selectionEnd ?? 0,
-  )
-  const text = selected || ui.quickNotes.value
-  if (!text) return
-  if (!(await copyRichText(text))) {
-    ui.copyNotesLabel.textContent = 'Copy failed'
-    window.setTimeout(() => (ui.copyNotesLabel.textContent = 'Copy notes'), 1800)
-    return
-  }
-  ui.copyNotes.classList.add('done')
-  ui.copyNotesLabel.textContent = 'Copied'
-  window.setTimeout(() => {
-    ui.copyNotes.classList.remove('done')
-    ui.copyNotesLabel.textContent = 'Copy notes'
-  }, 1500)
-}
-
 // Native copies from a textarea omit HTML, which some editors require. Pasting
 // through Windows Notes adds an HTML flavour, so do the same before the
 // browser writes the selection.
@@ -4502,6 +4489,7 @@ ui.openProduction.addEventListener('click', () => {
 })
 ui.shot.addEventListener('click', () => void takeShot())
 ui.openEditor.addEventListener('click', () => void openStandaloneEditor())
+ui.openNotes.addEventListener('click', () => void openNotesPage())
 ui.record.addEventListener('click', () => void toggleVideo())
 ui.brandTabLinkreator.addEventListener('click', () => setBrand('linkreator'))
 ui.brandTabJarvis.addEventListener('click', () => setBrand('jarvis'))
@@ -4879,7 +4867,6 @@ ui.expandVideo.addEventListener('click', () => void openFullscreenVideo())
 ui.downloadVideo.addEventListener('click', () => void downloadVideo())
 ui.removeVideo.addEventListener('click', () => void removeVideo())
 ui.copy.addEventListener('click', () => void copyReport())
-ui.copyNotes.addEventListener('click', () => void copyNotes())
 ui.clearForm.addEventListener('click', () => void clearForm())
 ui.start.addEventListener('click', () => void setRecording(true))
 ui.stop.addEventListener('click', () => void setRecording(false))

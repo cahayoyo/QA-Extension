@@ -1120,15 +1120,15 @@ button.danger:hover {
 
 #open-editor {
   white-space: nowrap;
-  background: linear-gradient(135deg, #7657f0, #6847d9);
-  border-color: #9b8aff;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  border-color: #60a5fa;
   color: #ffffff;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
 }
 
 #open-editor:hover {
-  background: linear-gradient(135deg, #8265f5, #7150e2);
-  border-color: #b3a6ff;
+  background: linear-gradient(135deg, #1d4ed8, #1e40af);
+  border-color: #93c5fd;
 }
 
 #open-editor svg {
@@ -3409,6 +3409,11 @@ details > form {
 
 .notes > .actions {
   margin: 6px 0 0;
+}
+
+.notes > .actions > button {
+  flex: 1 1 100%;
+  width: 100%;
 }
 
 details > form + .actions {

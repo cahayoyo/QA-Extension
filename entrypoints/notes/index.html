@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Notes - MEA Toolkit</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <img src="../../assets/logo-mea-dark.png" alt="MEA Digital Marketing" />
+        <span class="divider" aria-hidden="true"></span>
+        <div class="titles">
+          <h1>Notes</h1>
+          <p class="subtitle">Local QA workspace</p>
+        </div>
+      </div>
+      <span class="local-badge" title="Notes stay in this browser">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M12 3 5 6v5c0 4.5 2.9 7.9 7 10 4.1-2.1 7-5.5 7-10V6z" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+        Local only
+      </span>
+    </header>
+
+    <div id="shell" class="shell" inert>
+      <aside class="sidebar" aria-label="Notes sidebar">
+        <div class="sidebar-head">
+          <div class="search-field">
+            <svg class="search-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input id="search" type="search" placeholder="Search notes" aria-label="Search notes" autocomplete="off" spellcheck="false" />
+            <button id="search-clear" class="search-clear" type="button" title="Clear search" aria-label="Clear search" hidden>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <button id="new-note" class="btn primary new-note" type="button" title="New note" aria-label="New note">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            New note
+          </button>
+        </div>
+
+        <div id="note-list" class="note-list" role="list" aria-label="Saved notes"></div>
+
+        <div id="list-empty" class="list-empty" hidden>
+          <span class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.6-3.6" />
+              <path d="M8.5 11h5" />
+            </svg>
+          </span>
+          <h2>No notes found</h2>
+          <p>No notes match your search. Try another keyword or clear the search.</p>
+          <button id="empty-clear-search" class="btn" type="button">Clear search</button>
+        </div>
+
+        <footer class="sidebar-foot">
+          <span id="note-count" aria-live="polite">1 note</span>
+          <span class="foot-sep" aria-hidden="true">·</span>
+          <span>Stored locally</span>
+        </footer>
+      </aside>
+
+      <main class="editor-pane">
+        <div class="toolbar-wrap">
+          <div id="toolbar" class="toolbar" role="toolbar" aria-label="Text formatting" aria-controls="editor">
+            <div class="tool-group" role="group" aria-label="Inline formatting">
+              <button type="button" class="tool" data-cmd="bold" aria-pressed="false" title="Bold (Ctrl/Cmd+B)" aria-label="Bold (Ctrl/Cmd+B)" aria-keyshortcuts="Control+B Meta+B">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z" />
+                  <path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z" />
+                </svg>
+                <span class="tool-label">Bold</span>
+              </button>
+              <button type="button" class="tool" data-cmd="italic" aria-pressed="false" title="Italic (Ctrl/Cmd+I)" aria-label="Italic (Ctrl/Cmd+I)" aria-keyshortcuts="Control+I Meta+I">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M19 4h-9" />
+                  <path d="M14 20H5" />
+                  <path d="M15 4 9 20" />
+                </svg>
+                <span class="tool-label">Italic</span>
+              </button>
+              <button type="button" class="tool" data-cmd="underline" aria-pressed="false" title="Underline (Ctrl/Cmd+U)" aria-label="Underline (Ctrl/Cmd+U)" aria-keyshortcuts="Control+U Meta+U">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M6 4v6a6 6 0 0 0 12 0V4" />
+                  <path d="M4 20h16" />
+                </svg>
+                <span class="tool-label">Underline</span>
+              </button>
+            </div>
+
+            <span class="tool-sep" aria-hidden="true"></span>
+
+            <div class="tool-group" role="group" aria-label="Blocks">
+              <button type="button" class="tool" data-cmd="h2" aria-pressed="false" title="Heading 2" aria-label="Heading 2">
+                <span class="tool-glyph" aria-hidden="true">H2</span>
+                <span class="tool-label">Heading</span>
+              </button>
+              <button type="button" class="tool" data-cmd="insertUnorderedList" aria-pressed="false" title="Bulleted list (Ctrl/Cmd+Shift+8)" aria-label="Bulleted list (Ctrl/Cmd+Shift+8)" aria-keyshortcuts="Control+Shift+8 Meta+Shift+8">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M8 6h13" />
+                  <path d="M8 12h13" />
+                  <path d="M8 18h13" />
+                  <path d="M3 6h.01" />
+                  <path d="M3 12h.01" />
+                  <path d="M3 18h.01" />
+                </svg>
+                <span class="tool-label">Bulleted list</span>
+              </button>
+              <button type="button" class="tool" data-cmd="insertOrderedList" aria-pressed="false" title="Numbered list (Ctrl/Cmd+Shift+7)" aria-label="Numbered list (Ctrl/Cmd+Shift+7)" aria-keyshortcuts="Control+Shift+7 Meta+Shift+7">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M10 6h11" />
+                  <path d="M10 12h11" />
+                  <path d="M10 18h11" />
+                  <path d="M4 6h1v4" />
+                  <path d="M4 10h2" />
+                  <path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" />
+                </svg>
+                <span class="tool-label">Numbered list</span>
+              </button>
+              <button type="button" class="tool" data-action="divider" title="Insert divider" aria-label="Insert divider">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M4 12h16" />
+                  <path d="M8 7h8" />
+                  <path d="M8 17h8" />
+                </svg>
+                <span class="tool-label">Divider</span>
+              </button>
+            </div>
+
+            <span class="tool-sep" aria-hidden="true"></span>
+
+            <div class="tool-group" role="group" aria-label="Formatting cleanup">
+              <button type="button" class="tool" data-cmd="removeFormat" title="Clear formatting" aria-label="Clear formatting">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="m7 21-4-4 10-10a2.8 2.8 0 0 1 4 4L9 19" />
+                  <path d="M11 11l4 4" />
+                  <path d="M7 21h12" />
+                </svg>
+                <span class="tool-label">Clear formatting</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="editor-scroll">
+          <section class="sheet" aria-label="Note editor">
+            <div class="sheet-head">
+              <input id="note-title" class="title-input" type="text" placeholder="Untitled note" maxlength="120" aria-label="Note title" autocomplete="off" spellcheck="false" />
+            </div>
+            <div id="editor" class="editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note body" aria-placeholder="Start writing your note..." data-placeholder="Start writing your note..." data-empty="true" spellcheck="true"></div>
+          </section>
+        </div>
+
+        <footer class="editor-foot">
+          <div class="foot-inner">
+            <div class="foot-status">
+              <span id="save-status" class="save-status" role="status" aria-live="polite" data-state="saved">Saved</span>
+              <span class="foot-sep" aria-hidden="true">·</span>
+              <span id="word-count" class="word-count">0 words</span>
+              <span id="editor-notice" class="editor-notice" role="status" aria-live="polite"></span>
+            </div>
+            <div class="foot-actions">
+              <span id="copy-status" class="sr-only" role="status" aria-live="polite"></span>
+              <button id="copy-note" class="btn primary copy-btn" type="button" title="Copy note as rich text" aria-label="Copy note as rich text">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <rect x="9" y="9" width="11" height="11" rx="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+                <span id="copy-label">Copy</span>
+              </button>
+            </div>
+          </div>
+        </footer>
+      </main>
+    </div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
