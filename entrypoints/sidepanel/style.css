@@ -5139,6 +5139,20 @@ li {
   overflow-wrap: anywhere;
 }
 
+.mail-client-row {
+  margin: 0 12px 8px;
+}
+
+.mail-client-ico {
+  width: 15px;
+  height: 15px;
+}
+
+#mail-client:hover {
+  border-color: #7c5cf0;
+  color: #ffffff;
+}
+
 .mail-form input {
   flex: 1;
   min-width: 0;

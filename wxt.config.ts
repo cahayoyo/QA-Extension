@@ -41,6 +41,10 @@ export default defineConfig({
       'https://sandbox.doku.com/*',
       'https://tiksmart.ai/*',
       'https://staging.tiksmart.ai/*',
+      'https://api.mail.tm/*',
+      'https://api.guerrillamail.com/*',
+      'https://api.maildrop.cc/*',
+      'https://dropmail.me/*',
     ],
     action: {
       default_title: 'MEA Toolkit',

@@ -12,6 +12,11 @@ import type {
   JarvisFetchResponse,
   JarvisMyTasks,
   JarvisTasksResponse,
+  MailCreateRequest,
+  MailCreateResponse,
+  MailReadRequest,
+  MailReadResponse,
+  MailSecret,
   MetaResponse,
   NetworkEntry,
   NetworkListResponse,
@@ -38,6 +43,13 @@ import type {
   YopmailCancelMessage,
 } from '../utils/types'
 import { cleanLogin, inboxUrl, loginValid } from '../utils/yopmail'
+import { MAIL_SECRETS_KEY, mailProvider, normalizeMailAddress } from '../utils/mail'
+import {
+  parseMailSecrets,
+  provisionMailbox,
+  readProviderMail,
+  type MailSecretStore,
+} from '../utils/mail-api'
 import { SHOT_EDIT_KEY } from '../utils/shot-edit'
 import { DOKU_CHANNELS, DOKU_SIM_BASE } from '../utils/doku'
 import {
@@ -948,9 +960,13 @@ async function readYopmail(payload: {
   login: string
   mailId?: string
   requestId: string
+  limit?: number
 }): Promise<YopmailReadResponse> {
   const login = cleanLogin(payload.login)
   if (!loginValid(login)) return { ok: false, error: 'Invalid email format.' }
+  if (yopmailRun) {
+    return { ok: false, reason: 'busy', error: 'Another email fetch is already running.' }
+  }
 
   const run: YopmailRun = {
     requestId: payload.requestId,
@@ -994,7 +1010,7 @@ async function readYopmail(payload: {
     const loginMessage: YopmailLoginMessage = { type: 'yopmail:login' }
     const readMessage: YopmailReadMessage = {
       type: 'yopmail:read',
-      payload: { login, mailId: payload.mailId, requestId: run.requestId },
+      payload: { login, mailId: payload.mailId, requestId: run.requestId, limit: payload.limit },
     }
 
     // Wait for the content script before asking for a read. A tab opened
@@ -1076,6 +1092,132 @@ function cancelYopmail(requestId: string): { ok: true } | { ok: false; error: st
     }
   }
   return { ok: true }
+}
+
+// Non-Yopmail provider requests are direct fetches; each request id owns one
+// AbortController so qa:mail-cancel can stop it (Yopmail uses yopmailRun).
+const mailRequests = new Map<string, AbortController>()
+let mailSecretsQueue: Promise<unknown> = Promise.resolve()
+
+async function loadMailSecrets(): Promise<Record<string, MailSecret>> {
+  const stored = await browser.storage.local.get(MAIL_SECRETS_KEY)
+  return parseMailSecrets(stored[MAIL_SECRETS_KEY])
+}
+
+const mailSecrets: MailSecretStore = {
+  async get(accountId) {
+    await mailSecretsQueue.catch(() => undefined)
+    return (await loadMailSecrets())[accountId] ?? null
+  },
+  async set(accountId, secret) {
+    // Serialize read-modify-write so concurrent creations keep each other's secrets.
+    const next = mailSecretsQueue.then(async () => {
+      const secrets = await loadMailSecrets()
+      secrets[accountId] = secret
+      await browser.storage.local.set({ [MAIL_SECRETS_KEY]: secrets })
+    })
+    mailSecretsQueue = next.catch(() => undefined)
+    return next
+  },
+  async remove(accountId) {
+    const next = mailSecretsQueue.then(async () => {
+      const secrets = await loadMailSecrets()
+      if (!(accountId in secrets)) return
+      delete secrets[accountId]
+      await browser.storage.local.set({ [MAIL_SECRETS_KEY]: secrets })
+    })
+    mailSecretsQueue = next.catch(() => undefined)
+    return next
+  },
+}
+
+async function forgetMailSecret(payload: unknown): Promise<{ ok: true }> {
+  const raw = payload as { accountId?: unknown } | null | undefined
+  const accountId = typeof raw?.accountId === 'string' ? raw.accountId.trim() : ''
+  // Reject oversized ids instead of truncating into a different stored key.
+  if (!accountId || accountId.length > 300) return { ok: true }
+  await mailSecrets.remove(accountId)
+  return { ok: true }
+}
+
+async function createMailAccount(request: MailCreateRequest): Promise<MailCreateResponse> {
+  try {
+    return await provisionMailbox(request, mailSecrets)
+  } catch (error) {
+    return { ok: false, error: errorText(error) }
+  }
+}
+
+async function readMailClient(request: MailReadRequest): Promise<MailReadResponse> {
+  if (!request || typeof request !== 'object') {
+    return { ok: false, error: 'Invalid email request.' }
+  }
+  const provider = mailProvider(request.provider)
+  if (!provider) {
+    return { ok: false, reason: 'unsupported', error: 'This provider is not supported yet.' }
+  }
+  const address = normalizeMailAddress(provider.id, request.address)
+  if (!address) return { ok: false, error: 'Invalid email address.' }
+
+  if (provider.id === 'yopmail') {
+    const result = await readYopmail({
+      login: cleanLogin(address),
+      mailId: request.mailId,
+      requestId: request.requestId,
+      limit: 50,
+    })
+    if (!result.ok) return result
+    return {
+      ok: true,
+      provider: provider.id,
+      address,
+      mails: result.mails,
+      mail: result.mail,
+    }
+  }
+
+  const requestId = typeof request.requestId === 'string' ? request.requestId : ''
+  const controller = new AbortController()
+  if (requestId) mailRequests.set(requestId, controller)
+  try {
+    const result = await readProviderMail(
+      provider.id,
+      address,
+      request.mailId,
+      controller.signal,
+      mailSecrets,
+    )
+    if (!result.ok) {
+      return result.reason
+        ? { ok: false, error: result.error, reason: result.reason }
+        : { ok: false, error: result.error }
+    }
+    return {
+      ok: true,
+      provider: provider.id,
+      address,
+      mails: result.mails,
+      mail: result.mail,
+    }
+  } catch (error) {
+    return { ok: false, error: errorText(error) }
+  } finally {
+    if (requestId && mailRequests.get(requestId) === controller) mailRequests.delete(requestId)
+  }
+}
+
+function cancelMailRequest(requestId: string): { ok: true } | { ok: false; error: string } {
+  const id = typeof requestId === 'string' ? requestId : ''
+  const controller = id ? mailRequests.get(id) : undefined
+  let aborted = false
+  if (controller) {
+    mailRequests.delete(id)
+    controller.abort()
+    aborted = true
+  }
+  const yopmail = cancelYopmail(id)
+  if (aborted || yopmail.ok) return { ok: true }
+  return { ok: false, error: 'Fetch already finished.' }
 }
 
 // DOKU's edge WAF answers 403 to any request carrying a chrome-extension://
@@ -1358,7 +1500,7 @@ async function loadJarvisTasks(force: boolean): Promise<JarvisTasksResponse> {
 async function handle(
   message: RuntimeMessage,
   sender: { tab?: { id?: number } },
-): Promise<CaptureResponse | MetaResponse | TiksmartProfileResponse | ScreenshotResponse | VideoResponse | ActionResponse | AutoResponse | RecordResponse | NetworkListResponse | JarvisTasksResponse | YopmailReadResponse | DokuCallResponse | RegisterResponse | { ok: true }> {
+): Promise<CaptureResponse | MetaResponse | TiksmartProfileResponse | ScreenshotResponse | VideoResponse | ActionResponse | AutoResponse | RecordResponse | NetworkListResponse | JarvisTasksResponse | YopmailReadResponse | MailReadResponse | MailCreateResponse | DokuCallResponse | RegisterResponse | { ok: true }> {
   const senderTabId = sender.tab?.id
 
   switch (message.type) {
@@ -1780,6 +1922,14 @@ async function handle(
       return await readYopmail(message.payload)
     case 'qa:yopmail-cancel':
       return cancelYopmail(message.payload.requestId)
+    case 'qa:mail-inbox':
+      return await readMailClient(message.payload)
+    case 'qa:mail-cancel':
+      return cancelMailRequest(message.payload.requestId)
+    case 'qa:mail-create':
+      return await createMailAccount(message.payload)
+    case 'qa:mail-forget':
+      return await forgetMailSecret(message.payload)
     case 'qa:doku':
       return await callDoku(message.payload)
     case 'qa:singapay':

@@ -66,6 +66,7 @@ import { formatIdr, parseIdr, rupiahFormatter } from '../../utils/idr'
 import { JARVIS_BASE, jarvisDeployCopy, jarvisTaskCopy } from '../../utils/jarvis'
 import { tiksmartPackageLabel, tiksmartRemainingDays } from '../../utils/tiksmart'
 import { cleanLogin, findCodes, inboxUrl, loginFromName, loginValid } from '../../utils/yopmail'
+import { accountFromAddress } from '../../utils/mail'
 import {
   appointmentError,
   courseError,
@@ -454,6 +455,7 @@ const ui = {
   mailCodes: el<HTMLDivElement>('mail-codes'),
   mailBody: el<HTMLPreElement>('mail-body'),
   mailClear: el<HTMLButtonElement>('mail-clear'),
+  mailClient: el<HTMLButtonElement>('mail-client'),
   appVersion: el<HTMLSpanElement>('app-version'),
   tokenCount: el<HTMLSpanElement>('token-count'),
   transactionCount: el<HTMLSpanElement>('transaction-count'),
@@ -3872,6 +3874,18 @@ async function openNotesPage(): Promise<void> {
   }
 }
 
+async function openMailClient(): Promise<void> {
+  const account = accountFromAddress(ui.mailLogin.value.trim())
+  if (account) await browser.storage.local.set({ 'qa:mail-login': account.address })
+  try {
+    const base = browser.runtime.getURL('/mail.html')
+    const url = account ? `${base}?address=${encodeURIComponent(account.address)}` : base
+    await browser.tabs.create({ url })
+  } catch (error) {
+    alert(error instanceof Error ? error.message : String(error))
+  }
+}
+
 async function downloadShot(shot: Shot): Promise<void> {
   const blob = await (await fetch(shot.dataUrl)).blob()
   const url = URL.createObjectURL(blob)
@@ -4594,6 +4608,7 @@ ui.mailOpen.addEventListener('click', () => {
   const login = cleanLogin(ui.mailLogin.value)
   void browser.tabs.create({ url: login ? inboxUrl(login) : 'https://yopmail.com/en/' })
 })
+ui.mailClient.addEventListener('click', () => void openMailClient())
 ui.openStaging.addEventListener('click', () => {
   void browser.tabs.create({ url: 'https://staging.linkreator.id' })
 })

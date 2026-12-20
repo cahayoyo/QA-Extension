@@ -268,6 +268,10 @@ export type RuntimeMessage =
   | { type: 'qa:jarvis-tasks'; payload?: { force?: boolean } }
   | { type: 'qa:yopmail'; payload: { login: string; mailId?: string; requestId: string } }
   | { type: 'qa:yopmail-cancel'; payload: { requestId: string } }
+  | { type: 'qa:mail-inbox'; payload: MailReadRequest }
+  | { type: 'qa:mail-cancel'; payload: { requestId: string } }
+  | { type: 'qa:mail-create'; payload: MailCreateRequest }
+  | { type: 'qa:mail-forget'; payload: { accountId: string } }
   | { type: 'qa:doku'; payload: DokuRequest }
   | { type: 'qa:singapay'; payload: SingapayRequest }
   | { type: 'qa:insert-value'; payload: { value: string } }
@@ -281,14 +285,20 @@ export type YopmailMail = {
   date: string
 }
 
+export type MailImage = {
+  url: string
+  alt?: string
+}
+
 export type YopmailMailBody = {
   id: string
   text: string
+  images?: MailImage[]
 }
 
 export type YopmailReadMessage = {
   type: 'yopmail:read'
-  payload: { login: string; mailId?: string; requestId?: string }
+  payload: { login: string; mailId?: string; requestId?: string; limit?: number }
 }
 
 export type YopmailCancelMessage = {
@@ -298,7 +308,71 @@ export type YopmailCancelMessage = {
 
 export type YopmailReadResponse =
   | { ok: true; mails: YopmailMail[]; mail: YopmailMailBody | null }
-  | { ok: false; error: string; reason?: 'captcha' | 'timeout' | 'cancelled' }
+  | { ok: false; error: string; reason?: 'captcha' | 'timeout' | 'cancelled' | 'busy' }
+
+// Provider-neutral contracts for the Mail Client page. Add a provider id here
+// before wiring its browser adapter and background handler.
+export type MailProviderId = 'yopmail' | 'mailtm' | 'guerrilla' | 'maildrop' | 'dropmail'
+
+export type MailSummary = YopmailMail
+export type MailBody = YopmailMailBody
+
+export type MailAccount = {
+  id: string
+  provider: MailProviderId
+  address: string
+}
+
+export type MailCreateRequest = {
+  provider: MailProviderId
+  // Optional desired address for providers that let the user choose one.
+  address?: string
+}
+
+export type MailCreateResponse =
+  | { ok: true; provider: MailProviderId; address: string }
+  | { ok: false; error: string; reason?: 'unsupported' | 'busy' | 'cancelled' }
+
+// Background-only credentials. Stored in extension storage keyed by MailAccount.id.
+export type MailTmSecret = {
+  provider: 'mailtm'
+  password: string
+  token?: string
+  tokenAt?: number
+}
+
+export type DropMailSecret = {
+  provider: 'dropmail'
+  token: string
+  tokenAt?: number
+  sessionId: string
+  address: string
+}
+
+export type MailSecret = MailTmSecret | DropMailSecret
+
+export type MailReadRequest = {
+  provider: MailProviderId
+  address: string
+  mailId?: string
+  requestId: string
+}
+
+export type MailReadResponse =
+  | {
+      ok: true
+      provider: MailProviderId
+      address: string
+      mails: MailSummary[]
+      mail: MailBody | null
+    }
+  | {
+      ok: false
+      error: string
+      reason?: 'captcha' | 'timeout' | 'cancelled' | 'unsupported' | 'busy'
+    }
+
+export type MailCancelResponse = { ok: true } | { ok: false; error: string }
 
 export type YopmailLoginMessage = {
   type: 'yopmail:login'

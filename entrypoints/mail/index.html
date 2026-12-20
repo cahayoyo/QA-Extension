@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mail - MEA Toolkit</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <img src="../../assets/logo-mea-dark.png" alt="MEA Digital Marketing" />
+        <span class="divider" aria-hidden="true"></span>
+        <div class="titles">
+          <h1>Mail</h1>
+          <p class="subtitle">Test inbox client</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span id="active-badge" class="account-badge" title="Mailboxes stay in this browser">
+          <span class="badge-dot" aria-hidden="true"></span>
+          <span id="active-badge-text" class="badge-text">Local only</span>
+        </span>
+        <button id="topbar-open" class="btn topbar-btn" type="button" title="Open the active mailbox in a browser tab" disabled>
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M15 3h6v6" />
+            <path d="M10 14 21 3" />
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+          </svg>
+          <span id="topbar-open-label">Open webmail</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="shell" class="shell" inert>
+      <aside class="rail" aria-label="Mailboxes and account setup">
+        <section class="rail-card add-card" aria-labelledby="add-heading">
+          <div class="panel-head">
+            <span id="add-heading">Add mailbox</span>
+            <span class="head-diamond" aria-hidden="true"></span>
+          </div>
+          <form id="account-form" class="account-form" novalidate>
+            <label class="field-label" for="provider">Provider</label>
+            <div class="select-wrap">
+              <select id="provider" name="provider" aria-label="Mail provider"></select>
+            </div>
+            <label class="field-label" for="address">Address</label>
+            <input
+              id="address"
+              name="address"
+              type="text"
+              placeholder="testing@yopmail.com"
+              aria-label="Mailbox address"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              maxlength="120"
+            />
+            <p id="provider-note" class="provider-note"></p>
+            <p id="provider-attribution" class="provider-attribution" hidden>
+              <button id="provider-attribution-link" class="attribution-link" type="button"></button>
+            </p>
+            <p id="form-error" class="form-error" role="alert" hidden></p>
+            <div class="form-actions">
+              <button id="connect" class="btn primary connect-btn" type="submit">
+                <span id="connect-icon" class="btn-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                </span>
+                <span id="connect-spinner" class="mini-spin" aria-hidden="true" hidden></span>
+                <span id="connect-label">Connect</span>
+              </button>
+              <button
+                id="new-mailbox"
+                class="btn new-mailbox-btn"
+                type="button"
+                title="Create a fresh mailbox with the selected provider"
+                aria-label="Create a new mailbox with the selected provider"
+              >
+                <span id="new-mailbox-icon" class="btn-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                    <path d="M21 3v5h-5" />
+                  </svg>
+                </span>
+                <span id="new-mailbox-spinner" class="mini-spin" aria-hidden="true" hidden></span>
+                <span id="new-mailbox-label">New mailbox</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section class="rail-card accounts-card" aria-labelledby="mailboxes-heading">
+          <div class="panel-head flat">
+            <span id="mailboxes-heading">Mailboxes</span>
+            <span id="account-count" class="panel-count">0</span>
+          </div>
+          <div id="account-list" class="account-list" role="list" aria-label="Saved mailboxes"></div>
+          <div id="account-empty" class="rail-empty" hidden>
+            No saved mailboxes yet. Connect one above to start reading test mail.
+          </div>
+        </section>
+
+        <footer class="rail-foot">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12 3 5 6v5c0 4.5 2.9 7.9 7 10 4.1-2.1 7-5.5 7-10V6z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+          <span>Saved in this browser only</span>
+        </footer>
+      </aside>
+
+      <section class="inbox-pane" aria-label="Inbox">
+        <div class="inbox-head">
+          <div class="inbox-title-row">
+            <div class="inbox-heading">
+              <span id="inbox-eyebrow" class="eyebrow">Inbox</span>
+              <h2 id="inbox-address">No mailbox connected</h2>
+              <span id="inbox-count" class="inbox-count">No mailbox</span>
+              <button id="inbox-attribution" class="attribution-link inbox-attribution" type="button" hidden></button>
+            </div>
+            <button id="fetch" class="btn fetch-btn primary" type="button" title="Fetch inbox" data-state="idle" disabled>
+              <svg class="ico-refresh" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+              </svg>
+              <svg class="ico-stop" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" focusable="false">
+                <rect x="6" y="6" width="12" height="12" rx="1.6" />
+              </svg>
+              <span id="fetch-label">Fetch</span>
+            </button>
+          </div>
+          <div class="search-field">
+            <svg class="search-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              id="search"
+              type="search"
+              placeholder="Search sender, subject, date"
+              aria-label="Search loaded messages"
+              autocomplete="off"
+              spellcheck="false"
+              disabled
+            />
+            <button id="search-clear" class="search-clear" type="button" title="Clear search" aria-label="Clear search" hidden>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="status" class="status-banner" role="status" aria-live="polite" hidden></div>
+        <div id="mail-list" class="mail-list" aria-label="Messages"></div>
+        <div id="list-state" class="list-state" hidden></div>
+      </section>
+
+      <main class="reader-pane" aria-label="Message reader">
+        <div id="reader-empty" class="reader-empty"></div>
+
+        <article id="reader" class="reader" aria-label="Message" hidden>
+          <header class="reader-head">
+            <div class="reader-top">
+              <div class="reader-heading">
+                <span class="eyebrow">Message</span>
+                <h2 id="mail-subject" class="reader-subject"></h2>
+              </div>
+              <button id="open-webmail" class="btn reader-open-btn" type="button" title="Open this mailbox in the provider webmail">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M15 3h6v6" />
+                  <path d="M10 14 21 3" />
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                </svg>
+                <span id="open-webmail-label">Open in Yopmail</span>
+              </button>
+            </div>
+            <div class="sender-row">
+              <span id="mail-avatar" class="sender-avatar" aria-hidden="true">?</span>
+              <div class="sender-text">
+                <span id="mail-from" class="sender-name"></span>
+                <span id="mail-meta" class="sender-meta"></span>
+              </div>
+            </div>
+          </header>
+
+          <div id="codes-section" class="codes-section" hidden>
+            <span class="codes-label">Detected codes</span>
+            <div id="codes" class="codes"></div>
+          </div>
+
+          <div id="reader-body" class="reader-body"></div>
+
+          <footer class="reader-foot">
+            <span>Plain-text view <span class="foot-sep" aria-hidden="true">·</span> remote images load only when you ask</span>
+            <span id="reader-via" class="reader-via"></span>
+          </footer>
+        </article>
+      </main>
+    </div>
+
+    <span id="copy-status" class="sr-only" role="status" aria-live="polite"></span>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
