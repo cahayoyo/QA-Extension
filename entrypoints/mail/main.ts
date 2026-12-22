@@ -1065,6 +1065,19 @@ function toggleImages(mailId: string): void {
 }
 
 function buildImagesPanel(mailId: string, images: MailImage[], shown: boolean, inline = false): HTMLElement {
+  const toggle = buildButton(
+    `btn sm images-toggle${shown ? '' : ' primary'}`,
+    shown ? 'Hide images' : 'Show images',
+  )
+  toggle.setAttribute('aria-pressed', shown ? 'true' : 'false')
+  toggle.addEventListener('click', () => toggleImages(mailId))
+
+  if (inline) {
+    const bar = div('images-compact')
+    bar.append(toggle)
+    return bar
+  }
+
   const panel = document.createElement('section')
   panel.className = 'mail-images'
   panel.setAttribute('aria-labelledby', 'mail-images-title')
@@ -1083,21 +1096,13 @@ function buildImagesPanel(mailId: string, images: MailImage[], shown: boolean, i
   const copy = document.createElement('p')
   copy.className = 'images-gate-copy'
   copy.textContent = shown
-    ? inline
-      ? 'Remote images are shown in the message body.'
-      : 'Remote images are shown for this message.'
+    ? 'Remote images are shown for this message.'
     : 'Remote images are blocked until you choose to load them.'
-  const toggle = buildButton(
-    `btn sm images-toggle${shown ? '' : ' primary'}`,
-    shown ? 'Hide images' : 'Show images',
-  )
-  toggle.setAttribute('aria-pressed', shown ? 'true' : 'false')
-  if (shown && !inline) toggle.setAttribute('aria-controls', 'mail-images-grid')
-  toggle.addEventListener('click', () => toggleImages(mailId))
+  if (shown) toggle.setAttribute('aria-controls', 'mail-images-grid')
   gate.append(copy, toggle)
   content.append(gate)
 
-  if (shown && !inline) {
+  if (shown) {
     const grid = div('images-grid')
     grid.id = 'mail-images-grid'
     grid.append(...images.map((image, index) => buildImageCard(image, index)))
