@@ -30,6 +30,9 @@ const READ_TIMEOUT_MS = 65_000
 const CREATE_TIMEOUT_MS = 30_000
 const STOP_GUARD_MS = 300
 const ADDRESS_MAX = 120
+// Layout preference only; read in the same storage get as the mailboxes so the
+// rail renders in its stored state on first paint.
+const MAIL_RAIL_COLLAPSED_KEY = 'qa:mail-rail-collapsed'
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id)
@@ -198,6 +201,8 @@ const ui = {
   activeBadgeText: el<HTMLSpanElement>('active-badge-text'),
   topbarOpen: el<HTMLButtonElement>('topbar-open'),
   topbarOpenLabel: el<HTMLSpanElement>('topbar-open-label'),
+  addToggle: el<HTMLButtonElement>('add-toggle'),
+  railShow: el<HTMLButtonElement>('rail-show'),
   accountForm: el<HTMLFormElement>('account-form'),
   provider: el<HTMLSelectElement>('provider'),
   address: el<HTMLInputElement>('address'),
@@ -271,6 +276,7 @@ let query = ''
 let hasFetched = false
 let loadFailed = false
 let statusState: StatusState | null = null
+let railCollapsed = false
 let ready = false
 
 type AccountDrag = {
@@ -1156,7 +1162,31 @@ function renderReader(): void {
   else ui.readerBody.append(buildBodyUnopened(mail))
 }
 
+function renderRailToggle(): void {
+  ui.shell.classList.toggle('rail-hidden', railCollapsed)
+  ui.addToggle.setAttribute('aria-expanded', railCollapsed ? 'false' : 'true')
+  const label = railCollapsed ? 'Show mailboxes panel' : 'Hide mailboxes panel'
+  ui.addToggle.title = label
+  ui.addToggle.setAttribute('aria-label', label)
+  ui.railShow.hidden = !railCollapsed
+}
+
+function persistRailCollapsed(): void {
+  try {
+    void browser.storage.local.set({ [MAIL_RAIL_COLLAPSED_KEY]: railCollapsed }).catch(() => undefined)
+  } catch {
+    // layout preference only; the toggle still works without storage
+  }
+}
+
+function setRailCollapsed(next: boolean): void {
+  railCollapsed = next
+  renderRailToggle()
+  persistRailCollapsed()
+}
+
 function renderAll(): void {
+  renderRailToggle()
   renderTopbar()
   renderAccounts()
   renderInboxHead()
@@ -1861,7 +1891,9 @@ async function init(): Promise<void> {
       MAIL_ACCOUNTS_KEY,
       MAIL_ACTIVE_KEY,
       MAIL_LEGACY_LOGIN_KEY,
+      MAIL_RAIL_COLLAPSED_KEY,
     ])
+    railCollapsed = stored[MAIL_RAIL_COLLAPSED_KEY] === true
     let loaded = mailAccountsFromStorage(stored[MAIL_ACCOUNTS_KEY])
     const storedActive = typeof stored[MAIL_ACTIVE_KEY] === 'string' ? stored[MAIL_ACTIVE_KEY] : ''
     const legacyRaw = typeof stored[MAIL_LEGACY_LOGIN_KEY] === 'string' ? stored[MAIL_LEGACY_LOGIN_KEY] : ''
@@ -1915,6 +1947,7 @@ async function init(): Promise<void> {
   } catch (error) {
     accounts = []
     activeId = ''
+    railCollapsed = false
     setStatus({
       tone: 'error',
       title: 'Could not load saved mailboxes',
@@ -1933,6 +1966,17 @@ async function init(): Promise<void> {
 ui.accountForm.addEventListener('submit', (event) => {
   event.preventDefault()
   addAccountFromForm()
+})
+
+ui.addToggle.addEventListener('click', () => {
+  const next = !railCollapsed
+  setRailCollapsed(next)
+  if (next) ui.railShow.focus()
+})
+
+ui.railShow.addEventListener('click', () => {
+  setRailCollapsed(false)
+  ui.addToggle.focus()
 })
 
 ui.address.addEventListener('input', () => {

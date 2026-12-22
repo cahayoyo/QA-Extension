@@ -33,11 +33,28 @@
     </header>
 
     <div id="shell" class="shell" inert>
-      <aside class="rail" aria-label="Mailboxes and account setup">
+      <aside id="rail" class="rail" aria-label="Mailboxes and account setup">
         <section class="rail-card add-card" aria-labelledby="add-heading">
           <div class="panel-head">
             <span id="add-heading">Add mailbox</span>
-            <span class="head-diamond" aria-hidden="true"></span>
+            <span class="head-actions">
+              <span class="head-diamond" aria-hidden="true"></span>
+              <button
+                id="add-toggle"
+                class="head-toggle"
+                type="button"
+                aria-expanded="true"
+                aria-controls="rail"
+                aria-label="Hide mailboxes panel"
+                title="Hide mailboxes panel"
+              >
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <path d="M9 3v18" />
+                  <path d="m16 15-3-3 3-3" />
+                </svg>
+              </button>
+            </span>
           </div>
           <form id="account-form" class="account-form" novalidate>
             <label class="field-label" for="provider">Provider</label>
@@ -114,6 +131,21 @@
       <section class="inbox-pane" aria-label="Inbox">
         <div class="inbox-head">
           <div class="inbox-title-row">
+            <button
+              id="rail-show"
+              class="rail-show-btn"
+              type="button"
+              aria-controls="rail"
+              aria-label="Show mailboxes panel"
+              title="Show mailboxes panel"
+              hidden
+            >
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <path d="M9 3v18" />
+                <path d="m14 9 3 3-3 3" />
+              </svg>
+            </button>
             <div class="inbox-heading">
               <span id="inbox-eyebrow" class="eyebrow">Inbox</span>
               <h2 id="inbox-address">No mailbox connected</h2>
