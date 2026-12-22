@@ -1,19 +1,27 @@
 import { browser } from 'wxt/browser'
 import {
+  NOTES_IMPORT_MAX_BYTES,
+  NOTES_IMPORT_MAX_MB,
   NOTES_STORAGE_KEY,
   NOTE_TITLE_MAX,
   createNote,
   exportNoteHtml,
+  exportNotesJson,
   filterNotes,
   htmlToText,
+  makeNoteExportImage,
   mergeNotesStores,
   normalizeNotesStore,
   noteImageIds,
   notePreview,
+  parseNotesImport,
+  planNoteImageImport,
+  remapNoteImageIds,
   sanitizeNoteHtml,
   truncateText,
   wordCount,
   type Note,
+  type NoteImageInput,
   type NotesStore,
 } from '../../utils/notes'
 import { deleteNoteImages, getNoteImage, putNoteImage } from '../../utils/note-images'
@@ -27,6 +35,10 @@ function el<T extends HTMLElement>(id: string): T {
 
 const ui = {
   shell: el<HTMLDivElement>('shell'),
+  importNotes: el<HTMLButtonElement>('import-notes'),
+  exportNotes: el<HTMLButtonElement>('export-notes'),
+  importFile: el<HTMLInputElement>('import-file'),
+  ioStatus: el<HTMLSpanElement>('io-status'),
   search: el<HTMLInputElement>('search'),
   searchClear: el<HTMLButtonElement>('search-clear'),
   newNote: el<HTMLButtonElement>('new-note'),
@@ -51,6 +63,8 @@ const TRASH_ICON =
 let store: NotesStore = normalizeNotesStore(undefined)
 let ready = false
 let loadFailed = false
+let importing = false
+let exporting = false
 let query = ''
 let changeRev = 0
 let savedRev = 0
@@ -103,6 +117,27 @@ function showEditorNotice(message: string): void {
     noticeTimer = null
     ui.editorNotice.textContent = ''
   }, 4000)
+}
+
+function setTransferStatus(message: string, state: 'idle' | 'ok' | 'error'): void {
+  ui.ioStatus.dataset.state = state
+  if (ui.ioStatus.textContent !== message) ui.ioStatus.textContent = message
+}
+
+function updateTransferControls(): void {
+  const noNotes = store.notes.length === 0
+  const busy = importing || exporting
+  ui.exportNotes.disabled = busy || noNotes
+  ui.importNotes.disabled = busy
+  const exportLabel = exporting
+    ? 'Exporting notes…'
+    : noNotes
+      ? 'No notes to export'
+      : 'Export all notes as JSON'
+  if (ui.exportNotes.title !== exportLabel) ui.exportNotes.title = exportLabel
+  if (ui.exportNotes.getAttribute('aria-label') !== exportLabel) {
+    ui.exportNotes.setAttribute('aria-label', exportLabel)
+  }
 }
 
 async function hydrateNoteImages(root: HTMLElement): Promise<void> {
@@ -276,6 +311,7 @@ function updateFooter(): void {
 }
 
 function renderSidebar(): void {
+  updateTransferControls()
   const filtered = filterNotes(store.notes, query)
   const hasQuery = query.trim().length > 0
   const noteLabel = `${store.notes.length} ${store.notes.length === 1 ? 'note' : 'notes'}`
@@ -1051,6 +1087,20 @@ function readBlobDataUrl(blob: Blob): Promise<string> {
   })
 }
 
+async function readBlobBase64(blob: Blob): Promise<string> {
+  const dataUrl = await readBlobDataUrl(blob)
+  const marker = dataUrl.indexOf(';base64,')
+  if (marker === -1) throw new Error('Could not read image.')
+  return dataUrl.slice(marker + ';base64,'.length)
+}
+
+function decodeBase64Bytes(data: string): Uint8Array<ArrayBuffer> {
+  const binary = atob(data)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+  return bytes
+}
+
 async function clipboardHtmlBlob(html: string): Promise<Blob> {
   const dataUrls = new Map<string, string>()
   for (const id of noteImageIds(html)) {
@@ -1220,7 +1270,210 @@ browser.storage.onChanged.addListener((changes, areaName) => {
   applyRemoteStore(normalizeNotesStore(change.newValue))
 })
 
+function notesExportFilename(now: Date = new Date()): string {
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  return `mea-notes-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}.json`
+}
+
+async function exportAllNotes(): Promise<void> {
+  if (!ready || exporting || importing) return
+  exporting = true
+  updateTransferControls()
+  let url: string | null = null
+  try {
+    if (syncActiveFromEditor()) {
+      updateFooter()
+      renderSidebar()
+      queueSave()
+    }
+    const notes = snapshotStore().notes
+    if (notes.length === 0) {
+      setTransferStatus('No notes to export.', 'error')
+      return
+    }
+    setTransferStatus('Exporting…', 'idle')
+    const images = new Map<string, NoteImageInput>()
+    const referenced = new Set<string>()
+    for (const note of notes) {
+      for (const id of noteImageIds(note.html)) referenced.add(id)
+    }
+    let skippedImages = 0
+    for (const id of referenced) {
+      let blob: Blob | null = null
+      try {
+        blob = await getNoteImage(id)
+      } catch {
+        blob = null
+      }
+      if (!blob) {
+        skippedImages++
+        continue
+      }
+      try {
+        const data = await readBlobBase64(blob)
+        const image = makeNoteExportImage(id, blob.type, data)
+        if (!image) {
+          skippedImages++
+          continue
+        }
+        images.set(id, image)
+      } catch {
+        skippedImages++
+      }
+    }
+    const json = exportNotesJson(notes, Date.now(), images)
+    url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = notesExportFilename()
+    link.style.display = 'none'
+    document.body.append(link)
+    link.click()
+    link.remove()
+    const count = notes.length
+    const imageCount = images.size
+    const imagePart =
+      imageCount > 0 ? ` (${imageCount} ${imageCount === 1 ? 'image' : 'images'})` : ''
+    const skippedPart =
+      skippedImages > 0
+        ? ` Skipped ${skippedImages} unavailable ${skippedImages === 1 ? 'image' : 'images'}.`
+        : ''
+    setTransferStatus(
+      `Exported ${count} ${count === 1 ? 'note' : 'notes'}${imagePart}.${skippedPart}`,
+      skippedImages > 0 ? 'error' : 'ok',
+    )
+  } catch {
+    setTransferStatus('Export failed: could not create the file.', 'error')
+  } finally {
+    const objectUrl = url
+    if (objectUrl) window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+    exporting = false
+    updateTransferControls()
+  }
+}
+
+async function importNotesFromFile(file: File): Promise<void> {
+  importing = true
+  updateTransferControls()
+  setTransferStatus('Importing…', 'idle')
+  try {
+    if (file.size > NOTES_IMPORT_MAX_BYTES) {
+      setTransferStatus(
+        `Import failed: file is too large (max ${NOTES_IMPORT_MAX_MB} MB).`,
+        'error',
+      )
+      return
+    }
+    let raw: string
+    try {
+      raw = await file.text()
+    } catch {
+      setTransferStatus('Import failed: could not read the file.', 'error')
+      return
+    }
+    if (syncActiveFromEditor()) {
+      updateFooter()
+      renderSidebar()
+      queueSave()
+    }
+    const result = parseNotesImport(raw, store.notes, Date.now())
+    if (!result.ok) {
+      setTransferStatus(`Import failed: ${result.error}`, 'error')
+      return
+    }
+    if (result.imported === 0) {
+      setTransferStatus(
+        result.skipped > 0
+          ? `No new notes imported (${result.skipped} skipped).`
+          : 'No notes found in that file.',
+        'idle',
+      )
+      return
+    }
+
+    const remap = new Map<string, string>()
+    const newlyWritten: string[] = []
+    try {
+      for (const image of result.images) {
+        const bytes = decodeBase64Bytes(image.data)
+        const existingBlob = await getNoteImage(image.id)
+        const existing = existingBlob
+          ? { type: existingBlob.type, bytes: new Uint8Array(await existingBlob.arrayBuffer()) }
+          : null
+        const plan = planNoteImageImport(
+          { id: image.id, type: image.type, bytes },
+          existing,
+          () => `img-${crypto.randomUUID()}`,
+        )
+        if (plan.write) {
+          await putNoteImage(new Blob([bytes], { type: image.type }), plan.id)
+          newlyWritten.push(plan.id)
+        }
+        if (plan.remapFrom) remap.set(plan.remapFrom, plan.id)
+      }
+    } catch {
+      if (newlyWritten.length > 0) {
+        try {
+          await deleteNoteImages(newlyWritten)
+        } catch {
+          // Best-effort cleanup; notes are left untouched either way.
+        }
+      }
+      setTransferStatus('Import failed: could not save note images.', 'error')
+      return
+    }
+
+    const firstImported = result.notes.length - result.imported
+    if (remap.size > 0) {
+      for (let i = firstImported; i < result.notes.length; i++) {
+        const note = result.notes[i]
+        if (note) note.html = remapNoteImageIds(note.html, remap)
+      }
+    }
+
+    const activeId = result.notes.some((note) => note.id === store.activeId)
+      ? store.activeId
+      : (result.notes[0]?.id ?? null)
+    store = { version: 1, activeId, notes: result.notes }
+    renderSidebar()
+    updateFooter()
+    updateTransferControls()
+    queueSave()
+    const details: string[] = []
+    if (result.skipped > 0) details.push(`${result.skipped} skipped`)
+    if (result.images.length > 0) {
+      const imageCount = result.images.length
+      details.push(`${imageCount} ${imageCount === 1 ? 'image' : 'images'}`)
+    }
+    const detailPart = details.length > 0 ? ` (${details.join(', ')})` : ''
+    setTransferStatus(
+      `Imported ${result.imported} ${result.imported === 1 ? 'note' : 'notes'}${detailPart}.`,
+      'ok',
+    )
+  } finally {
+    importing = false
+    updateTransferControls()
+  }
+}
+
 // Events
+
+ui.exportNotes.addEventListener('click', () => {
+  void exportAllNotes()
+})
+
+ui.importNotes.addEventListener('click', () => {
+  if (!ready || importing || exporting) return
+  ui.importFile.value = ''
+  ui.importFile.click()
+})
+
+ui.importFile.addEventListener('change', () => {
+  const file = ui.importFile.files?.[0] ?? null
+  ui.importFile.value = ''
+  if (!file || !ready || importing || exporting) return
+  void importNotesFromFile(file)
+})
 
 ui.search.addEventListener('input', () => {
   if (!ready) return

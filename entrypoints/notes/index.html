@@ -16,13 +16,32 @@
           <p class="subtitle">Local QA workspace</p>
         </div>
       </div>
-      <span class="local-badge" title="Notes stay in this browser">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <path d="M12 3 5 6v5c0 4.5 2.9 7.9 7 10 4.1-2.1 7-5.5 7-10V6z" />
-          <path d="m9 12 2 2 4-4" />
-        </svg>
-        Local only
-      </span>
+      <div class="topbar-actions">
+        <span class="local-badge" title="Notes stay in this browser">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12 3 5 6v5c0 4.5 2.9 7.9 7 10 4.1-2.1 7-5.5 7-10V6z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+          Local only
+        </span>
+        <button id="import-notes" class="btn topbar-btn" type="button" title="Import notes from a JSON file" aria-label="Import notes from a JSON file">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12 3v12" />
+            <path d="m7 10 5 5 5-5" />
+            <path d="M5 21h14" />
+          </svg>
+          <span>Import</span>
+        </button>
+        <button id="export-notes" class="btn topbar-btn" type="button" title="Export all notes as JSON" aria-label="Export all notes as JSON">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12 15V3" />
+            <path d="m7 8 5-5 5 5" />
+            <path d="M5 21h14" />
+          </svg>
+          <span>Export</span>
+        </button>
+        <input id="import-file" type="file" accept=".json,application/json" hidden />
+      </div>
     </header>
 
     <div id="shell" class="shell" inert>
@@ -167,6 +186,7 @@
               <span id="save-status" class="save-status" role="status" aria-live="polite" data-state="saved">Saved</span>
               <span class="foot-sep" aria-hidden="true">·</span>
               <span id="word-count" class="word-count">0 words</span>
+              <span id="io-status" class="io-status" role="status" aria-live="polite" data-state="idle"></span>
               <span id="editor-notice" class="editor-notice" role="status" aria-live="polite"></span>
             </div>
             <div class="foot-actions">

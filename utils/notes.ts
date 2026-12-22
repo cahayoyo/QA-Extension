@@ -1,5 +1,12 @@
 export const NOTES_STORAGE_KEY = 'qa:notes'
 export const NOTE_TITLE_MAX = 120
+export const NOTES_EXPORT_APP = 'mea-toolkit-notes'
+export const NOTES_EXPORT_VERSION = 1
+export const NOTES_IMPORT_MAX_BYTES = 64 * 1024 * 1024
+export const NOTES_IMPORT_MAX_MB = Math.round(NOTES_IMPORT_MAX_BYTES / 1024 / 1024)
+export const NOTES_IMPORT_MAX_NOTES = 1000
+export const NOTES_IMPORT_MAX_IMAGES = 500
+export const NOTE_IMAGE_MAX_BYTES = 10 * 1024 * 1024
 const MAX_DATE_MS = 8_640_000_000_000_000
 
 export type Note = {
@@ -111,6 +118,108 @@ type ParsedTag = {
 
 const NOTE_IMAGE_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/
 const NOTE_IMAGE_DATA_URL_RE = /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/
+
+export type NoteImageType = 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif'
+
+export type NoteExportImage = {
+  id: string
+  type: NoteImageType
+  data: string
+}
+
+export type NoteImageInput = {
+  type: string
+  data: string
+}
+
+export type NoteImageSource = Map<string, NoteImageInput> | Record<string, NoteImageInput>
+
+const NOTE_IMAGE_TYPES: Record<string, NoteImageType> = {
+  'image/png': 'image/png',
+  'image/jpeg': 'image/jpeg',
+  'image/jpg': 'image/jpeg',
+  'image/webp': 'image/webp',
+  'image/gif': 'image/gif',
+}
+
+export function normalizeNoteImageType(value: unknown): NoteImageType | null {
+  if (typeof value !== 'string') return null
+  return NOTE_IMAGE_TYPES[value.trim().toLowerCase()] ?? null
+}
+
+export function isValidNoteImageBase64(data: unknown): data is string {
+  if (typeof data !== 'string' || data.length === 0 || data.length % 4 !== 0) return false
+  const padding = data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0
+  const end = data.length - padding
+  if (end < 2) return false
+  for (let i = 0; i < end; i++) {
+    const code = data.charCodeAt(i)
+    const valid =
+      (code >= 65 && code <= 90) ||
+      (code >= 97 && code <= 122) ||
+      (code >= 48 && code <= 57) ||
+      code === 43 ||
+      code === 47
+    if (!valid) return false
+  }
+  return true
+}
+
+function base64DecodedBytes(data: string): number {
+  const padding = data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0
+  return (data.length / 4) * 3 - padding
+}
+
+export function noteImageBase64Bytes(data: string): number {
+  return isValidNoteImageBase64(data) ? base64DecodedBytes(data) : 0
+}
+
+// Validates one export/import image entry. Data is base64 without a data: prefix.
+export function makeNoteExportImage(
+  id: string,
+  type: unknown,
+  data: unknown,
+): NoteExportImage | null {
+  if (typeof id !== 'string' || !NOTE_IMAGE_ID_RE.test(id)) return null
+  const cleanType = normalizeNoteImageType(type)
+  if (!cleanType || !isValidNoteImageBase64(data)) return null
+  const bytes = base64DecodedBytes(data)
+  if (bytes <= 0 || bytes > NOTE_IMAGE_MAX_BYTES) return null
+  return { id, type: cleanType, data }
+}
+
+export type NoteImageBytes = {
+  type: string
+  bytes: Uint8Array
+}
+
+export type NoteImageImportPlan = {
+  id: string
+  write: boolean
+  remapFrom: string | null
+}
+
+function sameNoteImage(existing: NoteImageBytes, incoming: NoteImageBytes): boolean {
+  const existingType = normalizeNoteImageType(existing.type)
+  if (!existingType || existingType !== normalizeNoteImageType(incoming.type)) return false
+  if (existing.bytes.length !== incoming.bytes.length) return false
+  for (let i = 0; i < existing.bytes.length; i++) {
+    if (existing.bytes[i] !== incoming.bytes[i]) return false
+  }
+  return true
+}
+
+// Existing images are never overwritten: identical content reuses the id, a content
+// collision gets a fresh id and the caller remaps imported note references.
+export function planNoteImageImport(
+  incoming: NoteImageBytes & { id: string },
+  existing: NoteImageBytes | null,
+  freshId: () => string,
+): NoteImageImportPlan {
+  if (!existing) return { id: incoming.id, write: true, remapFrom: null }
+  if (sameNoteImage(existing, incoming)) return { id: incoming.id, write: false, remapFrom: null }
+  return { id: freshId(), write: true, remapFrom: incoming.id }
+}
 
 function isAsciiLetter(code: number): boolean {
   return (code >= 65 && code <= 90) || (code >= 97 && code <= 122)
@@ -382,6 +491,34 @@ export function noteImageIds(html: string): string[] {
   return ids
 }
 
+function lookupMapping(
+  mapping: Map<string, string> | Record<string, string>,
+  id: string,
+): string | undefined {
+  if (mapping instanceof Map) return mapping.get(id)
+  if (!Object.prototype.hasOwnProperty.call(mapping, id)) return undefined
+  const value = mapping[id]
+  return typeof value === 'string' ? value : undefined
+}
+
+// Remaps valid data-note-image ids on canonical image tags; invalid targets are left alone.
+export function remapNoteImageIds(
+  html: string,
+  mapping: Map<string, string> | Record<string, string>,
+): string {
+  const safe = sanitizeNoteHtml(html)
+  if (!safe || !mapping) return safe
+  return safe.replace(
+    /<img data-note-image="([a-z0-9][a-z0-9-]{0,63})">/g,
+    (tag, id: string) => {
+      const next = lookupMapping(mapping, id)
+      return typeof next === 'string' && NOTE_IMAGE_ID_RE.test(next)
+        ? `<img data-note-image="${next}">`
+        : tag
+    },
+  )
+}
+
 function lookupDataUrl(
   dataUrls: Map<string, string> | Record<string, string>,
   id: string,
@@ -604,6 +741,227 @@ export function normalizeNotesStore(raw: unknown, now: number = Date.now()): Not
     activeId,
     notes,
   }
+}
+
+export type NotesImportResult =
+  | {
+      ok: true
+      notes: Note[]
+      imported: number
+      skipped: number
+      images: NoteExportImage[]
+    }
+  | { ok: false; error: string }
+
+// Image ids are storage locators: the same note can carry a remapped id after an
+// import collision, so dedupe keys normalize valid image tags while keeping tag
+// positions/counts. Distinct text/title/timestamps still keep notes apart.
+function dedupeHtml(html: string): string {
+  return html.replace(/<img data-note-image="[a-z0-9][a-z0-9-]{0,63}">/g, '<img data-note-image="*">')
+}
+
+function noteContentKey(note: Pick<Note, 'title' | 'html' | 'createdAt' | 'updatedAt'>): string {
+  return JSON.stringify([note.title, dedupeHtml(note.html), note.createdAt, note.updatedAt])
+}
+
+function noteIdContentKey(note: Pick<Note, 'id' | 'title' | 'html'>): string {
+  return JSON.stringify([note.id, note.title, dedupeHtml(note.html)])
+}
+
+function lookupImageInput(source: NoteImageSource, id: string): unknown {
+  if (source instanceof Map) return source.get(id)
+  if (!Object.prototype.hasOwnProperty.call(source, id)) return undefined
+  return source[id]
+}
+
+// Compact versioned snapshot of note fields plus referenced image data when supplied.
+export function exportNotesJson(
+  notes: Note[],
+  now: number = Date.now(),
+  images?: NoteImageSource,
+): string {
+  const stamp = normalizeStamp(now, Date.now())
+  const used = new Set<string>()
+  const exported: Note[] = []
+  let sequence = 0
+
+  for (const item of Array.isArray(notes) ? notes : []) {
+    if (!isRecord(item)) continue
+    if (typeof item.title !== 'string' || typeof item.html !== 'string') continue
+    let id = normalizeId(item.id)
+    if (!id || used.has(id)) {
+      do {
+        sequence++
+        id = freshGeneratedId(stamp, sequence, used)
+      } while (used.has(id))
+    }
+    used.add(id)
+    const createdAt = normalizeStamp(item.createdAt, stamp)
+    exported.push({
+      id,
+      title: normalizeTitle(item.title),
+      html: sanitizeNoteHtml(item.html),
+      createdAt,
+      updatedAt: Math.max(createdAt, normalizeStamp(item.updatedAt, createdAt)),
+    })
+  }
+
+  const exportedImages: NoteExportImage[] = []
+  if (images) {
+    const seenImageIds = new Set<string>()
+    for (const note of exported) {
+      for (const imageId of noteImageIds(note.html)) {
+        if (seenImageIds.has(imageId)) continue
+        seenImageIds.add(imageId)
+        const raw = lookupImageInput(images, imageId)
+        if (!isRecord(raw)) continue
+        const image = makeNoteExportImage(imageId, raw.type, raw.data)
+        if (image) exportedImages.push(image)
+      }
+    }
+  }
+
+  const payload: Record<string, unknown> = {
+    app: NOTES_EXPORT_APP,
+    version: NOTES_EXPORT_VERSION,
+    exportedAt: new Date(stamp).toISOString(),
+    notes: exported,
+  }
+  if (exportedImages.length > 0) payload.images = exportedImages
+  return JSON.stringify(payload)
+}
+
+// Additive merge: existing notes are kept, imported notes append, id collisions get
+// fresh ids, and exact duplicates (id+content or content+timestamps) are skipped.
+export function parseNotesImport(
+  raw: string,
+  existingNotes: Note[] = [],
+  now: number = Date.now(),
+): NotesImportResult {
+  if (typeof raw !== 'string') return { ok: false, error: 'Choose a notes export file.' }
+  const text = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw
+  if (!text.trim()) return { ok: false, error: 'The file is empty.' }
+  if (raw.length > NOTES_IMPORT_MAX_BYTES) {
+    return { ok: false, error: `The file is too large (max ${NOTES_IMPORT_MAX_MB} MB).` }
+  }
+  try {
+    if (new TextEncoder().encode(raw).length > NOTES_IMPORT_MAX_BYTES) {
+      return { ok: false, error: `The file is too large (max ${NOTES_IMPORT_MAX_MB} MB).` }
+    }
+  } catch {
+    return { ok: false, error: 'Could not read the file.' }
+  }
+
+  let payload: unknown
+  try {
+    payload = JSON.parse(text)
+  } catch {
+    return { ok: false, error: 'The file is not valid JSON.' }
+  }
+  if (!isRecord(payload) || payload.app !== NOTES_EXPORT_APP) {
+    return { ok: false, error: 'This is not a MEA Toolkit notes export.' }
+  }
+  if (payload.version !== NOTES_EXPORT_VERSION) {
+    return { ok: false, error: 'Unsupported notes export version.' }
+  }
+  if (!Array.isArray(payload.notes)) {
+    return { ok: false, error: 'The notes export is missing its notes list.' }
+  }
+  if (payload.notes.length > NOTES_IMPORT_MAX_NOTES) {
+    return { ok: false, error: `Too many notes (max ${NOTES_IMPORT_MAX_NOTES}).` }
+  }
+  if (Array.isArray(payload.images) && payload.images.length > NOTES_IMPORT_MAX_IMAGES) {
+    return { ok: false, error: `Too many images (max ${NOTES_IMPORT_MAX_IMAGES}).` }
+  }
+
+  const stamp = normalizeStamp(now, Date.now())
+  const notes: Note[] = []
+  const usedIds = new Set<string>()
+  const seenKeys = new Set<string>()
+
+  for (const item of Array.isArray(existingNotes) ? existingNotes : []) {
+    if (!isRecord(item)) continue
+    if (
+      typeof item.id !== 'string' ||
+      typeof item.title !== 'string' ||
+      typeof item.html !== 'string' ||
+      typeof item.createdAt !== 'number' ||
+      typeof item.updatedAt !== 'number'
+    ) {
+      continue
+    }
+    const copy = cloneNote(item)
+    notes.push(copy)
+    usedIds.add(copy.id)
+    seenKeys.add(noteContentKey(copy))
+    if (copy.id) seenKeys.add(noteIdContentKey(copy))
+  }
+
+  let imported = 0
+  let skipped = 0
+  let sequence = 0
+  const importedImageIds: string[] = []
+  const importedImageIdSet = new Set<string>()
+
+  for (const item of payload.notes) {
+    if (!isRecord(item) || typeof item.title !== 'string' || typeof item.html !== 'string') {
+      skipped++
+      continue
+    }
+    const originalId = normalizeId(item.id)
+    const createdAt = normalizeStamp(item.createdAt, stamp)
+    const candidate: Note = {
+      id: originalId,
+      title: normalizeTitle(item.title),
+      html: sanitizeNoteHtml(item.html),
+      createdAt,
+      updatedAt: Math.max(createdAt, normalizeStamp(item.updatedAt, createdAt)),
+    }
+    const idKey = originalId ? noteIdContentKey(candidate) : ''
+    const contentKey = noteContentKey(candidate)
+    if (seenKeys.has(contentKey) || (idKey && seenKeys.has(idKey))) {
+      skipped++
+      continue
+    }
+
+    let id = originalId
+    if (!id || usedIds.has(id)) {
+      do {
+        sequence++
+        id = freshGeneratedId(stamp, sequence, usedIds)
+      } while (usedIds.has(id))
+    }
+    usedIds.add(id)
+    const note: Note = { ...candidate, id }
+    notes.push(note)
+    if (originalId) seenKeys.add(noteIdContentKey(candidate))
+    seenKeys.add(noteIdContentKey(note))
+    seenKeys.add(contentKey)
+    imported++
+    for (const imageId of noteImageIds(note.html)) {
+      if (importedImageIdSet.has(imageId)) continue
+      importedImageIdSet.add(imageId)
+      importedImageIds.push(imageId)
+    }
+  }
+
+  const images: NoteExportImage[] = []
+  if (Array.isArray(payload.images) && importedImageIds.length > 0) {
+    const byId = new Map<string, NoteExportImage>()
+    for (const entry of payload.images) {
+      if (!isRecord(entry)) continue
+      if (typeof entry.id !== 'string') continue
+      if (!importedImageIdSet.has(entry.id) || byId.has(entry.id)) continue
+      const image = makeNoteExportImage(entry.id, entry.type, entry.data)
+      if (image) byId.set(image.id, image)
+    }
+    for (const imageId of importedImageIds) {
+      const image = byId.get(imageId)
+      if (image) images.push(image)
+    }
+  }
+
+  return { ok: true, notes, imported, skipped, images }
 }
 
 export type MergeNotesOptions = {
