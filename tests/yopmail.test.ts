@@ -10,6 +10,7 @@ import {
   inboxUrl,
   loginFromName,
   loginValid,
+  parseWmResponse,
 } from '../utils/yopmail.ts'
 
 assert.equal(cleanLogin('  Testing@Yopmail.com '), 'testing')
@@ -43,6 +44,58 @@ assert.equal(captchaShown('Complete the CAPTCHA to continue.'), true)
 assert.equal(captchaShown("Confirm you're human"), true)
 assert.equal(captchaShown('Verify you are human'), true)
 assert.equal(captchaShown('This inbox is empty'), false)
+
+// parseWmResponse
+const wmScript = (json: string, attrs = 'type="application/json" data-wm-response') =>
+  `<html><body><script ${attrs}>${json}</script></body></html>`
+assert.deepEqual(parseWmResponse(wmScript('{"kind":"captcha","context":"Mail"}')), {
+  kind: 'captcha',
+})
+assert.deepEqual(parseWmResponse(wmScript('{"kind":"mail","encodedId":"m123","bodyType":"html"}')), {
+  kind: 'mail',
+  encodedId: 'm123',
+})
+// Attribute order and quote style vary.
+assert.deepEqual(
+  parseWmResponse(wmScript('{"kind":"captcha"}', "data-wm-response type='application/json'")),
+  { kind: 'captcha' },
+)
+// Prefer version-mismatch, then captcha, then mail; last wins on ties.
+assert.deepEqual(
+  parseWmResponse(wmScript('{"kind":"mail","encodedId":"m1"}') + wmScript('{"kind":"captcha"}')),
+  { kind: 'captcha' },
+)
+assert.deepEqual(
+  parseWmResponse(
+    wmScript('{"kind":"captcha"}') +
+      wmScript('{"kind":"version-mismatch"}') +
+      wmScript('{"kind":"mail","encodedId":"m2"}'),
+  ),
+  { kind: 'version-mismatch' },
+)
+assert.deepEqual(
+  parseWmResponse(
+    wmScript('{"kind":"mail","encodedId":"m1"}') +
+      wmScript('{"kind":"mail","encodedId":"m2"}'),
+  ),
+  { kind: 'mail', encodedId: 'm2' },
+)
+// Malformed JSON blocks are skipped; unrelated scripts are ignored.
+assert.deepEqual(
+  parseWmResponse(wmScript('{bad') + wmScript('{"kind":"mail","encodedId":"m3"}')),
+  { kind: 'mail', encodedId: 'm3' },
+)
+assert.equal(parseWmResponse('<script type="application/json">{"kind":"mail"}</script>'), null)
+assert.equal(
+  parseWmResponse(
+    '<script type="text/javascript" data-wm-response>{"kind":"captcha"}</script>',
+  ),
+  null,
+)
+assert.equal(parseWmResponse(wmScript('{not json')), null)
+assert.equal(parseWmResponse(wmScript('{"kind":123}')), null)
+assert.equal(parseWmResponse('<html><body>no packet</body></html>'), null)
+assert.equal(parseWmResponse(''), null)
 
 assert.equal(inboxUrl('qa team'), 'https://yopmail.com/en/?login=qa%20team')
 

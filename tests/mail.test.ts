@@ -23,6 +23,7 @@ const {
   mailLocalPart,
   mailProvider,
   makeMailAccount,
+  moveMailAccount,
   normalizeGenericEmail,
   normalizeMailAddress,
   removeMailAccount,
@@ -712,6 +713,40 @@ assert.deepEqual(mixedRemoved, [mixedBase[0], mixedBase[1], mixedBase[3], mixedB
 assert.deepEqual(mixedBase, mixedSnapshot)
 assert.notEqual(mixedRemoved, mixedBase)
 assert.deepEqual(removeMailAccount(mixedBase, 'missing'), mixedBase)
+
+// moveMailAccount
+const moveBase = [a, b, c]
+const moveSnapshot = [...moveBase]
+const movedToEnd = moveMailAccount(moveBase, a.id, '')
+assert.deepEqual(movedToEnd, [b, c, a])
+assert.deepEqual(moveBase, moveSnapshot)
+assert.notEqual(movedToEnd, moveBase)
+assert.deepEqual(moveMailAccount([a, b, c], c.id, a.id), [c, a, b])
+assert.deepEqual(moveMailAccount([a, b, c], b.id, ''), [a, c, b])
+assert.deepEqual(moveMailAccount([a, b, c], b.id, c.id), [a, b, c])
+const alreadyInPlace = moveMailAccount([a, b, c], a.id, b.id)
+assert.deepEqual(alreadyInPlace, [a, b, c])
+assert.notEqual(alreadyInPlace, moveBase)
+assert.deepEqual(moveMailAccount([a, b, c], a.id, a.id), [a, b, c])
+assert.deepEqual(moveMailAccount([a, b, c], 'missing', b.id), [a, b, c])
+const missingBefore = moveMailAccount([a, b, c], a.id, 'missing')
+assert.deepEqual(missingBefore, [a, b, c])
+assert.notEqual(missingBefore, moveBase)
+assert.deepEqual(moveMailAccount([], a.id, ''), [])
+assert.deepEqual(moveMailAccount([a], a.id, ''), [a])
+assert.deepEqual(moveMailAccount([a], a.id, a.id), [a])
+
+// moveMailAccount: mixed providers
+assert.deepEqual(
+  moveMailAccount(mixedBase, mixedBase[2]!.id, mixedBase[0]!.id),
+  [mixedBase[2], mixedBase[0], mixedBase[1], mixedBase[3], mixedBase[4]],
+)
+assert.deepEqual(
+  moveMailAccount(mixedBase, mixedBase[0]!.id, ''),
+  [mixedBase[1], mixedBase[2], mixedBase[3], mixedBase[4], mixedBase[0]],
+)
+assert.deepEqual(mixedBase, mixedSnapshot)
+assert.notEqual(moveMailAccount(mixedBase, mixedBase[4]!.id, mixedBase[4]!.id), mixedBase)
 
 // webmailUrl
 assert.equal(

@@ -50,6 +50,51 @@ export function inboxUrl(login: string): string {
   return `${YOPMAIL_BASE}/en/?login=${encodeURIComponent(login)}`
 }
 
+export type WmResponse = { kind: string; encodedId?: string }
+
+const WM_KIND_PRIORITY: Record<string, number> = {
+  'version-mismatch': 3,
+  captcha: 2,
+  mail: 1,
+}
+
+// webmail.js embeds its JSON response in a script tag whose attribute order
+// varies. A response can carry more than one packet, so prefer the decisive
+// ones and otherwise keep the last.
+export function parseWmResponse(html: string): WmResponse | null {
+  const source = String(html ?? '')
+  if (!source) return null
+  let best: WmResponse | null = null
+  let bestPriority = -1
+  const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi
+  for (const match of source.matchAll(scriptRe)) {
+    const attrs = match[1] ?? ''
+    if (!/(?:^|\s)data-wm-response(?:\s|=|\/|$)/i.test(attrs)) continue
+    if (
+      !/(?:^|\s)type\s*=\s*(?:"application\/json"|'application\/json'|application\/json(?:\s|\/|$))/i.test(
+        attrs,
+      )
+    ) {
+      continue
+    }
+    let parsed: unknown
+    try {
+      parsed = JSON.parse((match[2] ?? '').trim())
+    } catch {
+      continue
+    }
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) continue
+    const record = parsed as Record<string, unknown>
+    if (typeof record.kind !== 'string') continue
+    const priority = WM_KIND_PRIORITY[record.kind] ?? 0
+    if (priority < bestPriority) continue
+    const encodedId = typeof record.encodedId === 'string' ? record.encodedId : undefined
+    bestPriority = priority
+    best = encodedId !== undefined ? { kind: record.kind, encodedId } : { kind: record.kind }
+  }
+  return best
+}
+
 // Yopmail replaced "This inbox is empty" with a marketing page ("The message
 // you're waiting for may still be on its way.") and dropped the "mail" suffix
 // from the counter, which is now just "0". An empty counter means the frame is

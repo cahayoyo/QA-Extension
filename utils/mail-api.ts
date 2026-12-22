@@ -16,7 +16,14 @@ import {
   normalizeMailAddress,
   validLocalPart,
 } from './mail'
-import { extractMailImages, formatMailTimestamp, htmlToText, mailBodyText, mimeToText } from './mail-format'
+import {
+  MAIL_HTML_LIMIT,
+  extractMailImages,
+  formatMailTimestamp,
+  htmlToText,
+  mailBodyText,
+  mimeToText,
+} from './mail-format'
 
 const FETCH_TIMEOUT_MS = 20_000
 const MAX_MAILS = 50
@@ -691,7 +698,12 @@ async function readMailTm(
   return {
     ok: true,
     mails,
-    mail: { id: targetId, text: clampBody(text), ...(images.length ? { images } : {}) },
+    mail: {
+      id: targetId,
+      text: clampBody(text),
+      ...(images.length ? { images } : {}),
+      ...(html.trim() ? { html: html.slice(0, MAIL_HTML_LIMIT) } : {}),
+    },
   }
 }
 
@@ -818,10 +830,16 @@ async function readGuerrilla(
     if (!rawBody.trim()) return { ok: false, error: 'Guerrilla Mail returned an empty message.' }
   }
   const images = extractMailImages(rawBody)
+  const looksHtml = /<\s*[a-z][^>]*>/i.test(rawBody)
   return {
     ok: true,
     mails,
-    mail: { id: targetId, text: clampBody(mailBodyText(rawBody)), ...(images.length ? { images } : {}) },
+    mail: {
+      id: targetId,
+      text: clampBody(mailBodyText(rawBody)),
+      ...(images.length ? { images } : {}),
+      ...(looksHtml ? { html: rawBody.slice(0, MAIL_HTML_LIMIT) } : {}),
+    },
   }
 }
 
@@ -931,7 +949,12 @@ async function readMaildrop(
   return {
     ok: true,
     mails,
-    mail: { id: targetId, text: clampBody(text), ...(images.length ? { images } : {}) },
+    mail: {
+      id: targetId,
+      text: clampBody(text),
+      ...(images.length ? { images } : {}),
+      ...(html.trim() ? { html: html.slice(0, MAIL_HTML_LIMIT) } : {}),
+    },
   }
 }
 
@@ -1071,6 +1094,11 @@ async function readDropMail(
   return {
     ok: true,
     mails,
-    mail: { id: targetId, text: clampBody(text), ...(images.length ? { images } : {}) },
+    mail: {
+      id: targetId,
+      text: clampBody(text),
+      ...(images.length ? { images } : {}),
+      ...(target.html.trim() ? { html: target.html.slice(0, MAIL_HTML_LIMIT) } : {}),
+    },
   }
 }

@@ -8,12 +8,13 @@ import {
   defaultMailProvider,
   mailAccountsFromStorage,
   mailProvider,
+  moveMailAccount,
   normalizeMailAddress,
   removeMailAccount,
   upsertMailAccount,
   type MailProvider,
 } from '../../utils/mail'
-import { MAIL_IMAGE_LIMIT } from '../../utils/mail-format'
+import { buildMailHtmlDocument, MAIL_HTML_LIMIT, MAIL_IMAGE_LIMIT } from '../../utils/mail-format'
 import { findCodes } from '../../utils/yopmail'
 import type {
   MailAccount,
@@ -79,6 +80,7 @@ type IconName =
   | 'refresh'
   | 'clock'
   | 'x'
+  | 'grip'
 
 type IconShape = ['path' | 'circle' | 'rect', Record<string, string | number>]
 
@@ -155,6 +157,14 @@ const ICONS: Record<IconName, IconShape[]> = {
   x: [
     ['path', { d: 'M18 6 6 18' }],
     ['path', { d: 'm6 6 12 12' }],
+  ],
+  grip: [
+    ['circle', { cx: 9, cy: 6, r: 1.6 }],
+    ['circle', { cx: 15, cy: 6, r: 1.6 }],
+    ['circle', { cx: 9, cy: 12, r: 1.6 }],
+    ['circle', { cx: 15, cy: 12, r: 1.6 }],
+    ['circle', { cx: 9, cy: 18, r: 1.6 }],
+    ['circle', { cx: 15, cy: 18, r: 1.6 }],
   ],
 }
 
@@ -262,6 +272,17 @@ let hasFetched = false
 let loadFailed = false
 let statusState: StatusState | null = null
 let ready = false
+
+type AccountDrag = {
+  id: string
+  pointerId: number
+  startX: number
+  startY: number
+  active: boolean
+  beforeId: string | null
+}
+let accountDrag: AccountDrag | null = null
+const DRAG_THRESHOLD = 5
 
 let busy = false
 let cancelling = false
@@ -527,12 +548,25 @@ function renderTopbar(): void {
   ui.topbarOpenLabel.textContent = provider ? `Open ${provider.label}` : 'Open webmail'
 }
 
-function buildAccountItem(account: MailAccount): HTMLElement {
+function buildAccountItem(account: MailAccount, index: number): HTMLElement {
   const provider = mailProvider(account.provider)
   const active = account.id === activeId
   const item = div('account-item')
+  item.dataset.id = account.id
   item.setAttribute('role', 'listitem')
   if (active) item.classList.add('is-active')
+
+  const handle = document.createElement('button')
+  handle.type = 'button'
+  handle.className = 'account-handle'
+  handle.title = 'Drag to reorder. Press Arrow Up or Arrow Down to move.'
+  handle.setAttribute('aria-label', `Reorder ${account.address}, position ${index + 1} of ${accounts.length}`)
+  handle.append(icon('grip', 13))
+  handle.addEventListener('pointerdown', (event) => startAccountDrag(event, account.id, handle))
+  handle.addEventListener('pointermove', moveAccountDrag)
+  handle.addEventListener('pointerup', endAccountDrag)
+  handle.addEventListener('pointercancel', cancelAccountDrag)
+  handle.addEventListener('keydown', (event) => reorderAccountByKey(event, account.id))
 
   const main = document.createElement('button')
   main.type = 'button'
@@ -559,7 +593,7 @@ function buildAccountItem(account: MailAccount): HTMLElement {
   remove.append(icon('trash', 13))
   remove.addEventListener('click', () => removeAccount(account.id))
 
-  item.append(main, remove)
+  item.append(handle, main, remove)
   return item
 }
 
@@ -586,6 +620,7 @@ function revealActiveAccount(): void {
 }
 
 function renderAccounts(): void {
+  cancelAccountDrag()
   ui.accountCount.textContent = String(accounts.length)
   ui.accountList.hidden = accounts.length === 0
   ui.accountEmpty.hidden = accounts.length > 0
@@ -861,7 +896,7 @@ function buildBodyLoading(): HTMLElement {
   const title = document.createElement('strong')
   title.textContent = 'Opening message…'
   const text = document.createElement('p')
-  text.textContent = 'Fetching the plain-text body from the provider.'
+  text.textContent = 'Fetching the message body from the provider.'
   wrap.append(spinner('mini-spin lg'), title, text)
   return wrap
 }
@@ -879,17 +914,77 @@ function buildBodyUnopened(mail: MailSummary): HTMLElement {
   return wrap
 }
 
-function buildBodyWell(text: string): HTMLElement {
+function buildBodyWell(body: MailBody, showImages: boolean, baseUrl?: string): HTMLElement {
   const well = div('mail-well')
   const head = div('well-head')
   const label = span('well-title')
   label.textContent = 'Message body'
   const meta = span('well-meta')
-  meta.textContent = `Plain text · ${text.length.toLocaleString('en-US')} chars`
+  const html = typeof body.html === 'string' ? body.html : ''
+  const doc = html ? buildMailHtmlDocument(html, showImages, baseUrl) : ''
+  const useHtml = doc.trim() !== ''
+  meta.textContent = `${useHtml ? 'HTML' : 'Plain text'} · ${body.text.length.toLocaleString('en-US')} chars`
   head.append(label, meta)
+  if (useHtml) {
+    const frame = document.createElement('iframe')
+    frame.className = 'mail-html-frame'
+    frame.title = 'Message body'
+    frame.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox')
+    frame.referrerPolicy = 'no-referrer'
+    frame.setAttribute('loading', 'lazy')
+    frame.style.height = '160px'
+    frame.srcdoc = doc
+
+    let lastHeight = 0
+    let observer: ResizeObserver | null = null
+    const fit = (): void => {
+      if (!frame.isConnected) {
+        observer?.disconnect()
+        observer = null
+        return
+      }
+      try {
+        const inner = frame.contentDocument
+        if (!inner || !inner.documentElement) return
+        const raw = Math.max(inner.documentElement.scrollHeight, inner.body?.scrollHeight ?? 0, 120)
+        const height = Math.min(raw, 20_000)
+        if (Math.abs(height - lastHeight) <= 1 && frame.style.height === `${height}px`) return
+        lastHeight = height
+        frame.style.height = `${height}px`
+      } catch {
+        // contentDocument unavailable; keep current height
+      }
+    }
+    frame.addEventListener('load', () => {
+      fit()
+      try {
+        const inner = frame.contentDocument
+        if (!inner) return
+        for (const img of inner.querySelectorAll('img')) {
+          img.addEventListener('load', fit)
+          img.addEventListener('error', fit)
+        }
+        if (typeof ResizeObserver !== 'undefined' && inner.body) {
+          observer = new ResizeObserver(() => {
+            if (!frame.isConnected) {
+              observer?.disconnect()
+              observer = null
+              return
+            }
+            fit()
+          })
+          observer.observe(inner.body)
+        }
+      } catch {
+        // contentDocument unavailable; fixed height remains
+      }
+    })
+    well.append(head, frame)
+    return well
+  }
   const pre = document.createElement('pre')
   pre.className = 'well-body'
-  if (text.trim()) pre.textContent = text
+  if (body.text.trim()) pre.textContent = body.text
   else {
     pre.textContent = '(empty message)'
     pre.classList.add('is-empty')
@@ -963,7 +1058,7 @@ function toggleImages(mailId: string): void {
   ui.readerBody.querySelector<HTMLButtonElement>('.images-toggle')?.focus({ preventScroll: true })
 }
 
-function buildImagesPanel(mailId: string, images: MailImage[], shown: boolean): HTMLElement {
+function buildImagesPanel(mailId: string, images: MailImage[], shown: boolean, inline = false): HTMLElement {
   const panel = document.createElement('section')
   panel.className = 'mail-images'
   panel.setAttribute('aria-labelledby', 'mail-images-title')
@@ -982,19 +1077,21 @@ function buildImagesPanel(mailId: string, images: MailImage[], shown: boolean): 
   const copy = document.createElement('p')
   copy.className = 'images-gate-copy'
   copy.textContent = shown
-    ? 'Remote images are shown for this message.'
+    ? inline
+      ? 'Remote images are shown in the message body.'
+      : 'Remote images are shown for this message.'
     : 'Remote images are blocked until you choose to load them.'
   const toggle = buildButton(
     `btn sm images-toggle${shown ? '' : ' primary'}`,
     shown ? 'Hide images' : 'Show images',
   )
   toggle.setAttribute('aria-pressed', shown ? 'true' : 'false')
-  if (shown) toggle.setAttribute('aria-controls', 'mail-images-grid')
+  if (shown && !inline) toggle.setAttribute('aria-controls', 'mail-images-grid')
   toggle.addEventListener('click', () => toggleImages(mailId))
   gate.append(copy, toggle)
   content.append(gate)
 
-  if (shown) {
+  if (shown && !inline) {
     const grid = div('images-grid')
     grid.id = 'mail-images-grid'
     grid.append(...images.map((image, index) => buildImageCard(image, index)))
@@ -1050,10 +1147,11 @@ function renderReader(): void {
   ui.readerBody.replaceChildren()
   if (currentBody) {
     const images = currentBody.images ?? []
-    if (images.length > 0) {
-      ui.readerBody.append(buildImagesPanel(currentBody.id, images, imagesShownFor === currentBody.id))
-    }
-    ui.readerBody.append(buildBodyWell(currentBody.text))
+    const shown = imagesShownFor === currentBody.id
+    const hasHtml = typeof currentBody.html === 'string' && currentBody.html.trim() !== ''
+    if (images.length > 0) ui.readerBody.append(buildImagesPanel(currentBody.id, images, shown, hasHtml))
+    const baseUrl = account.provider === 'mailtm' ? 'https://mail.tm/' : undefined
+    ui.readerBody.append(buildBodyWell(currentBody, shown, baseUrl))
   } else if (opening) ui.readerBody.append(buildBodyLoading())
   else ui.readerBody.append(buildBodyUnopened(mail))
 }
@@ -1096,6 +1194,106 @@ async function copyCode(code: string, button: HTMLButtonElement): Promise<void> 
 }
 
 /* Accounts */
+
+function startAccountDrag(event: PointerEvent, id: string, handle: HTMLButtonElement): void {
+  if (event.button !== 0 || !event.isPrimary || accountDrag) return
+  accountDrag = {
+    id,
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+    active: false,
+    beforeId: null,
+  }
+  handle.setPointerCapture(event.pointerId)
+}
+
+function moveAccountDrag(event: PointerEvent): void {
+  const drag = accountDrag
+  if (!drag || drag.pointerId !== event.pointerId) return
+  if (!drag.active) {
+    const distance = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY)
+    if (distance < DRAG_THRESHOLD) return
+    drag.active = true
+    ;(event.currentTarget as HTMLElement).closest<HTMLElement>('.account-item')?.classList.add('is-dragging')
+  }
+  const fromIndex = accounts.findIndex((account) => account.id === drag.id)
+  if (fromIndex < 0) return
+  const items = Array.from(ui.accountList.querySelectorAll<HTMLElement>('.account-item'))
+  const narrow = narrowAccountsQuery.matches
+  const pointer = narrow ? event.clientX : event.clientY
+  let targetIndex = items.length
+  for (let i = 0; i < items.length; i += 1) {
+    const rect = items[i]!.getBoundingClientRect()
+    const mid = narrow ? rect.left + rect.width / 2 : rect.top + rect.height / 2
+    if (pointer < mid) {
+      targetIndex = i
+      break
+    }
+  }
+  clearAccountDropMarker()
+  if (targetIndex === fromIndex || targetIndex === fromIndex + 1) {
+    drag.beforeId = null
+    return
+  }
+  drag.beforeId = targetIndex >= items.length ? '' : (accounts[targetIndex]?.id ?? '')
+  if (targetIndex < items.length) items[targetIndex]?.classList.add('is-drop-before')
+  else items[items.length - 1]?.classList.add('is-drop-after')
+}
+
+function endAccountDrag(event: PointerEvent): void {
+  const drag = accountDrag
+  if (!drag || drag.pointerId !== event.pointerId) return
+  cancelAccountDrag()
+  if (drag.active && drag.beforeId !== null) {
+    commitAccountOrder(moveMailAccount(accounts, drag.id, drag.beforeId), drag.id)
+  }
+}
+
+function clearAccountDropMarker(): void {
+  for (const item of ui.accountList.querySelectorAll('.account-item')) {
+    item.classList.remove('is-drop-before', 'is-drop-after')
+  }
+}
+
+function cancelAccountDrag(): void {
+  if (!accountDrag) return
+  accountDrag = null
+  clearAccountDropMarker()
+  for (const item of ui.accountList.querySelectorAll('.account-item')) {
+    item.classList.remove('is-dragging')
+  }
+}
+
+function commitAccountOrder(next: MailAccount[], focusId = ''): void {
+  if (next.length === accounts.length && next.every((account, index) => account.id === accounts[index]?.id)) {
+    return
+  }
+  accounts = next
+  void persistAccounts()
+  renderAccounts()
+  if (!focusId) return
+  for (const node of ui.accountList.querySelectorAll<HTMLElement>('.account-item')) {
+    if (node.dataset.id !== focusId) continue
+    node.querySelector<HTMLButtonElement>('.account-handle')?.focus()
+    break
+  }
+}
+
+function reorderAccountByKey(event: KeyboardEvent, id: string): void {
+  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+  event.preventDefault()
+  const index = accounts.findIndex((account) => account.id === id)
+  if (index < 0) return
+  if (event.key === 'ArrowUp') {
+    const previous = accounts[index - 1]
+    if (!previous) return
+    commitAccountOrder(moveMailAccount(accounts, id, previous.id), id)
+  } else {
+    if (index === accounts.length - 1) return
+    commitAccountOrder(moveMailAccount(accounts, id, accounts[index + 2]?.id ?? ''), id)
+  }
+}
 
 async function persistAccounts(): Promise<void> {
   const active = activeAccount()
@@ -1455,6 +1653,8 @@ function parseReadResponse(raw: unknown): ReadOutcome | null {
         images.length > 0
           ? { id: mailRaw.id, text: mailRaw.text, images }
           : { id: mailRaw.id, text: mailRaw.text }
+      const rawHtml = typeof mailRaw.html === 'string' ? mailRaw.html : ''
+      if (rawHtml.trim()) mail.html = rawHtml.slice(0, MAIL_HTML_LIMIT)
     }
     return { ok: true, mails: cleanMails(value.mails), mail }
   }

@@ -294,6 +294,7 @@ export type YopmailMailBody = {
   id: string
   text: string
   images?: MailImage[]
+  html?: string
 }
 
 export type YopmailReadMessage = {

@@ -258,3 +258,15 @@ export function upsertMailAccount(accounts: MailAccount[], account: MailAccount)
 export function removeMailAccount(accounts: MailAccount[], id: string): MailAccount[] {
   return accounts.filter((entry) => entry.id !== id)
 }
+
+// Moves fromId to sit before beforeId; '' moves it to the end.
+export function moveMailAccount(accounts: MailAccount[], fromId: string, beforeId: string): MailAccount[] {
+  const index = accounts.findIndex((entry) => entry.id === fromId)
+  if (index < 0 || fromId === beforeId) return [...accounts]
+  const moved = accounts[index]!
+  const rest = accounts.filter((entry) => entry.id !== fromId)
+  const at = beforeId === '' ? rest.length : rest.findIndex((entry) => entry.id === beforeId)
+  if (at < 0) return [...accounts]
+  rest.splice(at, 0, moved)
+  return rest
+}

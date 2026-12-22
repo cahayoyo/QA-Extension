@@ -5,8 +5,9 @@ import {
   cleanBody,
   dayDates,
   inboxEmpty,
+  parseWmResponse,
 } from '../utils/yopmail'
-import { extractMailImages } from '../utils/mail-format'
+import { MAIL_HTML_LIMIT, extractMailImages, htmlToText } from '../utils/mail-format'
 import type {
   MailImage,
   YopmailCancelMessage,
@@ -42,11 +43,24 @@ function cancelRequest(requestId: string): void {
 
 function frameDoc(name: string): Document | null {
   const frame = document.querySelector<HTMLIFrameElement>(`iframe[name="${name}"]`)
+  return iframeDoc(frame)
+}
+
+function iframeDoc(frame: HTMLIFrameElement | null): Document | null {
   try {
     return frame?.contentDocument ?? null
   } catch {
     return null
   }
+}
+
+function frameRawText(doc: Document | null): string {
+  if (!doc) return ''
+  return (
+    doc.querySelector<HTMLElement>('#wm-body-wrap')?.innerText ||
+    doc.body?.innerText ||
+    ''
+  )
 }
 
 function text(node: Element | null): string {
@@ -125,25 +139,45 @@ function wmItem(id: string): HTMLElement | null {
   )
 }
 
-// The wm reading view strips <img src>, but Yopmail's `is_<id>` response holds
-// the original HTML with absolute image URLs. Fetch it without rendering so no
-// external images load until the user opts in.
-async function wmMailImages(id: string, login: string): Promise<MailImage[]> {
+// Yopmail's mail endpoint returns the original HTML alongside a JSON packet in
+// `<script type="application/json" data-wm-response>`. Fetch it directly so a
+// CAPTCHA or an auto-open race cannot leave the panel with a blank body.
+type WmMailData = {
+  text: string
+  images: MailImage[]
+  html: string
+}
+
+async function fetchWmMail(
+  id: string,
+  login: string,
+): Promise<{ captcha: true } | { body: WmMailData } | null> {
   try {
     const url = `https://yopmail.com/en/mail?b=${encodeURIComponent(login)}&id=${encodeURIComponent(`i${id}`)}`
     const res = await fetch(url, {
       credentials: 'include',
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(8000),
     })
-    if (!res.ok) return []
-    const html = await res.text()
-    if (!html) return []
-    const doc = new DOMParser().parseFromString(html, 'text/html')
+    const raw = await res.text()
+    if (!raw) return null
+    const packet = parseWmResponse(raw)
+    if (!packet) return null
+    if (packet.kind === 'captcha') return { captcha: true }
+    if (packet.kind !== 'mail' || !res.ok) return null
+    if (packet.encodedId && packet.encodedId !== id) return null
+    const doc = new DOMParser().parseFromString(raw, 'text/html')
     const container = doc.querySelector('#mail .wm-email-html') ?? doc.querySelector('#mail')
-    if (!container) return []
-    return extractMailImages(container.innerHTML)
+    if (!container) return null
+    const html = container.innerHTML
+    return {
+      body: {
+        text: cleanBody(htmlToText(html)).slice(0, MAX_BODY),
+        images: extractMailImages(html),
+        html: html.slice(0, MAIL_HTML_LIMIT),
+      },
+    }
   } catch {
-    return []
+    return null
   }
 }
 
@@ -151,43 +185,67 @@ async function openWmMail(
   id: string,
   login: string,
   stillActive: () => boolean,
-): Promise<YopmailMailBody | null> {
+): Promise<YopmailMailBody | null | 'captcha'> {
   const item = wmItem(id)
   const subject = text(item?.querySelector('.lms') ?? null)
-  const previous = document.querySelector<HTMLIFrameElement>('iframe#wm-mail-body')
   const clickable = item?.querySelector<HTMLElement>('.lm') ?? item
-  clickable?.click()
+  const clickRow = () => clickable?.click()
+
+  const fetched = await fetchWmMail(id, login)
+  if (!stillActive()) return null
+  if (fetched && 'captcha' in fetched) {
+    // Let Yopmail open its verification dialog in the tab for the user to solve.
+    clickRow()
+    return 'captcha'
+  }
+  if (fetched) return { id, ...fetched.body }
+
+  const previous = document.querySelector<HTMLIFrameElement>('iframe#wm-mail-body')
+  const previousDoc = iframeDoc(previous)
+  const previousRaw = frameRawText(previousDoc)
+  clickRow()
 
   const deadline = Date.now() + 15000
+  let challengeAt = 0
   while (Date.now() < deadline) {
     if (!stillActive()) return null
-    // The wm page mounts a fresh iframe per opened mail, so a new element
-    // avoids returning the previous body when the subject is identical.
-    const frame = document.querySelector<HTMLIFrameElement>('iframe#wm-mail-body')
-    if (frame && frame !== previous) {
-      let doc: Document | null = null
-      try {
-        doc = frame.contentDocument
-      } catch {
-        doc = null
+    if (challengeVisible()) {
+      if (!challengeAt) challengeAt = Date.now()
+      else if (Date.now() - challengeAt >= CAPTCHA_GRACE_MS) {
+        // The row click above already asked Yopmail to show its native dialog.
+        return 'captcha'
       }
-      if (doc?.readyState === 'complete') {
-        const shown = text(doc.querySelector('.wm-subject'))
+      await sleep(200)
+      continue
+    }
+    challengeAt = 0
+    const frame = document.querySelector<HTMLIFrameElement>('iframe#wm-mail-body')
+    if (frame) {
+      const doc = iframeDoc(frame)
+      const raw = frameRawText(doc)
+      const body = cleanBody(raw)
+      // A reused iframe is only fresh when its document/content changed after click.
+      const reused = frame === previous && doc === previousDoc && raw === previousRaw
+      if (body && !reused) {
+        const shown =
+          text(doc?.querySelector('.wm-subject') ?? null) ||
+          text(document.querySelector('#wmmailmain .wm-subject'))
         const sameSubject =
           !subject ||
           !shown ||
           shown === subject ||
           shown.includes(subject) ||
           subject.includes(shown)
-        const raw =
-          doc.querySelector<HTMLElement>('#wm-body-wrap')?.innerText ??
-          doc.body?.innerText ??
-          ''
-        const body = cleanBody(raw)
-        if (sameSubject && body) {
-          const images = stillActive() ? await wmMailImages(id, login) : []
+        if (sameSubject) {
+          const later = await fetchWmMail(id, login)
           if (!stillActive()) return null
-          return { id, text: body.slice(0, MAX_BODY), images }
+          const extra = later && 'body' in later ? later.body : null
+          return {
+            id,
+            text: body.slice(0, MAX_BODY),
+            images: extra?.images ?? [],
+            ...(extra?.html ? { html: extra.html } : {}),
+          }
         }
       }
     }
@@ -200,7 +258,7 @@ async function openMail(
   id: string,
   login: string,
   stillActive: () => boolean,
-): Promise<YopmailMailBody | null> {
+): Promise<YopmailMailBody | null | 'captcha'> {
   const item = frameDoc('ifinbox')?.getElementById(id)
   if (!item) return openWmMail(id, login, stillActive)
   const clickable = item.querySelector<HTMLElement>('.lm') ?? item
@@ -268,6 +326,14 @@ async function read(message: YopmailReadMessage): Promise<YopmailReadResponse> {
     if (!id) return { ok: true, mails, mail: null }
     const mail = await openMail(id, login, stillActive)
     if (!stillActive()) return cancelled()
+    if (mail === 'captcha') {
+      return {
+        ok: false,
+        reason: 'captcha',
+        error:
+          'Yopmail needs verification. Complete the CAPTCHA in the Yopmail tab, then click Fetch/Open again.',
+      }
+    }
     return { ok: true, mails, mail }
   }
   if (!stillActive()) return cancelled()
