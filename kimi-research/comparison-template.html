@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kimi K3.2 Flash vs DeepSeek 4.1 Flash — Uji Kualitas Riset</title>
+<style>
+@font-face { font-family: Inter; src: url('__INTER_FONT__') format('woff2'); font-weight: 100 900; }
+:root {
+  --void:#080b13; --surface:#141a29; --surface-deep:#111726; --field:#0d1220; --control:#1a2032;
+  --line:#252d43; --line-soft:#1d2436; --ink:#eef2fa; --muted:#98a2b8; --faint:#6a748c;
+  --accent:#a78bfa; --accent-deep:#6847d9; --accent-edge:#9b8aff; --green:#4ade80; --amber:#fbbf24;
+  --red:#f87171; --blue:#60a5fa; --cyan:#38bdf8; --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --kimi:#38bdf8; --deep:#a78bfa;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; color: var(--ink); font-family: Inter, "Segoe UI", sans-serif; font-size: 14.5px; line-height: 1.65;
+  background: radial-gradient(1100px 600px at 12% -12%, rgba(56,189,248,.13), transparent 60%),
+    radial-gradient(900px 520px at 94% -6%, rgba(167,139,250,.16), transparent 58%), var(--void);
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 36px 26px 80px; }
+.hero { border: 1px solid var(--line); border-radius: 20px; padding: 36px 38px 30px; position: relative; overflow: hidden;
+  background: linear-gradient(140deg, rgba(56,189,248,.12), rgba(20,26,41,.94) 42%, rgba(124,99,246,.14)); box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #cfe9ff;
+  border: 1px solid rgba(56,189,248,.35); background: rgba(56,189,248,.09); padding: 5px 10px; border-radius: 999px; }
+.hero h1 { margin: 16px 0 10px; font-size: clamp(27px, 3.3vw, 42px); line-height: 1.12; letter-spacing: -.025em; }
+.hero h1 .k { color: var(--kimi); } .hero h1 .d { color: var(--deep); }
+.hero p.lede { margin: 0; max-width: 800px; color: #c6cfdf; font-size: 15px; }
+.vs-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: stretch; margin-top: 24px; }
+.model { border: 1px solid var(--line); border-radius: 14px; padding: 15px 17px; background: rgba(8,11,19,.42); }
+.model.kimi { border-color: rgba(56,189,248,.35); }
+.model.deep { border-color: rgba(167,139,250,.35); }
+.model .tag { font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.model.kimi .tag { color: var(--kimi); } .model.deep .tag { color: var(--deep); }
+.model h3 { margin: 4px 0 3px; font-size: 17px; }
+.model p { margin: 0; font-size: 12px; color: var(--muted); }
+.model .avg { font-size: 28px; font-weight: 800; letter-spacing: -.02em; margin-top: 8px; }
+.model.kimi .avg { color: var(--kimi); } .model.deep .avg { color: var(--deep); }
+.vs-badge { align-self: center; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 12px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+
+section { margin-top: 44px; scroll-margin-top: 20px; }
+h2.sec { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 22px; letter-spacing: -.015em; }
+h2.sec .ico { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 14px; background: linear-gradient(180deg, #7657f0, #6847d9); border: 1px solid var(--accent-edge); color: #fff; }
+.sublead { color: var(--muted); margin: -4px 0 18px; max-width: 900px; }
+.card { background: linear-gradient(180deg, #161c2c, #111624); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; box-shadow: 0 10px 24px rgba(3,5,12,.28); }
+.verdict { border-left: 3px solid var(--green); background: rgba(74,222,128,.07); border-radius: 0 12px 12px 0; padding: 15px 18px; margin-bottom: 16px; }
+.verdict b { color: #fff; }
+.verdict .big { font-size: 16px; font-weight: 700; color: #bbf7d0; margin-bottom: 4px; }
+
+.score-grid { display: grid; grid-template-columns: 190px 1fr 1fr 66px; gap: 0; align-items: center; }
+.score-grid > div { padding: 9px 10px; border-bottom: 1px solid var(--line-soft); }
+.score-grid > div:nth-last-child(-n+4) { border-bottom: 0; }
+.score-grid .head { font-size: 10.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.score-grid .dim { font-size: 12.5px; color: #cfd6e6; font-weight: 600; }
+.barwrap { display: flex; align-items: center; gap: 8px; }
+.bar { flex: 1; height: 6px; border-radius: 99px; background: #1d2540; overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 99px; }
+.bar.k i { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+.bar.d i { background: linear-gradient(90deg, #6847d9, #a78bfa); }
+.num { font-size: 12px; font-weight: 700; width: 26px; text-align: right; }
+.winner { font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+.winner.k { color: #bae6fd; border: 1px solid rgba(56,189,248,.45); background: rgba(56,189,248,.12); }
+.winner.d { color: #ddd6fe; border: 1px solid rgba(167,139,250,.45); background: rgba(167,139,250,.12); }
+.winner.tie { color: #cbd5e1; border: 1px solid var(--line); background: rgba(255,255,255,.04); }
+.score-legend { display: flex; gap: 16px; margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 700; padding: 9px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 9px 10px; border-bottom: 1px solid var(--line-soft); vertical-align: top; color: #c8d1e1; }
+tr:last-child td { border-bottom: 0; }
+td b { color: #fff; }
+.tablewrap { overflow-x: auto; }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.col-card { border: 1px solid var(--line); border-radius: 14px; padding: 17px 18px; background: linear-gradient(180deg, #161c2c, #111624); }
+.col-card.k { border-top: 3px solid var(--kimi); }
+.col-card.d { border-top: 3px solid var(--deep); }
+.col-card h3 { margin: 0 0 4px; font-size: 16px; }
+.col-card .sub { font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+.col-card ul { margin: 0; padding-left: 18px; font-size: 13px; color: #c8d1e1; }
+.col-card li { margin-bottom: 7px; }
+.col-card li::marker { color: var(--accent); }
+.col-card.k li::marker { color: var(--kimi); }
+
+.feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.feature { border: 1px solid var(--line); border-radius: 13px; padding: 15px; background: linear-gradient(180deg, #171d2e, #111624); display: flex; flex-direction: column; gap: 7px; }
+.feature .no { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; color: var(--kimi); }
+.feature h3 { margin: 0; font-size: 15px; line-height: 1.3; }
+.feature p { margin: 0; font-size: 12px; color: var(--muted); flex: 1; }
+.feature .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.pill { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: .02em; border: 1px solid var(--line); color: var(--muted); background: rgba(255,255,255,.03); white-space: nowrap; }
+.pill.green { color: #86efac; border-color: rgba(74,222,128,.4); background: rgba(74,222,128,.12); }
+.pill.amber { color: #fcd34d; border-color: rgba(251,191,36,.45); background: rgba(251,191,36,.12); }
+.pill.red { color: #fca5a5; border-color: rgba(248,113,113,.45); background: rgba(248,113,113,.13); }
+.pill.blue { color: #bae6fd; border-color: rgba(56,189,248,.4); background: rgba(56,189,248,.11); }
+.pill.violet { color: #ddd6fe; border-color: rgba(167,139,250,.42); background: rgba(167,139,250,.12); }
+
+pre.code { margin: 0; background: #0b1020; border: 1px solid var(--line-soft); border-radius: 10px; padding: 12px 14px; font-family: var(--mono); font-size: 11.3px; line-height: 1.6; color: #cbd5e1; overflow-x: auto; white-space: pre-wrap; }
+code.inline { font-family: var(--mono); font-size: 12px; color: #c4b5fd; background: rgba(167,139,250,.1); border: 1px solid rgba(167,139,250,.18); border-radius: 5px; padding: 1px 5px; }
+.callout { border-left: 3px solid var(--amber); background: rgba(251,191,36,.08); padding: 12px 15px; border-radius: 0 10px 10px 0; color: #fde68a; font-size: 12.5px; }
+.callout.blue { border-left-color: var(--kimi); background: rgba(56,189,248,.07); color: #bae6fd; }
+.callout.violet { border-left-color: var(--accent); background: rgba(167,139,250,.08); color: #ddd6fe; }
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+.metric { border: 1px solid var(--line); background: var(--field); border-radius: 10px; padding: 10px 11px; }
+.metric b { display: block; font-size: 19px; line-height: 1.15; }
+.metric span { font-size: 10.5px; color: var(--muted); }
+footer { margin-top: 46px; padding-top: 17px; border-top: 1px solid var(--line); color: var(--faint); font-size: 11.5px; }
+@media (max-width: 900px) {
+  .two-col, .feature-grid { grid-template-columns: 1fr; }
+  .vs-row { grid-template-columns: 1fr; } .vs-badge { display: none; }
+  .score-grid { grid-template-columns: 130px 1fr 1fr 58px; }
+  .metrics { grid-template-columns: repeat(2, 1fr); }
+}
+@media print { body { background: #fff; color: #111; } .card, .col-card, .feature, .hero { box-shadow: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <span class="eyebrow">● Uji Kualitas Model · OpenCode Go · 23 Desember 2026</span>
+    <h1><span class="k">Kimi K3.2 Flash</span> vs <span class="d">DeepSeek 4.1 Flash</span></h1>
+    <p class="lede">Perbandingan kualitas 3 subagent <b>Kimi K3.2 Flash (variant <code style="font-family:var(--mono)">max</code>)</b> melawan 5 laporan riset <b>DeepSeek 4.1 Flash</b> sebelumnya pada codebase MEA Toolkit. Topik sengaja dibuat berbeda dari laporan sebelumnya, lalu dinilai pada kedalaman teknis, kualitas contoh, risiko, dan keterbacaan.</p>
+    <div class="vs-row">
+      <div class="model kimi">
+        <div class="tag">Kandidat uji</div>
+        <h3>Kimi K3.2 Flash <span style="color:var(--muted);font-weight:500">#max</span></h3>
+        <p>3 subagent paralel · 3 fitur baru · <span style="font-family:var(--mono)">opencode-go/kimi-k3.2-flash#max</span></p>
+        <div class="avg">9,0<span style="font-size:12px;color:var(--muted);font-weight:500"> / 10 rata-rata</span></div>
+      </div>
+      <div class="vs-badge">VS</div>
+      <div class="model deep">
+        <div class="tag">Baseline</div>
+        <h3>DeepSeek 4.1 Flash</h3>
+        <p>5 subagent paralel · 5 fitur sebelumnya · <span style="font-family:var(--mono)">opencode-go/deepseek-v4.1-flash</span></p>
+        <div class="avg">8,7<span style="font-size:12px;color:var(--muted);font-weight:500"> / 10 rata-rata</span></div>
+      </div>
+    </div>
+  </header>
+
+  <section id="verdict">
+    <h2 class="sec"><span class="ico">◆</span> Verdict Singkat</h2>
+    <div class="verdict">
+      <div class="big">Kimi K3.2 Flash menang tipis pada kedalaman teknis &amp; ketelitian risiko; DeepSeek 4.1 Flash menang pada kepadatan informasi &amp; kemudahan dipindai.</div>
+      Keduanya sama-sama menghasilkan riset tingkat produksi: struktur lengkap, contoh nyata realistis, reuse codebase konkret, effort &amp; risiko jelas. Bedanya: <b>Kimi lebih “forensik”</b> — menyebut nomor baris, gotcha runtime (CORS/TAO, service worker tanpa localStorage, cookie HttpOnly), dan strategi anti-false-positive yang sangat rinci, tetapi tulisannya <b>~2× lebih panjang per laporan</b>. <b>DeepSeek lebih “executive-friendly”</b> — tetap dalam, lebih ringkas, dan sangat kuat dalam memangkas scope MVP (apa yang di-skip) serta mendesain algoritma/codegen.
+    </div>
+    <div class="metrics">
+      <div class="metric"><b style="color:var(--kimi)">3</b><span>Laporan Kimi (baru)</span></div>
+      <div class="metric"><b style="color:var(--deep)">5</b><span>Laporan DeepSeek (baseline)</span></div>
+      <div class="metric"><b>0 / 0</b><span>File repo diubah kedua model</span></div>
+      <div class="metric"><b style="color:var(--amber)">±2×</b><span>Kimi lebih verbose per laporan</span></div>
+    </div>
+  </section>
+
+  <section id="skor">
+    <h2 class="sec"><span class="ico">▦</span> Skor Kualitas per Dimensi</h2>
+    <p class="sublead">Penilaian kualitatif berdasarkan output akhir ketiga laporan Kimi dan kelima laporan DeepSeek (bukan benchmark terkontrol; topik berbeda sehingga dinilai pada kualitas pengerjaan).</p>
+    <div class="card">
+      <div class="score-grid">
+        <div class="head">Dimensi</div><div class="head"><span class="dot" style="background:var(--kimi)"></span>Kimi K3.2 Flash #max</div><div class="head"><span class="dot" style="background:var(--deep)"></span>DeepSeek 4.1 Flash</div><div class="head">Unggul</div>
+
+        <div class="dim">Struktur &amp; kelengkapan permintaan</div>
+        <div class="barwrap"><div class="bar k"><i style="width:90%"></i></div><span class="num">9,0</span></div>
+        <div class="barwrap"><div class="bar d"><i style="width:90%"></i></div><span class="num">9,0</span></div>
+        <div><span class="winner tie">Seri</span></div>
+
+        <div class="dim">Kedalaman teknis &amp; akurasi codebase</div>
+        <div class="barwrap"><div class="bar k"><i style="width:95%"></i></div><span class="num">9,5</span></div>
+        <div class="barwrap"><div class="bar d"><i style="width:85%"></i></div><span class="num">8,5</span></div>
+        <div><span class="winner k">Kimi</span></div>
+
+        <div class="dim">Kualitas contoh nyata &amp; data output</div>
+        <div class="barwrap"><div class="bar k"><i style="width:95%"></i></div><span class="num">9,5</span></div>
+        <div class="barwrap"><div class="bar d"><i style="width:90%"></i></div><span class="num">9,0</span></div>
+        <div><span class="winner k">Kimi</span></div>
+
+        <div class="dim">Risiko, keamanan &amp; mitigasi</div>
+        <div class="barwrap"><div class="bar k"><i style="width:95%"></i></div><span class="num">9,5</span></div>
+        <div class="barwrap"><div class="bar d"><i style="width:85%"></i></div><span class="num">8,5</span></div>
+        <div><span class="winner k">Kimi</span></div>
+
+        <div class="dim">Desain UI &amp; mockup brief</div>
+        <div class="barwrap"><div class="bar k"><i style="width:90%"></i></div><span class="num">9,0</span></div>
+        <div class="barwrap"><div class="bar d"><i style="width:90%"></i></div><span class="num">9,0</span></div>
+        <div><span class="winner tie">Seri</span></div>
+
+        <div class="dim">Efisiensi &amp; keterbacaan (signal-to-noise)</div>
+        <div class="barwrap"><div class="bar k"><i style="width:75%"></i></div><span class="num">7,5</span></div>
+        <div class="barwrap"><div class="bar d"><i style="width:90%"></i></div><span class="num">9,0</span></div>
+        <div><span class="winner d">DeepSeek</span></div>
+
+        <div class="dim">Orisinalitas &amp; insight tak terduga</div>
+        <div class="barwrap"><div class="bar k"><i style="width:90%"></i></div><span class="num">9,0</span></div>
+        <div class="barwrap"><div class="bar d"><i style="width:85%"></i></div><span class="num">8,5</span></div>
+        <div><span class="winner k">Kimi</span></div>
+
+        <div class="dim" style="font-weight:800;color:#fff">Rata-rata</div>
+        <div class="barwrap"><div class="bar k"><i style="width:90%"></i></div><span class="num" style="color:var(--kimi)">9,0</span></div>
+        <div class="barwrap"><div class="bar d"><i style="width:87%"></i></div><span class="num" style="color:var(--deep)">8,7</span></div>
+        <div><span class="winner k">Kimi</span></div>
+      </div>
+      <div class="score-legend"><span><span class="dot" style="background:var(--kimi)"></span>Kimi K3.2 Flash #max</span><span><span class="dot" style="background:var(--deep)"></span>DeepSeek 4.1 Flash</span><span>Skor 1–10, penilaian kualitatif</span></div>
+    </div>
+  </section>
+
+  <section id="metrik">
+    <h2 class="sec"><span class="ico">⧉</span> Metrik Output Terukur</h2>
+    <div class="card tablewrap">
+      <table>
+        <thead><tr><th>Metrik</th><th>Kimi K3.2 Flash #max (3 laporan)</th><th>DeepSeek 4.1 Flash (5 laporan)</th><th>Interpretasi</th></tr></thead>
+        <tbody>
+          <tr><td><b>Total baris</b></td><td>704 baris (±235/laporan)</td><td>1.193 baris (±239/laporan)</td><td>Panjang baris mirip</td></tr>
+          <tr><td><b>Total kata</b></td><td><b>18.130</b> (±6.043/laporan)</td><td>14.949 (±2.990/laporan)</td><td>Kimi ±2× lebih padat kata per laporan (barisnya panjang-panjang)</td></tr>
+          <tr><td><b>Path file unik dirujuk</b></td><td>44 (±14,7/laporan)</td><td>67 (±13,4/laporan)</td><td>Kimi sedikit lebih banyak rujukan kode per laporan</td></tr>
+          <tr><td><b>Kelengkapan 9 section</b></td><td>3/3 lengkap</td><td>5/5 lengkap</td><td>Seri — keduanya disiplin mengikuti format</td></tr>
+          <tr><td><b>Wireframe + mockup brief</b></td><td>3/3 ada</td><td>5/5 ada</td><td>Seri</td></tr>
+          <tr><td><b>Contoh output siap tempel (Markdown/JSON)</b></td><td>3/3 ada, sangat rinci</td><td>5/5 ada, ringkas &amp; jelas</td><td>Kimi lebih detail, DeepSeek lebih cepat dibaca</td></tr>
+          <tr><td><b>Test plan &amp; edge case</b></td><td>Sangat rinci (daftar assert positif/negatif)</td><td>Rinci (kasus uji per util)</td><td>Kimi unggul tipis</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="fitur-baru">
+    <h2 class="sec"><span class="ico">✦</span> 3 Fitur Baru yang Diriset Kimi</h2>
+    <p class="sublead">Sengaja berbeda dari 5 fitur DeepSeek sebelumnya (Visual Compare, Evidence Bundle, Page Audit, API Workbench, Flow Export) — tidak ada tumpang tindih.</p>
+    <div class="feature-grid">
+      <div class="feature">
+        <span class="no">KIMI · 01</span>
+        <h3>Page Performance Snapshot &amp; Slow API Correlator</h3>
+        <p>Audit Core Web Vitals (LCP/CLS/INP/FCP) + Navigation Timing + Long Task + beban resource, dikorelasikan dengan API lambat dan langkah klik pemicu dari network log.</p>
+        <div class="tags"><span class="pill blue">Impact 7/10</span><span class="pill green">Effort 4/10 · M</span><span class="pill amber">P2 · ±3–4 hari</span></div>
+      </div>
+      <div class="feature">
+        <span class="no">KIMI · 02</span>
+        <h3>Client Storage &amp; Session Inspector</h3>
+        <p>Inspeksi localStorage/sessionStorage/cookie/IndexedDB tab aktif + deteksi otomatis konflik <code class="inline">user_id</code> storage vs API server, hapus key terpilih dengan Undo.</p>
+        <div class="tags"><span class="pill blue">Impact 8/10</span><span class="pill green">Effort 4/10 · M</span><span class="pill amber">P1 · ±2 hari</span></div>
+      </div>
+      <div class="feature">
+        <span class="no">KIMI · 03</span>
+        <h3>Copy &amp; Locale QA Inspector</h3>
+        <p>Audit copy Bahasa Indonesia/IDR: format Rupiah salah (<code class="inline">Rp 149,000</code>), tanggal SQL mentah, placeholder <code class="inline">{{...}}</code>/undefined bocor, CTA Inggris, teks overflow/terpotong.</p>
+        <div class="tags"><span class="pill blue">Impact 7/10</span><span class="pill green">Effort 4/10 · M</span><span class="pill amber">P2 · ±2,5–4 hari</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="kekuatan">
+    <h2 class="sec"><span class="ico">⚖</span> Kekuatan &amp; Kelemahan Masing-masing</h2>
+    <div class="two-col">
+      <div class="col-card k">
+        <h3>Kimi K3.2 Flash <span style="color:var(--kimi)">#max</span></h3>
+        <div class="sub">Kesan: peneliti forensik yang sangat teliti, tapi suka menulis panjang</div>
+        <b style="font-size:12px;color:var(--green)">Kekuatan</b>
+        <ul>
+          <li><b>Kedalaman codebase luar biasa</b> — menyebut nomor baris, fungsi, dan perilaku tersembunyi: log network hanya tersimpan saat <code class="inline">state.logs === true</code>, <code class="inline">API_FILTER</code> tidak mencakup Jarvis, <code class="inline">durationMs</code> fetch sudah termasuk baca body, service worker tidak punya <code class="inline">localStorage</code>, content script membaca key <code class="inline">userData</code>/<code class="inline">user</code>.</li>
+          <li><b>Jujur soal batasan runtime</b> — CORS/<code class="inline">Timing-Allow-Origin</code> membuat <code class="inline">transferSize</code> 0 (tampilkan <code class="inline">n/a</code>, jangan 0 KB palsu), INP <code class="inline">—</code> bila belum ada interaksi, SPA timing berasal dari load awal, buffer 250 resource.</li>
+          <li><b>Keamanan &amp; anti-false-positive matang</b> — optional permission <code class="inline">cookies</code> vs HttpOnly, wajib <code class="inline">textContent</code> (bukan <code class="inline">innerHTML</code>) untuk cegah DOM-XSS, allowlist <code class="inline">PRODUCT_TYPE_NAMES</code>, skip konten UGC, batas kapan fitur harus dipangkas jika false positive &gt;30%.</li>
+          <li><b>Insight produk kuat</b> — cross-check <code class="inline">user_id</code> storage vs API server untuk bug “voucher gagal setelah ganti akun”; regra Rupiah koma = desimal; melengkapi <code class="inline">QA_MENUS</code> yang sudah ada.</li>
+          <li><b>Contoh nyata sangat konkret</b> — angka, selector, pesan error, output Markdown siap tempel, dan langkah QA lengkap.</li>
+        </ul>
+        <b style="font-size:12px;color:var(--red)">Kelemahan</b>
+        <ul>
+          <li><b>Verbose ±2×</b> — 18.130 kata untuk 3 laporan; baris panjang membuat sulit dipindai cepat.</li>
+          <li><b>Over-spesifikasi</b> — beberapa detail UI/selector/estimasi sangat presisi tapi belum tentu sesuai implementasi nyata; estimasi ±2 hari untuk Storage Inspector (dengan izin, undo, IDB) terlihat optimistis.</li>
+          <li>Sebagian klaim runtime (perilaku <code class="inline">responseStatus</code>, cookie <code class="inline">Partitioned</code>/CHIPS) belum diverifikasi di browser nyata.</li>
+        </ul>
+      </div>
+      <div class="col-card d">
+        <h3>DeepSeek 4.1 Flash</h3>
+        <div class="sub">Kesan: arsitek solusi yang ringkas, pragmatis, dan mudah dipindai</div>
+        <b style="font-size:12px;color:var(--green)">Kekuatan</b>
+        <ul>
+          <li><b>Padat &amp; terstruktur</b> — ±2.990 kata/laporan, tetap lengkap dengan tabel, wireframe, contoh data, dan output siap tempel.</li>
+          <li><b>Pragmatis memangkas scope</b> — jelas menyebut yang di-skip (expand/collapse editor, axe-core 654 KB tanpa locale <code class="inline">id</code>, diff AI semantik, replay in-browser) dan menawarkan fase 2.</li>
+          <li><b>Desain algoritma konkret</b> — pixel diff tile 16 px + union-find + bbox presisi; ZIP store-only CRC-32 ±80 baris; template <code class="inline">StepEvent</code> + generator Playwright/Gherkin dengan placeholder email/password/OTP.</li>
+          <li><b>Risiko utama tertangkap</b> — replay POST transaksi di Production berisiko tagihan ganda (wajib konfirmasi), redaksi best-effort dengan false negative, locator rapuh, cross-origin iframe.</li>
+          <li><b>Konsisten lintas 5 laporan</b> — gaya penulisan dan kualitas stabil dari area 1–5.</li>
+        </ul>
+        <b style="font-size:12px;color:var(--red)">Kelemahan</b>
+        <ul>
+          <li><b>Kurang forensik di level baris kode</b> — rujukan file/fungsi ada, tetapi detail gotcha runtime tidak sedalam Kimi.</li>
+          <li><b>Beberapa mitigasi lebih umum</b> — belum selengkap Kimi dalam daftar anti-false-positive atau batasan API browser.</li>
+          <li>Estimasi effort juga optimistis dan belum diuji; contoh API path/field ilustratif.</li>
+          <li>Untuk topik yang sama, laporan lebih pendek bisa terasa kurang eksploratif dibanding Kimi.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="bukti">
+    <h2 class="sec"><span class="ico">❝</span> Cuplikan Kualitas: Apa yang Ditemukan Masing-masing</h2>
+    <div class="two-col">
+      <div class="card">
+        <div style="font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--kimi);margin-bottom:6px">Kimi — temuan kode yang tajam</div>
+        <pre class="code">Performance:
+"background.ts hanya menyimpan network ke IndexedDB
+ saat state.logs === true ... API_FILTER hanya /api/*
+ Linkreator & api-sebari.* — tidak mencakup Jarvis"
+
+Storage Inspector:
+"content.ts:106 membaca localStorage 'userData' lalu 'user'
+ ... service worker tidak punya localStorage"
+"browser.cookies bisa membaca HttpOnly lr_session;
+ panggil dari side panel, bukan dari halaman"
+
+Copy &amp; Locale:
+"PRODUCT_TYPE_NAMES (Group Chat, Event, Appointment)
+ wajib allowlist agar tidak false positive"
+"QA_MENUS memasukkan teks ekstrem; fitur ini
+ memverifikasi hasil render-nya"</pre>
+      </div>
+      <div class="card">
+        <div style="font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--deep);margin-bottom:6px">DeepSeek — keputusan desain yang ringkas</div>
+        <pre class="code">Visual Compare:
+"tile 16 px + union-find 8-arah -> bbox presisi;
+ dimensi beda -> verdict UKURAN BERBEDA, diff
+ dinonaktifkan (jujur, bukan di-resize diam-diam)"
+
+Evidence Bundle:
+"ZIP writer store-only ±80 baris (CRC-32), guard
+ >25 MB peringatan, >80 MB blokir"
+"29 temuan disensor: token 10, email 6, OTP 3,
+ HP 3, VA 6, password 1; nominal tetap utuh"
+
+Page Audit:
+"axe-core@4.14.1 MPL-2.0, 654 KB, tanpa locale id
+ -> tolak untuk MVP; tulis 13 rule lokal"
+
+Flow Export:
+"password tidak pernah disimpan/diekspor;
+ email @yopmail.com -> EMAIL, OTP -> OTP"</pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="contoh">
+    <h2 class="sec"><span class="ico">▤</span> Contoh Output Nyata Kimi (Ringkas)</h2>
+    <div class="two-col">
+      <div class="card">
+        <div style="font-size:12px;font-weight:700;margin-bottom:7px">Storage Inspector — bug voucher setelah ganti akun</div>
+        <pre class="code">⚠ Konflik user terdeteksi: Server API melihat user_id
+  20917, tetapi 4 key storage masih menyimpan 10482
+  (lr_auth, lr_user, cart di Local; checkout_draft di Session)
+
+localStorage cart:
+{"user_id":10482,"items":[{"product_id":884,"qty":1,
+ "price":150000}],"voucher_code":"HEMAT10482",
+ "subtotal":150000}
+
+Cookie lr_session (.linkreator.id): HttpOnly, Secure,
+ Lax, value [REDACTED]  ← sesi akun B, jangan dihapus
+
+Tindakan: Pilih 4 key → Hapus → Reload halaman → voucher
+MERDEKA50 berhasil. Cookie sesi tidak disentuh.</pre>
+      </div>
+      <div class="card">
+        <div style="font-size:12px;font-weight:700;margin-bottom:7px">Performance Snapshot — checkout lambat &amp; POST /v1/cart 500</div>
+        <pre class="code">LCP 🔴 4,80 dtk (Poor) — img.hero-banner
+  /assets/hero-checkout.png · 1,20 MB
+CLS 🟡 0,14 — div.promo-banner
+INP 🟡 340 md (3 interaksi terukur; klik "Pesan Sekarang")
+TTFB 620 md · DCL 2,90 dtk · Load 6,40 dtk
+Main thread ~1,08 dtk terblokir (6 long task, estimasi)
+
+API Lambat (>1 dtk):
+1. POST /v1/cart → 500 (1,82 dtk)
+   Dipicu setelah: Click <button> "Pesan Sekarang"
+   {"message":"Cart item variant is no longer available"}
+2. GET /v1/products?category=digital → 200 (2,41 dtk)
+3. GET /v1/payment/channels?access_token=[REDACTED] → 200
+
+Total resource terukur 4,37 MB dari 55 file
+(9 cross-origin n/a); JS 1,90 MB, Gambar 1,60 MB</pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="rekomendasi">
+    <h2 class="sec"><span class="ico">➜</span> Rekomendasi Penggunaan Model</h2>
+    <div class="card">
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Kebutuhan</th><th>Pilihan</th><th>Alasan</th></tr></thead>
+          <tbody>
+            <tr><td><b>Riset fitur mendalam / desain teknis / audit risiko</b></td><td><span class="pill blue">Kimi K3.2 Flash #max</span></td><td>Lebih forensik, banyak gotcha runtime &amp; skenario keamanan; worth the extra verbosity.</td></tr>
+            <tr><td><b>Ringkasan cepat untuk keputusan / banyak topik sekaligus</b></td><td><span class="pill violet">DeepSeek 4.1 Flash</span></td><td>Signal-to-noise lebih tinggi, ±setengah panjang, tetap lengkap dan pragmatis.</td></tr>
+            <tr><td><b>Implementasi kode &amp; review</b></td><td>Keduanya layak</td><td>Kimi cocok untuk edge case/risiko; DeepSeek cocok untuk kecepatan &amp; struktur. Perlu uji langsung di tugas implementasi (belum diuji di laporan ini).</td></tr>
+            <tr><td><b>Kombinasi terbaik</b></td><td>DeepSeek untuk draft &amp; scoping, Kimi untuk deep-dive risiko</td><td>Atau sebaliknya: Kimi riset awal, DeepSeek meringkas jadi keputusan.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout violet" style="margin-top:13px"><b>Kesimpulan:</b> Kimi K3.2 Flash #max bukan hype — kualitasnya setara atau sedikit di atas DeepSeek 4.1 Flash untuk riset teknis, dengan keunggulan utama di kedalaman kode dan ketelitian risiko. Trade-off-nya jelas: output ±2× lebih panjang. DeepSeek tetap sangat kompetitif dan lebih efisien untuk dibaca.</div>
+    </div>
+  </section>
+
+  <section id="metode">
+    <h2 class="sec"><span class="ico">ⓘ</span> Metode, Keterbatasan &amp; File</h2>
+    <div class="card">
+      <ul style="margin:0;padding-left:20px;color:#c8d1e1;font-size:13px">
+        <li><b>Kimi K3.2 Flash</b> dijalankan via 3 subagent paralel dengan model <code class="inline">opencode-go/kimi-k3.2-flash#max</code> (variant tertinggi dari <code class="inline">low/high/max</code>). Masing-masing menulis laporan markdown ke <code class="inline">kimi-research\</code> tanpa mengubah file repo.</li>
+        <li><b>DeepSeek 4.1 Flash</b> adalah 5 laporan riset sebelumnya (area 1–5) yang tersimpan di <code class="inline">feature-research\area-*.md</code>.</li>
+        <li><b>Topik berbeda</b> (sesuai permintaan agar fitur tidak sama) — jadi ini perbandingan kualitas pengerjaan, bukan uji head-to-head pada soal identik. Penilaian bersifat kualitatif dan subjektif; sampel kecil (3 vs 5 laporan).</li>
+        <li><b>Subagent Kimi sempat dipindah topik</b> setelah arahan “fitur harus beda”; tiga topik baru di atas belum pernah diriset DeepSeek, dan file topik lama tidak ditulis.</li>
+        <li><b>Tidak diverifikasi di browser</b> — semua laporan adalah riset read-only; klaim runtime (CORS, cookie, performa) perlu diuji saat implementasi.</li>
+      </ul>
+      <div style="margin-top:12px;font-size:11.5px;color:var(--muted)">
+        <div><b style="color:var(--ink)">Laporan Kimi:</b> <code class="inline">kimi-research\new-1-performance-snapshot.md</code> · <code class="inline">new-2-storage-inspector.md</code> · <code class="inline">new-3-copy-locale-inspector.md</code></div>
+        <div style="margin-top:5px"><b style="color:var(--ink)">Laporan DeepSeek:</b> <code class="inline">feature-research\area-1-visual-diff.md</code> s/d <code class="inline">area-5-flow-export.md</code></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Uji kualitas model · Kimi K3.2 Flash #max vs DeepSeek 4.1 Flash · 23 Desember 2026 · Laporan ini dibuat otomatis dari perbandingan output subagent.</footer>
+</div>
+</body>
+</html>
