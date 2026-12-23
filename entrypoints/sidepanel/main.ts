@@ -58,9 +58,11 @@ import { clipboardHtml, clipboardText } from '../../utils/clipboard'
 import { envLabel } from '../../utils/env'
 import { buildBugContext } from '../../utils/bug-context'
 import { SHOT_EDIT_KEY, type ShotEditPayload } from '../../utils/shot-edit'
+import { DIFF_HANDOFF_KEY, type DiffHandoff } from '../../utils/visual-diff'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
 import { BOOKMARK_GROUPS } from './bookmarks'
 import { formatJson, generateRandomString, minifyJson, textStats } from './it-tools'
+import { createPerformanceView, type PerformanceViewController } from './performance-view'
 import { initUpdateNotice } from './update-notice'
 import { formatIdr, parseIdr, rupiahFormatter } from '../../utils/idr'
 import { JARVIS_BASE, jarvisDeployCopy, jarvisTaskCopy } from '../../utils/jarvis'
@@ -231,9 +233,11 @@ const ui = {
   shot: el<HTMLButtonElement>('shot'),
   openEditor: el<HTMLButtonElement>('open-editor'),
   openHtmlViewer: el<HTMLButtonElement>('open-html-viewer'),
+  openVisualCompare: el<HTMLButtonElement>('open-visual-compare'),
   shotCard: el<HTMLElement>('shot-card'),
   shotMeta: el<HTMLSpanElement>('shot-meta'),
   shotList: el<HTMLDivElement>('shot-list'),
+  compareShots: el<HTMLButtonElement>('compare-shots'),
   askAiBug: el<HTMLButtonElement>('ask-ai-bug'),
   record: el<HTMLButtonElement>('record'),
   viewMobile: el<HTMLButtonElement>('view-mobile'),
@@ -253,6 +257,9 @@ const ui = {
   openItTools: el<HTMLButtonElement>('open-it-tools'),
   itToolsPage: el<HTMLElement>('it-tools-page'),
   itToolsBack: el<HTMLButtonElement>('it-tools-back'),
+  openPerformance: el<HTMLButtonElement>('open-performance'),
+  performancePage: el<HTMLElement>('performance-page'),
+  performanceBack: el<HTMLButtonElement>('performance-back'),
   itCounterInput: el<HTMLTextAreaElement>('it-counter-input'),
   itStatChars: el<HTMLSpanElement>('it-stat-chars'),
   itStatCharsNoSpaces: el<HTMLSpanElement>('it-stat-chars-no-spaces'),
@@ -530,6 +537,7 @@ const PAGE_OVERLAYS = (): HTMLElement[] => [
   ui.genPage,
   ui.bookmarksPage,
   ui.itToolsPage,
+  ui.performancePage,
   ui.consolePage,
   ui.dokuPage,
 ]
@@ -590,6 +598,10 @@ function closeTopLayer(): boolean {
   }
   if (!ui.itToolsPage.hidden) {
     showItTools(false)
+    return true
+  }
+  if (!ui.performancePage.hidden) {
+    showPerformance(false)
     return true
   }
   return false
@@ -3726,6 +3738,7 @@ function shotTrayFull(): boolean {
 function renderShots(): void {
   ui.shotCard.hidden = !shots.length
   ui.shotMeta.textContent = shots.length ? `${shots.length} captured` : ''
+  ui.compareShots.hidden = shots.length < 2
   ui.shotList.replaceChildren(
     ...shots.map((shot) => {
       const item = document.createElement('article')
@@ -3878,6 +3891,43 @@ async function openNotesPage(): Promise<void> {
 async function openHtmlViewerPage(): Promise<void> {
   try {
     await browser.tabs.create({ url: browser.runtime.getURL('/html-viewer.html') })
+  } catch (error) {
+    alert(error instanceof Error ? error.message : String(error))
+  }
+}
+
+async function openVisualComparePage(): Promise<void> {
+  try {
+    await browser.tabs.create({ url: browser.runtime.getURL('/visual-compare.html') })
+  } catch (error) {
+    alert(error instanceof Error ? error.message : String(error))
+  }
+}
+
+async function compareRecentShots(): Promise<void> {
+  if (shots.length < 2) return
+  const older = shots[shots.length - 2]!
+  const newest = shots[shots.length - 1]!
+  const payload: DiffHandoff = {
+    a: {
+      dataUrl: older.dataUrl,
+      filename: older.filename,
+      width: older.width,
+      height: older.height,
+      at: older.at,
+    },
+    b: {
+      dataUrl: newest.dataUrl,
+      filename: newest.filename,
+      width: newest.width,
+      height: newest.height,
+      at: newest.at,
+    },
+    pageUrl: current?.page?.url ?? '',
+  }
+  try {
+    await browser.storage.local.set({ [DIFF_HANDOFF_KEY]: payload })
+    await browser.tabs.create({ url: browser.runtime.getURL('/visual-compare.html') })
   } catch (error) {
     alert(error instanceof Error ? error.message : String(error))
   }
@@ -4132,6 +4182,39 @@ function showItTools(open: boolean): void {
   target.focus({ preventScroll: true })
   if (!open) window.scrollTo(0, itToolsScrollY)
 }
+
+let performanceScrollY = 0
+let performanceView: PerformanceViewController | null = null
+
+function showPerformance(open: boolean, restoreFocus = true): void {
+  if (open) {
+    performanceScrollY = window.scrollY
+    window.scrollTo(0, 0)
+    const header = document.querySelector('header')
+    if (header) ui.performancePage.style.top = `${header.getBoundingClientRect().bottom}px`
+  }
+  ui.performancePage.hidden = !open
+  ui.performanceBack.hidden = !open
+  document.body.classList.toggle('performance-open', open)
+  syncPageInert()
+  if (open) performanceView?.onOpen()
+  else performanceView?.onClose()
+  if (open || restoreFocus) {
+    const target = open ? ui.performanceBack : ui.openPerformance
+    target.focus({ preventScroll: true })
+  }
+  if (!open) window.scrollTo(0, performanceScrollY)
+}
+
+performanceView = createPerformanceView({
+  page: ui.performancePage,
+  copyRichText,
+  getFallbackTabId: () => captureTabId,
+  onOpenConsole: (tabId) => {
+    showPerformance(false, false)
+    void refresh(tabId).finally(() => showConsole(true))
+  },
+})
 
 function generateItString(): void {
   ui.itRandomOutput.value = generateRandomString({
@@ -4640,6 +4723,8 @@ ui.shot.addEventListener('click', () => void takeShot())
 ui.openEditor.addEventListener('click', () => void openStandaloneEditor())
 ui.openNotes.addEventListener('click', () => void openNotesPage())
 ui.openHtmlViewer.addEventListener('click', () => void openHtmlViewerPage())
+ui.openVisualCompare.addEventListener('click', () => void openVisualComparePage())
+ui.compareShots.addEventListener('click', () => void compareRecentShots())
 ui.record.addEventListener('click', () => void toggleVideo())
 ui.brandTabLinkreator.addEventListener('click', () => setBrand('linkreator'))
 ui.brandTabTiksmart.addEventListener('click', () => setBrand('tiksmart'))
@@ -4771,6 +4856,8 @@ ui.openBookmarks.addEventListener('click', () => showBookmarks(true))
 ui.bookmarksBack.addEventListener('click', () => showBookmarks(false))
 ui.openItTools.addEventListener('click', () => showItTools(true))
 ui.itToolsBack.addEventListener('click', () => showItTools(false))
+ui.openPerformance.addEventListener('click', () => showPerformance(true))
+ui.performanceBack.addEventListener('click', () => showPerformance(false))
 ui.itCounterInput.addEventListener('input', renderItCount)
 ui.itRandomGenerate.addEventListener('click', generateItString)
 ui.itRandomCopy.addEventListener('click', () => void copyItString())

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Visual Compare - MEA Toolkit</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <img src="../../assets/logo-mea-dark.png" alt="MEA Digital Marketing" />
+        <span class="divider" aria-hidden="true"></span>
+        <div class="titles">
+          <h1>Visual Compare</h1>
+          <p id="subtitle" class="subtitle">Figma design / before vs staging / after</p>
+        </div>
+        <span class="local-badge" title="All images are processed locally in this browser">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12 3 5 6v5c0 4.5 2.9 7.9 7 10 4.1-2.1 7-5.5 7-10V6z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+          Local only
+        </span>
+      </div>
+      <div class="topbar-actions">
+        <button id="copy-report" class="btn primary" type="button" disabled title="Copy Markdown report to clipboard">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <rect x="9" y="9" width="11" height="11" rx="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+          Copy Report
+        </button>
+        <button id="download" class="btn" type="button" disabled title="Download the current view as PNG">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12 4v12" />
+            <path d="m7 11 5 5 5-5" />
+            <path d="M4 20h16" />
+          </svg>
+          Download PNG
+        </button>
+      </div>
+    </header>
+
+    <div class="toolbar" role="toolbar" aria-label="View mode and diff threshold">
+      <div class="seg" role="group" aria-label="View mode">
+        <button type="button" class="seg-btn active" data-mode="side" aria-pressed="true">Side-by-Side</button>
+        <button type="button" class="seg-btn" data-mode="slider" aria-pressed="false">Slider</button>
+        <button type="button" class="seg-btn" data-mode="onion" aria-pressed="false">Onion</button>
+        <button type="button" class="seg-btn" data-mode="diff" aria-pressed="false">Diff</button>
+      </div>
+      <label id="ctx-control" class="range-ctl" hidden>
+        <span id="ctx-label">Position A</span>
+        <input id="ctx-range" type="range" min="0" max="100" step="1" value="50" />
+        <output id="ctx-value" for="ctx-range">50%</output>
+      </label>
+      <div class="toolbar-spacer"></div>
+      <label class="range-ctl" title="Minimum color-channel difference for a pixel to count as changed">
+        <span>Diff threshold</span>
+        <input id="threshold" type="range" min="0" max="32" step="1" value="12" />
+        <output id="threshold-value" for="threshold">12/255</output>
+      </label>
+      <div class="zoom-group" role="group" aria-label="Zoom">
+        <button id="zoom-out" class="tool icon-only" type="button" title="Zoom out" aria-label="Zoom out" disabled>−</button>
+        <output id="zoom-value" class="zoom-value" aria-live="polite">100%</output>
+        <button id="zoom-in" class="tool icon-only" type="button" title="Zoom in" aria-label="Zoom in" disabled>+</button>
+        <button id="zoom-fit" class="tool" type="button" aria-pressed="true" title="Fit to screen" disabled>Fit</button>
+        <button id="zoom-100" class="tool" type="button" aria-pressed="false" title="Actual size" disabled>100%</button>
+      </div>
+    </div>
+
+    <main class="workspace">
+      <section class="left">
+        <div class="pair" aria-label="Image pair">
+          <div class="slot" id="slot-a" data-slot="a" tabindex="0" role="group" aria-label="Slot A: Figma design or before" title="Click to focus (Ctrl+V to paste), double-click to choose a file">
+            <div class="slot-thumb" id="thumb-a"></div>
+            <div class="slot-meta">
+              <span class="slot-tag tag-a">A — Figma Design / Before</span>
+              <span class="slot-file" id="file-a">No image yet</span>
+              <span class="slot-info" id="info-a">Click or press Ctrl+V to paste</span>
+            </div>
+            <button class="slot-btn" type="button" data-pick="a" id="pick-a">Choose</button>
+            <button class="slot-remove" type="button" data-clear="a" id="clear-a" aria-label="Remove image A" title="Remove image A" hidden>×</button>
+          </div>
+          <button id="swap" class="swap" type="button" title="Swap A/B" aria-label="Swap A and B" disabled>⇄</button>
+          <div class="slot" id="slot-b" data-slot="b" tabindex="0" role="group" aria-label="Slot B: Staging or after" title="Click to focus (Ctrl+V to paste), double-click to choose a file">
+            <div class="slot-thumb" id="thumb-b"></div>
+            <div class="slot-meta">
+              <span class="slot-tag tag-b">B — Staging / After</span>
+              <span class="slot-file" id="file-b">No image yet</span>
+              <span class="slot-info" id="info-b">Click or press Ctrl+V to paste</span>
+            </div>
+            <button class="slot-btn" type="button" data-pick="b" id="pick-b">Choose</button>
+            <button class="slot-remove" type="button" data-clear="b" id="clear-b" aria-label="Remove image B" title="Remove image B" hidden>×</button>
+          </div>
+        </div>
+        <p class="pair-hint">Click a slot, then press Ctrl+V to paste an image. Figma design vs staging: text/font anti-aliasing can cause noise — raise the diff threshold if needed.</p>
+
+        <div class="stage-wrap" id="stage-wrap">
+          <div class="stage-chips" id="stage-chips" hidden>
+            <span class="chip chip-a" id="chip-a">A — Figma Design / Before</span>
+            <span class="chip chip-b" id="chip-b">B — Staging / After</span>
+            <span class="chip" id="chip-mode" hidden></span>
+            <span class="chip chip-scale" id="chip-scale" hidden></span>
+          </div>
+          <div class="stage-scroll" id="stage-scroll" hidden></div>
+          <div class="stage-legend" id="stage-legend" hidden>
+            <span><i class="swatch swatch-diff"></i><span id="legend-changed">Changed pixels</span></span>
+            <span><i class="swatch swatch-same"></i><span id="legend-same">Same</span></span>
+          </div>
+          <div class="stage-empty" id="stage-empty">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <path d="M12 4v16" />
+              <path d="m7 10 2 2-2 2" />
+              <path d="m17 10-2 2 2 2" />
+            </svg>
+            <h2>Compare design vs staging result</h2>
+            <p>Load image A (Figma design / before) and B (staging / after), or send the last 2 screenshots from the side panel.</p>
+            <div class="empty-actions">
+              <button id="empty-pick-a" class="btn primary" type="button">Choose Image A</button>
+              <button id="empty-pick-b" class="btn" type="button">Choose Image B</button>
+            </div>
+            <p class="empty-hint">PNG, JPG, WebP, or GIF up to 10 MB per image. Ctrl+V pastes into the focused slot.</p>
+          </div>
+        </div>
+
+        <footer class="notes-bar">
+          <label for="qa-notes">QA Notes</label>
+          <textarea id="qa-notes" rows="1" placeholder="Example: price increased from $149 to $199; CTA moved down 36 px and is covered by the sticky bar at 1366×768."></textarea>
+        </footer>
+      </section>
+
+      <aside class="side">
+        <section class="card" aria-label="Comparison result">
+          <div class="card-head">
+            <span class="card-title">Comparison Result</span>
+            <span id="verdict-pill" class="verdict-pill" data-verdict="empty" aria-live="polite">No images</span>
+          </div>
+          <div class="result-big"><span id="match-value" aria-live="polite">—</span> <small id="match-unit">match</small></div>
+          <div class="result-bar"><i id="result-bar-fill"></i></div>
+          <div class="stat-line"><span id="stat-changed">Changed —</span><span id="stat-pixels">— px</span></div>
+          <div class="stat-line"><span>Method: pixel diff</span><span id="stat-threshold">threshold 12/255</span></div>
+          <p id="result-note" class="result-note" hidden></p>
+        </section>
+
+        <section class="card regions-card" aria-label="Changed regions">
+          <span id="region-title" class="card-title">Changed Regions</span>
+          <div id="region-list" class="region-list"></div>
+          <p id="region-empty" class="region-empty">No results yet.</p>
+          <p id="region-foot" class="region-foot" hidden></p>
+        </section>
+
+        <section class="card info-card" aria-label="Image details">
+          <span class="card-title">Details</span>
+          <div class="kv"><span>Dimensions</span><span id="info-dims">—</span></div>
+          <div class="kv"><span>Source</span><span id="info-source">—</span></div>
+          <div class="kv" id="info-page-row" hidden><span>Page</span><span id="info-page">—</span></div>
+        </section>
+      </aside>
+    </main>
+
+    <input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+    <p id="status" class="status" role="status" hidden></p>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

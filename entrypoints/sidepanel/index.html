@@ -215,6 +215,10 @@
         <rect x="2" y="6" width="14" height="12" rx="2" />
         <path d="m16 11 6-4v10l-6-4" />
       </symbol>
+      <symbol id="i-gauge" viewBox="0 0 24 24">
+        <path d="m12 14 4-4" />
+        <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+      </symbol>
     </svg>
 
     <header>
@@ -239,6 +243,11 @@
         </svg>
       </button>
       <button id="it-tools-back" class="icon-btn hdr-back" type="button" aria-label="Back from IT Tools" title="Back from IT Tools" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+      </button>
+      <button id="performance-back" class="icon-btn hdr-back" type="button" aria-label="Back from Performance" title="Back from Performance" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="m15 18-6-6 6-6" />
         </svg>
@@ -1871,6 +1880,15 @@
         </svg>
         HTML Viewer
       </button>
+      <button id="open-visual-compare" type="button" title="Bandingkan desain Figma / sebelum vs staging / sesudah">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M12 4v16" />
+          <path d="m7 10 2 2-2 2" />
+          <path d="m17 10-2 2 2 2" />
+        </svg>
+        Visual Compare
+      </button>
     </div>
 
     <div id="record-status" class="hint" role="status" hidden></div>
@@ -1957,7 +1975,26 @@
         Ask AI
       </button>
       <div id="shot-list" class="shot-list"></div>
+      <button id="compare-shots" class="shot-compare" type="button" hidden title="Bandingkan 2 screenshot terakhir (A = lebih lama, B = terbaru)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M12 4v16" />
+          <path d="m7 10 2 2-2 2" />
+          <path d="m17 10-2 2 2 2" />
+        </svg>
+        <span>Bandingkan 2 terakhir</span>
+        <span class="shot-compare-hint">A: lama · B: baru</span>
+      </button>
     </section>
+
+    <div class="actions center">
+      <button id="open-performance" type="button" title="Measure page performance: Core Web Vitals, slow APIs & quick wins" aria-label="Performance">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <use href="#i-gauge" />
+        </svg>
+        Performance
+      </button>
+    </div>
 
     <div class="actions center">
       <button id="view-mobile" type="button">
@@ -2097,6 +2134,121 @@
         </div>
         <textarea id="it-json-output" class="it-json-output" rows="8" readonly placeholder="Output appears here" aria-label="JSON output"></textarea>
       </section>
+    </section>
+
+    <section id="performance-page" class="performance-page" aria-label="Performance" hidden>
+      <div class="perf-scroll">
+        <div class="perf-head">
+          <span class="perf-title">
+            <svg aria-hidden="true"><use href="#i-gauge" /></svg>
+            Performance
+          </span>
+          <span id="perf-env-pill" class="perf-pill accent">—</span>
+        </div>
+
+        <section class="perf-card">
+          <div id="perf-page-url" class="perf-url" title="">Resolving target tab…</div>
+          <div id="perf-meta" class="perf-meta">Field session in a real browser · no CPU/network throttling</div>
+          <div class="perf-mode-btns">
+            <button id="perf-snapshot-btn" type="button" title="Read current page performance buffer without reloading">
+              <span class="spinner" aria-hidden="true"></span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M13 2 3 14h7l-1 8 11-12h-7z" />
+              </svg>
+              <span class="perf-btn-label">Snapshot Now</span>
+            </button>
+            <button id="perf-reload-btn" class="primary" type="button" title="Reload target tab, wait ~3 s to settle, then measure">
+              <span class="spinner" aria-hidden="true"></span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <path d="M21 3v6h-6" />
+              </svg>
+              <span class="perf-btn-label">Reload &amp; Measure</span>
+            </button>
+          </div>
+          <div class="perf-progress-row">
+            <span id="perf-status" class="perf-status" role="status" aria-live="polite"></span>
+            <button id="perf-cancel-btn" class="perf-mini-btn" type="button" hidden>Cancel</button>
+          </div>
+        </section>
+
+        <div id="perf-error" class="perf-error" role="alert" hidden></div>
+        <div id="perf-spa-banner" class="perf-warn" role="status" hidden></div>
+
+        <div id="perf-results" hidden>
+          <div id="perf-summary-badges" class="perf-summary-badges"></div>
+
+          <div class="perf-metric-grid">
+            <div class="perf-mc na" data-metric="lcp">
+              <span class="perf-mc-lbl">LCP</span><span class="perf-mc-tag">—</span>
+              <div class="perf-mc-v">—</div><div class="perf-mc-d">Largest Contentful Paint</div>
+            </div>
+            <div class="perf-mc na" data-metric="cls">
+              <span class="perf-mc-lbl">CLS</span><span class="perf-mc-tag">—</span>
+              <div class="perf-mc-v">—</div><div class="perf-mc-d">Cumulative Layout Shift</div>
+            </div>
+            <div class="perf-mc na" data-metric="inp">
+              <span class="perf-mc-lbl">INP</span><span class="perf-mc-tag">—</span>
+              <div class="perf-mc-v">—</div><div class="perf-mc-d">Click the page then Snapshot to measure INP</div>
+            </div>
+            <div class="perf-mc na" data-metric="fcp">
+              <span class="perf-mc-lbl">FCP</span><span class="perf-mc-tag">—</span>
+              <div class="perf-mc-v">—</div><div class="perf-mc-d">First Contentful Paint</div>
+            </div>
+          </div>
+
+          <section class="perf-card perf-timing-card">
+            <div id="perf-nav-strip" class="perf-strip"></div>
+            <div id="perf-longtask" class="perf-longtask"></div>
+          </section>
+
+          <section class="perf-card">
+            <div class="perf-sec-head">
+              <h2 id="perf-api-title" class="perf-card-title">Slow &amp; Failed APIs (0)</h2>
+            </div>
+            <div class="perf-chips" role="group" aria-label="Filter APIs">
+              <button type="button" class="perf-chip active" data-api-filter="slow1" aria-pressed="true">&gt;1 s</button>
+              <button type="button" class="perf-chip" data-api-filter="slow2" aria-pressed="false">&gt;2 s</button>
+              <button type="button" class="perf-chip" data-api-filter="failed" aria-pressed="false">Failed only</button>
+              <button type="button" class="perf-chip" data-api-filter="all" aria-pressed="false">All</button>
+            </div>
+            <div id="perf-api-list" class="perf-api-list"></div>
+            <div id="perf-api-source" class="perf-meta perf-source-note"></div>
+          </section>
+
+          <section class="perf-card">
+            <h2 id="perf-res-title" class="perf-card-title">Resources</h2>
+            <div id="perf-res-bar" class="perf-res-bar" aria-hidden="true"></div>
+            <div id="perf-res-legend" class="perf-res-legend"></div>
+            <div id="perf-res-top-wrap" class="perf-top-wrap">
+              <div class="perf-sub-label">Largest files (measured)</div>
+              <div id="perf-res-top" class="perf-top-list"></div>
+            </div>
+            <div id="perf-res-unknown" class="perf-meta perf-unknown-note" hidden></div>
+          </section>
+
+          <section class="perf-card">
+            <h2 id="perf-qw-title" class="perf-card-title">Quick Wins</h2>
+            <div id="perf-qw-list" class="perf-qw-list"></div>
+          </section>
+
+          <details class="perf-notes-details">
+            <summary>How to read this &amp; measurement limits</summary>
+            <ul id="perf-notes-list" class="perf-notes-list"></ul>
+          </details>
+        </div>
+      </div>
+
+      <div class="perf-foot">
+        <button id="perf-copy-btn" class="primary" type="button" disabled>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="12" height="12" rx="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+          <span id="perf-copy-label">Copy Report</span>
+        </button>
+        <button id="perf-console-btn" type="button">Open Console</button>
+      </div>
     </section>
 
     <section id="console-page" class="console-page" hidden>
