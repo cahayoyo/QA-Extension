@@ -1171,32 +1171,32 @@ button.danger:hover {
 }
 
 #open-html-viewer {
-  background: linear-gradient(135deg, #6d4fe6, #5438c9);
-  border-color: #a78bfa;
+  background: linear-gradient(135deg, #65a30d, #3f6212);
+  border-color: #a3e635;
   color: #ffffff;
   font-weight: 700;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
 }
 
 #open-html-viewer:hover {
-  background: linear-gradient(135deg, #7c63f6, #6042d8);
-  border-color: #c4b5fd;
-  box-shadow: 0 8px 20px rgba(124, 99, 246, 0.35);
+  background: linear-gradient(135deg, #84cc16, #4d7c0f);
+  border-color: #bef264;
+  box-shadow: 0 8px 20px rgba(101, 163, 13, 0.35);
 }
 
 #open-html-viewer:active {
-  background: linear-gradient(135deg, #5b3fd6, #4630b0);
-  border-color: #c4b5fd;
+  background: linear-gradient(135deg, #4d7c0f, #365314);
+  border-color: #bef264;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 
 #open-html-viewer:focus-visible {
-  outline-color: #e9e3ff;
+  outline-color: #ecfccb;
 }
 
 #open-html-viewer:disabled {
-  background: linear-gradient(135deg, #594b9e, #473b80);
-  border-color: #7c72b8;
+  background: linear-gradient(135deg, #5c7a3a, #46602c);
+  border-color: #8aa86a;
   box-shadow: none;
 }
 
