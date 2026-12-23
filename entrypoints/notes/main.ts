@@ -8,7 +8,7 @@ import {
   exportNoteHtml,
   exportNotesJson,
   filterNotes,
-  htmlToText,
+  noteHtmlToText,
   makeNoteExportImage,
   mergeNotesStores,
   normalizeNotesStore,
@@ -274,7 +274,7 @@ function flushSave(): void {
 }
 
 function isEditorEmpty(): boolean {
-  return !htmlToText(ui.editor.innerHTML) && !ui.editor.querySelector('hr')
+  return !noteHtmlToText(ui.editor.innerHTML) && !ui.editor.querySelector('hr')
 }
 
 function syncEditorEmpty(): void {
@@ -1123,7 +1123,7 @@ async function copyActiveNote(): Promise<void> {
     flashCopy('Empty', 'Nothing to copy', 'idle')
     return
   }
-  const plain = clipboardPlainText(htmlToText(html))
+  const plain = clipboardPlainText(noteHtmlToText(html))
   let richCopied = false
   try {
     if (typeof ClipboardItem !== 'undefined' && typeof navigator.clipboard?.write === 'function') {
@@ -1559,7 +1559,7 @@ ui.editor.addEventListener('paste', (event) => {
   let text = data.getData('text/plain')
   if (!text) {
     const html = data.getData('text/html')
-    if (html) text = htmlToText(html)
+    if (html) text = noteHtmlToText(html)
   }
   event.preventDefault()
   if (text) insertPlainText(text)
@@ -1573,7 +1573,7 @@ ui.editor.addEventListener('drop', (event) => {
   let text = data.getData('text/plain')
   if (!text) {
     const html = data.getData('text/html')
-    if (html) text = htmlToText(html)
+    if (html) text = noteHtmlToText(html)
   }
   event.preventDefault()
   if (!text) return

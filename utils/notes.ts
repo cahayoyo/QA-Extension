@@ -451,7 +451,7 @@ function decodeEntities(text: string): string {
   })
 }
 
-export function htmlToText(html: string): string {
+export function noteHtmlToText(html: string): string {
   const safe = sanitizeNoteHtml(html)
   if (!safe) return ''
 
@@ -591,7 +591,7 @@ export function truncateText(text: string, max: number): string {
 }
 
 export function notePreview(html: string, max = 120): string {
-  const text = htmlToText(html).replace(/\s+/g, ' ').trim()
+  const text = noteHtmlToText(html).replace(/\s+/g, ' ').trim()
   const limit = Math.floor(max)
   if (!Number.isFinite(limit) || limit <= 0) return ''
   if (text.length <= limit) return text
@@ -599,7 +599,7 @@ export function notePreview(html: string, max = 120): string {
 }
 
 export function wordCount(html: string): number {
-  const text = htmlToText(html)
+  const text = noteHtmlToText(html)
   if (!text) return 0
   return text.split(/\s+/).filter(Boolean).length
 }
@@ -613,7 +613,7 @@ export function filterNotes(notes: Note[], query: string): Note[] {
   if (terms.length === 0) return notes.slice()
 
   return notes.filter((note) => {
-    const haystack = `${note.title}\n${htmlToText(note.html)}`.toLowerCase()
+    const haystack = `${note.title}\n${noteHtmlToText(note.html)}`.toLowerCase()
     return terms.every((term) => haystack.includes(term))
   })
 }
@@ -973,7 +973,7 @@ function isPristineNote(note: Note | undefined): boolean {
   if (!note || typeof note.id !== 'string') return false
   return (
     note.title.trim() === '' &&
-    htmlToText(note.html) === '' &&
+    noteHtmlToText(note.html) === '' &&
     !/<hr>/i.test(note.html) &&
     note.updatedAt <= note.createdAt
   )

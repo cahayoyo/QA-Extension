@@ -13,7 +13,7 @@ import {
   exportNoteHtml,
   exportNotesJson,
   filterNotes,
-  htmlToText,
+  noteHtmlToText,
   isValidNoteImageBase64,
   makeNoteExportImage,
   mergeNotesStores,
@@ -94,21 +94,21 @@ assert.equal(sanitizeNoteHtml('<p>a &amp; b &lt;c&gt;</p>'), '<p>a &amp; b &lt;c
 assert.equal(sanitizeNoteHtml('<p>a</p><script/>alert(1)</script><p>b</p>'), '<p>a</p><p>b</p>')
 assert.equal(sanitizeNoteHtml(null as unknown as string), '')
 
-// htmlToText
-assert.equal(htmlToText('<p>Hello <b>world</b></p>'), 'Hello world')
+// noteHtmlToText
+assert.equal(noteHtmlToText('<p>Hello <b>world</b></p>'), 'Hello world')
 assert.equal(
-  htmlToText('<h2>Title</h2><p>Line one<br>Line two</p><ul><li>One</li><li>Two</li></ul>'),
+  noteHtmlToText('<h2>Title</h2><p>Line one<br>Line two</p><ul><li>One</li><li>Two</li></ul>'),
   'Title\nLine one\nLine two\nOne\nTwo',
 )
-assert.equal(htmlToText('<p>a</p><hr><p>b</p>'), 'a\nb')
-assert.equal(htmlToText('<hr>'), '')
-assert.equal(htmlToText('&amp; &lt; &gt; &quot; &nbsp; &#65; &#x42;'), '& < > " A B')
-assert.equal(htmlToText('<p>a</p><script>evil()</script><style>x{}</style>'), 'a')
-assert.equal(htmlToText('<p>a<!-- hidden -->b</p>'), 'ab')
-assert.equal(htmlToText('<div>a <em>b</em></div>'), 'a b')
-assert.equal(htmlToText('caf&eacute; &ntilde;'), 'café ñ')
-assert.equal(htmlToText('&#xD800;'), '\uFFFD')
-assert.equal(htmlToText('&#x1F600;'), '😀')
+assert.equal(noteHtmlToText('<p>a</p><hr><p>b</p>'), 'a\nb')
+assert.equal(noteHtmlToText('<hr>'), '')
+assert.equal(noteHtmlToText('&amp; &lt; &gt; &quot; &nbsp; &#65; &#x42;'), '& < > " A B')
+assert.equal(noteHtmlToText('<p>a</p><script>evil()</script><style>x{}</style>'), 'a')
+assert.equal(noteHtmlToText('<p>a<!-- hidden -->b</p>'), 'ab')
+assert.equal(noteHtmlToText('<div>a <em>b</em></div>'), 'a b')
+assert.equal(noteHtmlToText('caf&eacute; &ntilde;'), 'café ñ')
+assert.equal(noteHtmlToText('&#xD800;'), '\uFFFD')
+assert.equal(noteHtmlToText('&#x1F600;'), '😀')
 
 // notePreview
 assert.equal(notePreview('<p>Hello <b>world</b></p>'), 'Hello world')
@@ -448,20 +448,20 @@ assert.equal(
 )
 
 // Note images: text helpers treat a valid ref as [Image].
-assert.equal(htmlToText('<p><img data-note-image="img-1"></p>'), '[Image]')
+assert.equal(noteHtmlToText('<p><img data-note-image="img-1"></p>'), '[Image]')
 assert.equal(
-  htmlToText('<p>Hi <img data-note-image="img-1" src="blob:x"> there</p>'),
+  noteHtmlToText('<p>Hi <img data-note-image="img-1" src="blob:x"> there</p>'),
   'Hi\n[Image]\nthere',
 )
 assert.equal(
-  htmlToText('<img data-note-image="img-1"><p>caption after image</p>'),
+  noteHtmlToText('<img data-note-image="img-1"><p>caption after image</p>'),
   '[Image]\ncaption after image',
 )
 assert.equal(
   wordCount('<img data-note-image="img-1"><p>caption after image</p>'),
   4,
 )
-assert.equal(htmlToText('<p><img src=x onerror=alert(1)></p>'), '')
+assert.equal(noteHtmlToText('<p><img src=x onerror=alert(1)></p>'), '')
 assert.equal(notePreview('<p><img data-note-image="img-1"></p>'), '[Image]')
 assert.equal(wordCount('<p><img data-note-image="img-1"></p>'), 1)
 assert.deepEqual(
