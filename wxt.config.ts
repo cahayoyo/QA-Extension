@@ -12,6 +12,22 @@ export default defineConfig({
       strictPort: true,
     },
   },
+  vite: ({ command }) => ({
+    // Manifest-sandboxed pages run on an opaque "null" origin and still fetch
+    // their dev modules from the dev server; Vite's default CORS only allows
+    // localhost origins, so preview frames stayed blank in dev mode.
+    server:
+      command === 'serve'
+        ? {
+            cors: {
+              origin: [
+                /^https?:\/\/(?:(?:[^:]+\.)?localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/,
+                'null',
+              ],
+            },
+          }
+        : undefined,
+  }),
   manifest: {
     name: 'MEA Toolkit',
     description: 'disini moonrake disana moonrake',

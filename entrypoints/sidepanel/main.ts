@@ -230,6 +230,7 @@ const ui = {
   tiksmartBrowserVersion: el<HTMLSpanElement>('tiksmart-browser-version'),
   shot: el<HTMLButtonElement>('shot'),
   openEditor: el<HTMLButtonElement>('open-editor'),
+  openHtmlViewer: el<HTMLButtonElement>('open-html-viewer'),
   shotCard: el<HTMLElement>('shot-card'),
   shotMeta: el<HTMLSpanElement>('shot-meta'),
   shotList: el<HTMLDivElement>('shot-list'),
@@ -3874,6 +3875,14 @@ async function openNotesPage(): Promise<void> {
   }
 }
 
+async function openHtmlViewerPage(): Promise<void> {
+  try {
+    await browser.tabs.create({ url: browser.runtime.getURL('/html-viewer.html') })
+  } catch (error) {
+    alert(error instanceof Error ? error.message : String(error))
+  }
+}
+
 async function openMailClient(): Promise<void> {
   const account = accountFromAddress(ui.mailLogin.value.trim())
   if (account) await browser.storage.local.set({ 'qa:mail-login': account.address })
@@ -4630,6 +4639,7 @@ ui.tiksmartOpenProduction.addEventListener('click', () => {
 ui.shot.addEventListener('click', () => void takeShot())
 ui.openEditor.addEventListener('click', () => void openStandaloneEditor())
 ui.openNotes.addEventListener('click', () => void openNotesPage())
+ui.openHtmlViewer.addEventListener('click', () => void openHtmlViewerPage())
 ui.record.addEventListener('click', () => void toggleVideo())
 ui.brandTabLinkreator.addEventListener('click', () => setBrand('linkreator'))
 ui.brandTabTiksmart.addEventListener('click', () => setBrand('tiksmart'))
