@@ -30,7 +30,7 @@ export default defineConfig({
   }),
   manifest: {
     name: 'MEA Toolkit',
-    description: 'disini moonrake disana moonrake',
+    description: 'disini monrek disana monrek',
     version: '1.6.7',
     permissions: [
       'storage',
