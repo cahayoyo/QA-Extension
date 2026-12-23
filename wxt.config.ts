@@ -15,7 +15,7 @@ export default defineConfig({
   manifest: {
     name: 'MEA Toolkit',
     description: 'disini moonrake disana moonrake',
-    version: '1.6.4',
+    version: '1.6.5',
     permissions: [
       'storage',
       'unlimitedStorage',
