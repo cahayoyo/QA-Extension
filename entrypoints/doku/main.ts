@@ -40,7 +40,6 @@ const ui = {
   amountRow: el<HTMLLabelElement>('amount-row'),
   amountLabel: el<HTMLSpanElement>('amount-label'),
   amount: el<HTMLInputElement>('amount'),
-  clear: el<HTMLButtonElement>('clear'),
   form: el<HTMLFormElement>('va-form'),
   va: el<HTMLInputElement>('va'),
   vaClear: el<HTMLButtonElement>('va-clear'),
@@ -208,7 +207,6 @@ function reset(): void {
   bill = null
   ui.payment.after(ui.bill)
   ui.bill.hidden = true
-  ui.clear.hidden = true
   ui.payment.hidden = true
   ui.billRows.replaceChildren()
   ui.billRaw.replaceChildren()
@@ -223,7 +221,6 @@ function reset(): void {
 
 function renderBill(data: DokuBill, raw: string, va: string): void {
   ui.bill.hidden = false
-  ui.clear.hidden = false
   ui.payment.hidden = true
   setPill(ui.billPill, data.status, data.reason || data.responseMessage)
   ui.billAmount.textContent = money(data.totalAmount)
@@ -326,7 +323,6 @@ async function openSingapayTab(): Promise<void> {
 
 function renderSingapayBill(data: SingapayBill): void {
   ui.bill.hidden = false
-  ui.clear.hidden = false
   ui.payment.hidden = true
   ui.billRawDetails.hidden = true
   ui.paymentRawDetails.hidden = true
@@ -354,7 +350,6 @@ function renderSingapayMessage(data: SingapayMessage): void {
     ['Message', data.message],
     ['Virtual Account', current?.va ?? ''],
   ])
-  ui.clear.hidden = false
 
   if (!data.paid) {
     setStatus(data.message, 'warn')
@@ -596,11 +591,6 @@ async function pay(): Promise<void> {
   renderPayment(paid, answer.raw)
 }
 
-ui.clear.addEventListener('click', () => {
-  if (busy) return
-  reset()
-  setStatus('', 'ok')
-})
 ui.vaClear.addEventListener('click', () => {
   if (busy) return
   ui.va.value = ''
@@ -646,8 +636,11 @@ ui.singapayOpen.addEventListener('click', () => void openSingapayTab())
 ui.form.addEventListener('submit', (event) => {
   event.preventDefault()
   if (ui.inquiry.dataset.mode === 'clear') {
+    ui.va.value = ''
+    syncVaClear()
     reset()
     setStatus('', 'ok')
+    ui.va.focus()
     return
   }
   void inquiry()
