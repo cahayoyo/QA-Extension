@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>JSON Formatter - MEA Toolkit</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <img src="../../assets/logo-mea-dark.png" alt="MEA Digital Marketing" />
+        <span class="divider" aria-hidden="true"></span>
+        <div class="titles">
+          <h1>JSON Formatter</h1>
+          <p class="subtitle">Format and minify JSON locally</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="local-badge" title="JSON stays in this browser">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12 3 5 6v5c0 4.5 2.9 7.9 7 10 4.1-2.1 7-5.5 7-10V6z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+          Local only
+        </span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="pane" aria-label="JSON input">
+        <div class="pane-head">
+          <span class="pane-title">Input</span>
+          <div class="toolbar" role="toolbar" aria-label="JSON actions">
+            <button id="json-format" class="tool primary" type="button" title="Format JSON — Alt+1">Format</button>
+            <button id="json-minify" class="tool" type="button" title="Minify JSON — Alt+2">Minify</button>
+            <button id="json-clear" class="tool" type="button" title="Clear input and output — Alt+3">Clear</button>
+          </div>
+        </div>
+        <textarea
+          id="json-input"
+          class="code-input"
+          spellcheck="false"
+          autocapitalize="off"
+          autocomplete="off"
+          wrap="soft"
+          aria-label="JSON input"
+          placeholder="Paste JSON here..."
+        ></textarea>
+        <footer class="pane-foot">
+          <span id="input-stats">0 lines · 0 chars</span>
+        </footer>
+      </section>
+
+      <section class="pane" aria-label="JSON output">
+        <div class="pane-head">
+          <span class="pane-title">Output</span>
+          <div class="toolbar" role="toolbar" aria-label="Output actions">
+            <button id="json-copy" class="tool" type="button" title="Copy JSON output" aria-label="Copy JSON output" disabled>
+              <span id="json-copy-label">Copy</span>
+            </button>
+          </div>
+        </div>
+        <div class="search-bar" role="search" aria-label="Search output">
+          <input id="json-search" type="search" placeholder="Search output..." aria-label="Search output" autocomplete="off" spellcheck="false" />
+          <span id="json-search-count" class="search-count" aria-live="polite"></span>
+          <button id="json-search-prev" class="tool" type="button" title="Previous match (Shift+Enter)" aria-label="Previous match" disabled>Prev</button>
+          <button id="json-search-next" class="tool" type="button" title="Next match (Enter)" aria-label="Next match" disabled>Next</button>
+        </div>
+        <pre id="json-output" class="code-output" tabindex="0" aria-label="JSON output"><code id="json-output-code"></code></pre>
+        <footer class="pane-foot">
+          <span id="output-stats">0 lines · 0 chars</span>
+          <span id="status" class="status" role="status" aria-live="polite"></span>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

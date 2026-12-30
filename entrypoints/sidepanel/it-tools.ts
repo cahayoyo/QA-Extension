@@ -15,9 +15,25 @@ export function textStats(text: string): TextStats {
   }
 }
 
+function parseJson(text: string): unknown {
+  let value: unknown = JSON.parse(text)
+  // Unwrap double-encoded payloads (e.g. a response body saved as a JSON string).
+  while (typeof value === 'string') {
+    let inner: unknown
+    try {
+      inner = JSON.parse(value)
+    } catch {
+      break
+    }
+    if (typeof inner !== 'object' || inner === null) break
+    value = inner
+  }
+  return value
+}
+
 export function formatJson(text: string): string | null {
   try {
-    return JSON.stringify(JSON.parse(text), null, 2)
+    return JSON.stringify(parseJson(text), null, 2)
   } catch {
     return null
   }
@@ -25,7 +41,7 @@ export function formatJson(text: string): string | null {
 
 export function minifyJson(text: string): string | null {
   try {
-    return JSON.stringify(JSON.parse(text))
+    return JSON.stringify(parseJson(text))
   } catch {
     return null
   }

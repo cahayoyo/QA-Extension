@@ -280,6 +280,7 @@ const ui = {
   itJsonMinify: el<HTMLButtonElement>('it-json-minify'),
   itJsonCopy: el<HTMLButtonElement>('it-json-copy'),
   itJsonCopyLabel: el<HTMLSpanElement>('it-json-copy-label'),
+  itJsonOpenPage: el<HTMLButtonElement>('it-json-open-page'),
   itJsonOutput: el<HTMLTextAreaElement>('it-json-output'),
   autoType: el<HTMLDivElement>('auto-type'),
   autoPreset: el<HTMLDivElement>('auto-preset'),
@@ -3904,6 +3905,14 @@ async function openVisualComparePage(): Promise<void> {
   }
 }
 
+async function openJsonFormatterPage(): Promise<void> {
+  try {
+    await browser.tabs.create({ url: browser.runtime.getURL('/json.html') })
+  } catch (error) {
+    alert(error instanceof Error ? error.message : String(error))
+  }
+}
+
 async function compareRecentShots(): Promise<void> {
   if (shots.length < 2) return
   const older = shots[shots.length - 2]!
@@ -4864,6 +4873,7 @@ ui.itRandomCopy.addEventListener('click', () => void copyItString())
 ui.itJsonFormat.addEventListener('click', () => renderItJson(formatJson(ui.itJsonInput.value)))
 ui.itJsonMinify.addEventListener('click', () => renderItJson(minifyJson(ui.itJsonInput.value)))
 ui.itJsonCopy.addEventListener('click', () => void copyItJson())
+ui.itJsonOpenPage.addEventListener('click', () => void openJsonFormatterPage())
 // Key events inside an embedded page stay in that document, so mirror Escape there.
 for (const frame of [ui.consoleFrame, ui.dokuFrame]) {
   frame.addEventListener('load', () => {

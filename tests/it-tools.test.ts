@@ -59,4 +59,17 @@ assert.equal(minifyJson('[1, 2]'), '[1,2]')
 assert.equal(minifyJson('{bad'), null)
 assert.equal(minifyJson(''), null)
 
+// Double-encoded JSON (escaped JSON string) is unwrapped before formatting.
+const doubleEncoded = JSON.stringify(
+  JSON.stringify({ value: { toggles: [{ name: 'flag', payload: '{"x":"y\\nz"}' }] }, n: 1 }),
+)
+assert.equal(
+  formatJson(doubleEncoded),
+  '{\n  "value": {\n    "toggles": [\n      {\n        "name": "flag",\n        "payload": "{\\"x\\":\\"y\\\\nz\\"}"\n      }\n    ]\n  },\n  "n": 1\n}',
+)
+assert.equal(minifyJson(doubleEncoded), JSON.stringify(JSON.parse(JSON.parse(doubleEncoded))))
+assert.equal(formatJson('"plain string"'), '"plain string"')
+assert.equal(formatJson('"123"'), '"123"')
+assert.equal(formatJson('"{\\"a\\":1}"'), '{\n  "a": 1\n}')
+
 console.log('it-tools.test: ok')

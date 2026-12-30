@@ -10,11 +10,8 @@ export function prettyJson(text: string): string | null {
   }
 }
 
-// Pretty-print and color JSON like the browser's own network panel: keys red,
-// strings green, numbers and booleans blue. Non-JSON stays one plain token.
-export function jsonTokens(text: string): JsonToken[] {
-  const body = prettyJson(text)
-  if (body === null) return [{ text, cls: '' }]
+// Tokenize JSON text that is already formatted (or minified) as-is.
+export function tokenizeJson(body: string): JsonToken[] {
   const tokens: JsonToken[] = []
   let last = 0
   for (const match of body.matchAll(TOKEN)) {
@@ -31,4 +28,12 @@ export function jsonTokens(text: string): JsonToken[] {
   }
   if (last < body.length) tokens.push({ text: body.slice(last), cls: '' })
   return tokens
+}
+
+// Pretty-print and color JSON like the browser's own network panel: keys red,
+// strings green, numbers and booleans blue. Non-JSON stays one plain token.
+export function jsonTokens(text: string): JsonToken[] {
+  const body = prettyJson(text)
+  if (body === null) return [{ text, cls: '' }]
+  return tokenizeJson(body)
 }
