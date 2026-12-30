@@ -32,9 +32,31 @@
         <div class="pane-head">
           <span class="pane-title">Input</span>
           <div class="toolbar" role="toolbar" aria-label="JSON actions">
-            <button id="json-format" class="tool primary" type="button" title="Format JSON — Alt+1">Format</button>
-            <button id="json-minify" class="tool" type="button" title="Minify JSON — Alt+2">Minify</button>
-            <button id="json-clear" class="tool" type="button" title="Clear input and output — Alt+3">Clear</button>
+            <button id="json-format" class="tool primary" type="button" title="Format JSON — Alt+1">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M21 6H3" />
+                <path d="M15 12H3" />
+                <path d="M17 18H3" />
+              </svg>
+              Format
+            </button>
+            <button id="json-minify" class="tool" type="button" title="Minify JSON — Alt+2">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M4 14h6v6" />
+                <path d="M20 10h-6V4" />
+                <path d="m14 10 7-7" />
+                <path d="m3 21 7-7" />
+              </svg>
+              Minify
+            </button>
+            <button id="json-clear" class="tool" type="button" title="Clear input and output — Alt+3">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M3 6h18" />
+                <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              </svg>
+              Clear
+            </button>
           </div>
         </div>
         <textarea

@@ -61,7 +61,7 @@ import { SHOT_EDIT_KEY, type ShotEditPayload } from '../../utils/shot-edit'
 import { DIFF_HANDOFF_KEY, type DiffHandoff } from '../../utils/visual-diff'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
 import { BOOKMARK_GROUPS } from './bookmarks'
-import { formatJson, generateRandomString, minifyJson, textStats } from './it-tools'
+import { generateRandomString, textStats } from './it-tools'
 import { createPerformanceView, type PerformanceViewController } from './performance-view'
 import { initUpdateNotice } from './update-notice'
 import { formatIdr, parseIdr, rupiahFormatter } from '../../utils/idr'
@@ -274,14 +274,7 @@ const ui = {
   itRandomOutput: el<HTMLInputElement>('it-random-output'),
   itRandomCopy: el<HTMLButtonElement>('it-random-copy'),
   itRandomCopyLabel: el<HTMLSpanElement>('it-random-copy-label'),
-  itJsonInput: el<HTMLTextAreaElement>('it-json-input'),
-  itJsonError: el<HTMLParagraphElement>('it-json-error'),
-  itJsonFormat: el<HTMLButtonElement>('it-json-format'),
-  itJsonMinify: el<HTMLButtonElement>('it-json-minify'),
-  itJsonCopy: el<HTMLButtonElement>('it-json-copy'),
-  itJsonCopyLabel: el<HTMLSpanElement>('it-json-copy-label'),
   itJsonOpenPage: el<HTMLButtonElement>('it-json-open-page'),
-  itJsonOutput: el<HTMLTextAreaElement>('it-json-output'),
   autoType: el<HTMLDivElement>('auto-type'),
   autoPreset: el<HTMLDivElement>('auto-preset'),
   genPresetInfo: el<HTMLElement>('gen-preset-info'),
@@ -4260,24 +4253,6 @@ function copyItString(): Promise<void> {
   return copyItText(ui.itRandomOutput.value, ui.itRandomCopy, ui.itRandomCopyLabel)
 }
 
-function renderItJson(result: string | null): void {
-  if (result === null) {
-    ui.itJsonError.textContent = 'Invalid JSON'
-    ui.itJsonError.hidden = false
-    return
-  }
-  ui.itJsonError.textContent = ''
-  ui.itJsonError.hidden = true
-  ui.itJsonOutput.value = result
-  ui.itJsonCopy.disabled = !result
-  ui.itJsonCopy.classList.remove('done')
-  ui.itJsonCopyLabel.textContent = 'Copy'
-}
-
-function copyItJson(): Promise<void> {
-  return copyItText(ui.itJsonOutput.value, ui.itJsonCopy, ui.itJsonCopyLabel)
-}
-
 function removeShot(id: string): void {
   shots = shots.filter((shot) => shot.id !== id)
   renderShots()
@@ -4870,9 +4845,6 @@ ui.performanceBack.addEventListener('click', () => showPerformance(false))
 ui.itCounterInput.addEventListener('input', renderItCount)
 ui.itRandomGenerate.addEventListener('click', generateItString)
 ui.itRandomCopy.addEventListener('click', () => void copyItString())
-ui.itJsonFormat.addEventListener('click', () => renderItJson(formatJson(ui.itJsonInput.value)))
-ui.itJsonMinify.addEventListener('click', () => renderItJson(minifyJson(ui.itJsonInput.value)))
-ui.itJsonCopy.addEventListener('click', () => void copyItJson())
 ui.itJsonOpenPage.addEventListener('click', () => void openJsonFormatterPage())
 // Key events inside an embedded page stay in that document, so mirror Escape there.
 for (const frame of [ui.consoleFrame, ui.dokuFrame]) {

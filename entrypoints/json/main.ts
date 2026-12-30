@@ -182,9 +182,7 @@ function applyMinify(): void {
 function clearAll(): void {
   ui.input.value = ''
   outputText = ''
-  searchQuery = ''
   activeMatch = 0
-  ui.search.value = ''
   renderOutput()
   ui.copy.disabled = true
   clearStatus()
@@ -234,6 +232,8 @@ window.addEventListener('keydown', (event) => {
 })
 
 ui.input.addEventListener('input', syncStats)
+// Run Format right after the browser inserts pasted text, so a paste is enough.
+ui.input.addEventListener('paste', () => window.setTimeout(applyFormat, 0))
 ui.format.addEventListener('click', applyFormat)
 ui.minify.addEventListener('click', applyMinify)
 ui.clear.addEventListener('click', clearAll)

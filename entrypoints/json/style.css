@@ -226,6 +226,7 @@ button:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   height: 28px;
   padding: 0 9px;
   font-size: 11.5px;
@@ -238,6 +239,11 @@ button:focus-visible {
   border-radius: 7px;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.tool svg {
+  display: block;
+  flex: none;
 }
 
 .tool:hover {
@@ -265,6 +271,28 @@ button:focus-visible {
   color: #ffffff;
   background: linear-gradient(180deg, #7c5ef3, #7050e0);
   border-color: #b3a6ff;
+}
+
+#json-minify {
+  color: #ffffff;
+  background: linear-gradient(180deg, #0891b2, #0e7490);
+  border-color: #38bdf8;
+}
+
+#json-minify:hover {
+  background: linear-gradient(180deg, #06b6d4, #0891b2);
+  border-color: #7dd3fc;
+}
+
+#json-clear {
+  color: #ffffff;
+  background: linear-gradient(180deg, #b91c1c, #991b1b);
+  border-color: #f87171;
+}
+
+#json-clear:hover {
+  background: linear-gradient(180deg, #dc2626, #b91c1c);
+  border-color: #fca5a5;
 }
 
 /* Editor / output */
