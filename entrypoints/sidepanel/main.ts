@@ -65,6 +65,8 @@ import {
   CLOCK_RING_CIRCUMFERENCE,
   addLap,
   clampTimerField,
+  clockChipInfo,
+  clockSnapshot,
   createStopwatch,
   createTimer,
   durationToMs,
@@ -76,6 +78,7 @@ import {
   formatStopwatch,
   formatTimezoneOffset,
   formatUtcDateTime,
+  parseClockSnapshot,
   parseEpoch,
   pauseStopwatch,
   pauseTimer,
@@ -90,8 +93,11 @@ import {
   timerProgress,
   timerRemaining,
 } from './clock'
-import type { DurationUnit, EpochUnit, Lap, TimerStatus } from './clock'
+import type { ClockSnapshot, DurationUnit, EpochUnit, Lap, TimerStatus } from './clock'
 import {
+  cacheEntryMethods,
+  filterCaches,
+  filterStorageEntries,
   formatBytes as formatByteSize,
   isRestrictedPageUrl,
   jsonStorageExpandable,
@@ -105,7 +111,7 @@ import {
   summarizeCaches,
   summarizeEntries,
 } from './cache-tools'
-import type { JsonStorageView, PageStorageScan, StorageEntry } from './cache-tools'
+import type { JsonStorageView, PageStorageScan, StorageEntry, StorageValueFilter } from './cache-tools'
 import { generateRandomString, textStats } from './it-tools'
 import { createPerformanceView, type PerformanceViewController } from './performance-view'
 import { initUpdateNotice } from './update-notice'
@@ -373,6 +379,8 @@ const ui = {
   clockEpochZone: el<HTMLSpanElement>('clock-epoch-zone'),
   clockEpochError: el<HTMLParagraphElement>('clock-epoch-error'),
   clockCopyStatus: el<HTMLParagraphElement>('clock-copy-status'),
+  clockChip: el<HTMLButtonElement>('clock-chip'),
+  clockChipLabel: el<HTMLSpanElement>('clock-chip-label'),
   cacheCard: el<HTMLElement>('cache-card'),
   cacheRefresh: el<HTMLButtonElement>('cache-refresh'),
   cacheRefreshLabel: el<HTMLSpanElement>('cache-refresh-label'),
@@ -383,6 +391,9 @@ const ui = {
   cachePanel: el<HTMLDivElement>('cache-panel'),
   cacheScopeChip: el<HTMLSpanElement>('cache-scope-chip'),
   cacheScopeSize: el<HTMLSpanElement>('cache-scope-size'),
+  cacheSearch: el<HTMLInputElement>('cache-search'),
+  cacheTypeFilter: el<HTMLSelectElement>('cache-type-filter'),
+  cacheResultCount: el<HTMLSpanElement>('cache-result-count'),
   cacheStage: el<HTMLDivElement>('cache-stage'),
   cacheStatus: el<HTMLParagraphElement>('cache-status'),
   autoType: el<HTMLDivElement>('auto-type'),
@@ -702,8 +713,10 @@ function closeTopLayer(): boolean {
   }
   if (!ui.itToolsPage.hidden) {
     if (cacheState.confirm) {
+      const back = cacheState.confirmReturn
       cacheState.confirm = null
-      renderCacheTools()
+      cacheState.confirmReturn = null
+      renderCacheTools(back)
       return true
     }
     showItTools(false)
@@ -4376,7 +4389,9 @@ function copyItString(): Promise<void> {
 // Elapsed/remaining values come from timestamps, so throttled ticks never cause drift.
 type ClockTab = 'stopwatch' | 'timer' | 'format'
 
-const clockNow = (): number => performance.now()
+// Wall-clock timestamps so a saved stopwatch/timer still lines up after the panel reloads.
+const clockNow = (): number => Date.now()
+const CLOCK_STORAGE_KEY = 'qa:clock'
 const CLOCK_SW_TICK_MS = 31
 const CLOCK_TIMER_TICK_MS = 200
 
@@ -4404,6 +4419,7 @@ let clockTimer = createTimer(
 let clockTicker: number | null = null
 let clockTickerMs = 0
 let clockAudio: AudioContext | null = null
+let clockTouched = false
 
 function setClockText(node: Node, text: string): void {
   if (node.textContent !== text) node.textContent = text
@@ -4440,6 +4456,7 @@ function renderStopwatch(): void {
   ui.clockSwLap.disabled = !stopwatch.running
   ui.clockSwReset.disabled = elapsed === 0 && stopwatchLaps.length === 0
   setClockRing(clockSwRing, stopwatchSweep(elapsed))
+  renderClockChip()
 }
 
 function renderLaps(): void {
@@ -4506,6 +4523,66 @@ function renderTimer(): void {
   if (locked || done) ui.clockTabTimerDot.dataset.state = done ? 'done' : 'running'
   const tabLabel = done ? 'Timer, time is up' : locked ? 'Timer, running' : 'Timer'
   if (ui.clockTabTimer.getAttribute('aria-label') !== tabLabel) ui.clockTabTimer.setAttribute('aria-label', tabLabel)
+  renderClockChip()
+}
+
+function renderClockChip(): void {
+  const info = clockChipInfo(stopwatch, clockTimer, clockNow())
+  ui.clockChip.hidden = info === null
+  if (!info) return
+  ui.clockChip.dataset.kind = info.kind
+  ui.clockChip.dataset.state = info.state
+  ui.clockChip.setAttribute('aria-label', info.label)
+  ui.clockChip.title = info.label
+  const use = ui.clockChip.querySelector('use')
+  const icon = info.kind === 'timer' ? '#i-timer' : '#i-clock'
+  if (use && use.getAttribute('href') !== icon) use.setAttribute('href', icon)
+  setClockText(ui.clockChipLabel, info.text)
+}
+
+// shortcut: one side panel owns the clock; multiple open panels do not live-sync via storage.onChanged.
+function persistClockState(): void {
+  clockTouched = true
+  try {
+    const area = browser.storage.session
+    if (!area) return
+    void area
+      .set({ [CLOCK_STORAGE_KEY]: clockSnapshot(stopwatch, stopwatchLaps, clockTimer, ui.clockTimerSound.checked) })
+      .catch(() => undefined)
+  } catch {
+    // Session storage can be unavailable; the clock still runs in memory.
+  }
+}
+
+function setTimerFieldsFromDuration(durationMs: number): void {
+  const totalSeconds = Math.floor(Math.max(0, durationMs) / 1000)
+  ui.clockTimerHours.value = String(Math.floor(totalSeconds / 3600))
+  ui.clockTimerMinutes.value = String(Math.floor((totalSeconds % 3600) / 60))
+  ui.clockTimerSeconds.value = String(totalSeconds % 60)
+}
+
+function applyClockSnapshot(state: ClockSnapshot): void {
+  stopwatch = state.stopwatch
+  stopwatchLaps = state.laps
+  clockTimer = syncTimer(state.timer, clockNow())
+  ui.clockTimerSound.checked = state.sound
+  setTimerFieldsFromDuration(clockTimer.durationMs)
+  renderLaps()
+  renderStopwatch()
+  renderTimer()
+  syncClockTicker()
+}
+
+async function restoreClockState(): Promise<void> {
+  try {
+    const area = browser.storage.session
+    if (!area) return
+    const stored = await area.get(CLOCK_STORAGE_KEY)
+    const parsed = parseClockSnapshot(stored?.[CLOCK_STORAGE_KEY])
+    if (parsed && !clockTouched) applyClockSnapshot(parsed)
+  } catch {
+    // Keep in-memory defaults when session storage is unavailable.
+  }
 }
 
 function unlockClockAudio(): void {
@@ -4546,6 +4623,7 @@ function tickClock(): void {
   const next = syncTimer(clockTimer, clockNow())
   if (next !== clockTimer) {
     clockTimer = next
+    persistClockState()
     if (clockTimer.status === 'done' && ui.clockTimerSound.checked) playClockBeep()
   }
   renderTimer()
@@ -4571,6 +4649,7 @@ function syncClockTicker(): void {
 
 function toggleStopwatch(): void {
   stopwatch = stopwatch.running ? pauseStopwatch(stopwatch, clockNow()) : startStopwatch(stopwatch, clockNow())
+  persistClockState()
   renderStopwatch()
   syncClockTicker()
 }
@@ -4578,6 +4657,7 @@ function toggleStopwatch(): void {
 function lapStopwatch(): void {
   if (!stopwatch.running) return
   stopwatchLaps = addLap(stopwatchLaps, stopwatchElapsed(stopwatch, clockNow()))
+  persistClockState()
   renderLaps()
   renderStopwatch()
 }
@@ -4585,6 +4665,7 @@ function lapStopwatch(): void {
 function resetStopwatch(): void {
   stopwatch = createStopwatch()
   stopwatchLaps = []
+  persistClockState()
   renderLaps()
   renderStopwatch()
   syncClockTicker()
@@ -4595,6 +4676,7 @@ function applyTimerFields(): void {
   const durationMs = timerMsFromFields(ui.clockTimerHours.value, ui.clockTimerMinutes.value, ui.clockTimerSeconds.value)
   if (durationMs === clockTimer.durationMs && clockTimer.status === 'idle') return
   clockTimer = setTimerDuration(clockTimer, durationMs)
+  persistClockState()
   renderTimer()
   syncClockTicker()
 }
@@ -4623,12 +4705,14 @@ function toggleTimer(): void {
     if (ui.clockTimerSound.checked) unlockClockAudio()
     clockTimer = startTimer(clockTimer, now)
   }
+  persistClockState()
   renderTimer()
   syncClockTicker()
 }
 
 function resetTimer(): void {
   clockTimer = createTimer(clockTimer.durationMs)
+  persistClockState()
   renderTimer()
   syncClockTicker()
 }
@@ -4702,6 +4786,7 @@ renderStopwatch()
 renderLaps()
 renderTimer()
 setClockTab('stopwatch')
+void restoreClockState()
 
 // Cache & Storage: scans the active tab's Cache API + Web Storage through scripting,
 // plus MEA Toolkit's own extension storage. Pure sizing/format helpers live in cache-tools.ts.
@@ -4865,6 +4950,9 @@ const cacheState = {
   pageError: '',
   actionError: '',
   confirm: null as CacheConfirm | null,
+  confirmReturn: null as string | null,
+  query: '',
+  typeFilter: 'all',
   expanded: new Set<string>(),
   scanSeq: 0,
   ext: {
@@ -4945,6 +5033,22 @@ function setCacheText(node: Node, text: string): void {
   if (node.textContent !== text) node.textContent = text
 }
 
+// Re-renders rebuild the stage, so the clicked control is remembered by its data attributes
+// and focused again once the new DOM exists.
+function cacheActionSelector(action: string, scope?: string, key?: string): string {
+  let selector = `button[data-cache-action="${action}"]`
+  if (scope !== undefined) selector += `[data-scope="${scope}"]`
+  if (key !== undefined) selector += `[data-key="${CSS.escape(key)}"]`
+  return selector
+}
+
+function activeCacheActionSelector(): string | null {
+  const active = document.activeElement
+  if (!(active instanceof HTMLElement) || !ui.cacheStage.contains(active)) return null
+  const action = active.dataset.cacheAction
+  return action ? cacheActionSelector(action, active.dataset.scope, active.dataset.key) : null
+}
+
 function cacheEntryId(scope: CacheEntryScope, key: string): string {
   return `${scope}\u0000${key}`
 }
@@ -4984,6 +5088,16 @@ function cacheLoadingRow(): HTMLElement {
   spinner.setAttribute('aria-hidden', 'true')
   row.append(spinner, makeEl('span', '', 'Scanning active tab and extension storage…'))
   return row
+}
+
+function cacheNoMatches(what: string): HTMLElement {
+  const box = makeEl('div', 'cache-empty')
+  box.append(makeEl('span', '', `No ${what} match your filters.`))
+  const clear = makeEl('button', 'cache-mini-btn', 'Clear filters')
+  clear.type = 'button'
+  clear.dataset.cacheAction = 'clear-filters'
+  box.append(clear)
+  return box
 }
 
 function confirmRow(message: string, confirmLabel: string): HTMLElement {
@@ -5100,7 +5214,7 @@ function buildValueCard(
   return card
 }
 
-function buildCacheBlock(cache: PageStorageScan['caches']['caches'][number]): HTMLElement {
+function buildCacheBlock(cache: PageStorageScan['caches']['caches'][number], filtered = false): HTMLElement {
   const block = makeEl('div', 'cache-block')
   const head = makeEl('div', 'cache-block-head')
   const titles = makeEl('div', 'cache-block-titles')
@@ -5108,7 +5222,9 @@ function buildCacheBlock(cache: PageStorageScan['caches']['caches'][number]): HT
   const name = makeEl('span', 'cache-name', label)
   name.title = cache.name
   const declared = summarizeEntries(cache.entries).totalBytes
-  const metaBits = [pluralize(cache.count, 'entry', 'entries')]
+  const metaBits = [
+    filtered ? `${cache.entries.length} of ${pluralize(cache.count, 'entry', 'entries')}` : pluralize(cache.count, 'entry', 'entries'),
+  ]
   if (declared > 0) metaBits.push(`${formatByteSize(declared)} declared`)
   if (cache.truncated) metaBits.push(`first ${cache.entries.length} shown`)
   titles.append(name, makeEl('span', 'cache-meta', metaBits.join(' · ')))
@@ -5144,29 +5260,29 @@ function buildCacheBlock(cache: PageStorageScan['caches']['caches'][number]): HT
   return block
 }
 
-function renderCacheStage(stage: HTMLElement): void {
+function renderCacheStage(stage: HTMLElement): string {
   if (cacheState.actionError) stage.append(cacheBanner('error', cacheState.actionError))
   if (cacheState.pageError) {
     stage.append(cacheBanner('warn', cacheState.pageError))
-    return
+    return ''
   }
   const page = cacheState.page
   if (!page) {
     stage.append(cacheBanner('info', 'Press Refresh to scan the active tab.'))
-    return
+    return ''
   }
   const result = page.caches
   if (!result.supported) {
     stage.append(cacheBanner('warn', result.error || 'Cache Storage is unavailable on this page.'))
-    return
+    return ''
   }
   if (result.error) {
     stage.append(cacheBanner('error', `Cache Storage could not be read: ${result.error}`))
-    return
+    return ''
   }
   if (!result.caches.length) {
     stage.append(cacheBanner('info', 'No Cache Storage caches for this origin.'))
-    return
+    return ''
   }
   if (sameConfirm(cacheState.confirm, { kind: 'cache-all' })) {
     const origin = page.origin && page.origin !== 'null' ? page.origin : originOfUrl(page.url) || 'this origin'
@@ -5177,34 +5293,40 @@ function renderCacheStage(stage: HTMLElement): void {
     row.append(cacheClearButton('Clear all', 'ask-cache-clear'))
     stage.append(row)
   }
-  for (const cache of result.caches) stage.append(buildCacheBlock(cache))
+  const filter = filterCaches(result.caches, cacheState.query, cacheState.typeFilter)
+  if (filter.active && !filter.caches.length) {
+    stage.append(cacheNoMatches('cached requests'))
+  } else {
+    for (const cache of filter.caches) stage.append(buildCacheBlock(cache, filter.active))
+  }
+  return filter.active ? `${filter.matchedEntries} of ${filter.totalEntries} requests` : ''
 }
 
-function renderStorageStage(stage: HTMLElement, scope: ExtAreaName): void {
+function renderStorageStage(stage: HTMLElement, scope: ExtAreaName): string {
   if (cacheState.actionError) stage.append(cacheBanner('error', cacheState.actionError))
   if (cacheState.pageError) {
     stage.append(cacheBanner('warn', cacheState.pageError))
-    return
+    return ''
   }
   const page = cacheState.page
   if (!page) {
     stage.append(cacheBanner('info', 'Press Refresh to scan the active tab.'))
-    return
+    return ''
   }
   const area = page[scope]
   const storeName = scope === 'local' ? 'localStorage' : 'sessionStorage'
   if (!area.supported) {
     stage.append(cacheBanner('warn', area.error || `${storeName} is unavailable on this page.`))
-    return
+    return ''
   }
   if (area.error) {
     stage.append(cacheBanner('error', `${storeName} could not be read: ${area.error}`))
-    return
+    return ''
   }
   const entries = storageEntriesFromPage(area.entries)
   if (!entries.length) {
     stage.append(cacheBanner('info', `${storeName} is empty for this origin.`))
-    return
+    return ''
   }
   if (sameConfirm(cacheState.confirm, { kind: 'page-clear', scope })) {
     stage.append(confirmRow(`Clear all ${pluralize(entries.length, 'key')} from ${storeName} for this origin?`, 'Clear all'))
@@ -5214,15 +5336,22 @@ function renderStorageStage(stage: HTMLElement, scope: ExtAreaName): void {
     row.append(cacheClearButton('Clear all', 'ask-storage-clear', scope))
     stage.append(row)
   }
-  const list = makeEl('div', 'cache-list')
-  entries.forEach((entry, index) => {
-    const truncated = area.entries[index]?.truncated === true
-    list.append(buildValueCard(entry, scope, { kind: 'page-item', scope, key: entry.key }, truncated))
-  })
-  stage.append(list)
+  const active = filtersActive()
+  const filtered = filterStorageEntries(entries, cacheState.query, storageKindFilter())
+  if (active && !filtered.length) {
+    stage.append(cacheNoMatches('keys'))
+  } else {
+    const truncated = new Set(entries.filter((_, index) => area.entries[index]?.truncated === true))
+    const list = makeEl('div', 'cache-list')
+    for (const entry of filtered) {
+      list.append(buildValueCard(entry, scope, { kind: 'page-item', scope, key: entry.key }, truncated.has(entry)))
+    }
+    stage.append(list)
+  }
+  return active ? `${filtered.length} of ${entries.length} keys` : ''
 }
 
-function renderExtensionStage(stage: HTMLElement): void {
+function renderExtensionStage(stage: HTMLElement): string {
   if (cacheState.actionError) stage.append(cacheBanner('error', cacheState.actionError))
   stage.append(
     cacheBanner(
@@ -5230,19 +5359,33 @@ function renderExtensionStage(stage: HTMLElement): void {
       "This is MEA Toolkit's own extension storage (AI config and keys, chats, bookmarks, mail login, quick notes, capture state). Deleting it resets the toolkit, not the page.",
     ),
   )
+  const active = filtersActive()
+  const kind = storageKindFilter()
+  let totalKeys = 0
+  let matchedKeys = 0
   for (const name of ['local', 'session'] as const) {
     const area = cacheState.ext[name]
     const storeName = name === 'local' ? 'storage.local' : 'storage.session'
     const entryScope: CacheEntryScope = name === 'local' ? 'ext-local' : 'ext-session'
+    const filtered = area.available ? filterStorageEntries(area.entries, cacheState.query, kind) : []
+    if (area.available) {
+      totalKeys += area.entries.length
+      matchedKeys += filtered.length
+    }
     const block = makeEl('div', 'cache-block')
     const head = makeEl('div', 'cache-block-head')
     const titles = makeEl('div', 'cache-block-titles')
     titles.append(makeEl('span', 'cache-name', storeName))
+    const matchedBytes = summarizeEntries(filtered).totalBytes
     titles.append(
       makeEl(
         'span',
         'cache-meta',
-        area.available ? `${pluralize(area.entries.length, 'key')} · ${formatByteSize(area.totalBytes)}` : 'Unavailable',
+        area.available
+          ? active
+            ? `${filtered.length} of ${pluralize(area.entries.length, 'key')} · ${formatByteSize(matchedBytes)}`
+            : `${pluralize(area.entries.length, 'key')} · ${formatByteSize(area.totalBytes)}`
+          : 'Unavailable',
       ),
     )
     head.append(titles)
@@ -5254,6 +5397,8 @@ function renderExtensionStage(stage: HTMLElement): void {
       block.append(cacheBanner('error', `${storeName} could not be read: ${area.error}`))
     } else if (area.entries.length === 0) {
       block.append(makeEl('p', 'cache-hint', 'No keys stored.'))
+    } else if (active && filtered.length === 0) {
+      block.append(makeEl('p', 'cache-hint', 'No keys match your filters.'))
     } else {
       if (sameConfirm(cacheState.confirm, { kind: 'ext-clear', scope: name })) {
         block.append(confirmRow(`Clear all ${pluralize(area.entries.length, 'key')} from ${storeName}?`, 'Clear all'))
@@ -5264,13 +5409,14 @@ function renderExtensionStage(stage: HTMLElement): void {
         block.append(row)
       }
       const list = makeEl('div', 'cache-list')
-      for (const entry of area.entries) {
+      for (const entry of filtered) {
         list.append(buildValueCard(entry, entryScope, { kind: 'ext-item', scope: name, key: entry.key }, false))
       }
       block.append(list)
     }
     stage.append(block)
   }
+  return active ? `${matchedKeys} of ${totalKeys} keys` : ''
 }
 
 function cacheTabCount(tab: CacheScopeTab): string {
@@ -5358,7 +5504,44 @@ function renderCacheTarget(): void {
   ui.cacheTargetDot.dataset.state = dotState
 }
 
-function renderCacheTools(): void {
+function cacheFilterOptions(): { value: string; label: string }[] {
+  if (cacheState.tab === 'cache') {
+    const methods = cacheState.page?.caches.caches ? cacheEntryMethods(cacheState.page.caches.caches) : []
+    return [{ value: 'all', label: 'All methods' }, ...methods.map((method) => ({ value: method, label: method }))]
+  }
+  return [
+    { value: 'all', label: 'All types' },
+    { value: 'json', label: 'JSON' },
+    { value: 'text', label: 'Text' },
+  ]
+}
+
+function storageKindFilter(): StorageValueFilter {
+  return cacheState.typeFilter === 'json' || cacheState.typeFilter === 'text' ? cacheState.typeFilter : 'all'
+}
+
+function filtersActive(): boolean {
+  return cacheState.query.trim() !== '' || cacheState.typeFilter !== 'all'
+}
+
+function renderCacheToolbar(): void {
+  const options = cacheFilterOptions()
+  if (!options.some((option) => option.value === cacheState.typeFilter)) cacheState.typeFilter = 'all'
+  const signature = options.map((option) => `${option.value}\u0000${option.label}`).join('\u0001')
+  if (ui.cacheTypeFilter.dataset.options !== signature) {
+    ui.cacheTypeFilter.replaceChildren(...options.map((option) => new Option(option.label, option.value)))
+    ui.cacheTypeFilter.dataset.options = signature
+  }
+  if (ui.cacheTypeFilter.value !== cacheState.typeFilter) ui.cacheTypeFilter.value = cacheState.typeFilter
+  if (ui.cacheSearch.value !== cacheState.query) ui.cacheSearch.value = cacheState.query
+  ui.cacheSearch.placeholder = cacheState.tab === 'cache' ? 'Search caches, URLs, methods…' : 'Search keys and values…'
+  ui.cacheSearch.disabled = cacheState.loading
+  ui.cacheTypeFilter.disabled = cacheState.loading
+}
+
+function renderCacheTools(focusSelector?: string | null): void {
+  // undefined = remember whichever stage control was focused before the rebuild.
+  const wantedFocus = focusSelector === undefined ? activeCacheActionSelector() : focusSelector
   renderCacheTarget()
   ui.cacheRefresh.disabled = cacheState.loading
   ui.cacheRefresh.classList.toggle('loading', cacheState.loading)
@@ -5377,21 +5560,36 @@ function renderCacheTools(): void {
   setCacheText(ui.cacheScopeSize, summary.size)
   ui.cacheScopeSize.title = summary.sizeTitle
   ui.cacheScopeSize.hidden = !summary.size
+  renderCacheToolbar()
 
   const stage = ui.cacheStage
   if (cacheState.loading) {
     stage.replaceChildren(cacheLoadingRow())
+    setCacheText(ui.cacheResultCount, '')
+    ui.cacheResultCount.hidden = true
     return
   }
   stage.replaceChildren()
-  if (cacheState.tab === 'cache') renderCacheStage(stage)
-  else if (cacheState.tab === 'local' || cacheState.tab === 'session') renderStorageStage(stage, cacheState.tab)
-  else renderExtensionStage(stage)
+  let resultCount = ''
+  if (cacheState.tab === 'cache') resultCount = renderCacheStage(stage)
+  else if (cacheState.tab === 'local' || cacheState.tab === 'session') resultCount = renderStorageStage(stage, cacheState.tab)
+  else resultCount = renderExtensionStage(stage)
+  setCacheText(ui.cacheResultCount, resultCount)
+  ui.cacheResultCount.hidden = !resultCount
+
+  if (wantedFocus) {
+    const target = stage.querySelector<HTMLElement>(wantedFocus)
+    if (target) target.focus({ preventScroll: true })
+    else if (cacheState.confirm) stage.querySelector<HTMLElement>('button[data-cache-action="cancel"]')?.focus({ preventScroll: true })
+    else cacheTabItems.find((item) => item.tab === cacheState.tab)?.button.focus({ preventScroll: true })
+  }
 }
 
 function setCacheTab(tab: CacheScopeTab, focus = false): void {
   cacheState.tab = tab
+  cacheState.typeFilter = 'all'
   cacheState.confirm = null
+  cacheState.confirmReturn = null
   cacheState.actionError = ''
   renderCacheTools()
   if (focus) cacheTabItems.find((item) => item.tab === tab)?.button.focus()
@@ -5401,6 +5599,7 @@ async function refreshCacheTools(): Promise<void> {
   const seq = ++cacheState.scanSeq
   cacheState.loading = true
   cacheState.confirm = null
+  cacheState.confirmReturn = null
   cacheState.actionError = ''
   cacheState.pageError = ''
   renderCacheTools()
@@ -5461,6 +5660,7 @@ async function confirmCacheAction(): Promise<void> {
   const pending = cacheState.confirm
   if (!pending) return
   cacheState.confirm = null
+  cacheState.confirmReturn = null
   cacheState.actionError = ''
 
   if (pending.kind === 'cache-all' || pending.kind === 'cache') {
@@ -6165,6 +6365,14 @@ ui.itRandomGenerate.addEventListener('click', generateItString)
 ui.itRandomCopy.addEventListener('click', () => void copyItString())
 ui.itJsonOpenPage.addEventListener('click', () => void openJsonFormatterPage())
 ui.cacheRefresh.addEventListener('click', () => void refreshCacheTools())
+ui.cacheSearch.addEventListener('input', () => {
+  cacheState.query = ui.cacheSearch.value
+  renderCacheTools(null)
+})
+ui.cacheTypeFilter.addEventListener('change', () => {
+  cacheState.typeFilter = ui.cacheTypeFilter.value
+  renderCacheTools(null)
+})
 for (const item of cacheTabItems) {
   item.button.addEventListener('click', () => setCacheTab(item.tab))
 }
@@ -6194,18 +6402,23 @@ ui.cacheStage.addEventListener('click', (event) => {
     case 'confirm':
       void confirmCacheAction()
       break
-    case 'cancel':
+    case 'cancel': {
+      const back = cacheState.confirmReturn
       cacheState.confirm = null
-      renderCacheTools()
+      cacheState.confirmReturn = null
+      renderCacheTools(back)
       break
+    }
     case 'ask-cache-clear':
       cacheState.confirm = { kind: 'cache-all' }
+      cacheState.confirmReturn = cacheActionSelector('ask-cache-clear')
       cacheState.actionError = ''
       renderCacheTools()
       break
     case 'ask-cache-delete':
       if (key === undefined) return
       cacheState.confirm = { kind: 'cache', key }
+      cacheState.confirmReturn = cacheActionSelector('ask-cache-delete', undefined, key)
       cacheState.actionError = ''
       renderCacheTools()
       break
@@ -6215,6 +6428,7 @@ ui.cacheStage.addEventListener('click', (event) => {
         scope === 'local' || scope === 'session'
           ? { kind: 'page-item', scope, key }
           : { kind: 'ext-item', scope: scope === 'ext-local' ? 'local' : 'session', key }
+      cacheState.confirmReturn = cacheActionSelector('ask-storage-delete', scope, key)
       cacheState.actionError = ''
       renderCacheTools()
       break
@@ -6226,6 +6440,7 @@ ui.cacheStage.addEventListener('click', (event) => {
         scope === 'local' || scope === 'session'
           ? { kind: 'page-clear', scope: scope }
           : { kind: 'ext-clear', scope: name }
+      cacheState.confirmReturn = cacheActionSelector('ask-storage-clear', scope ?? undefined)
       cacheState.actionError = ''
       renderCacheTools()
       break
@@ -6243,8 +6458,34 @@ ui.cacheStage.addEventListener('click', (event) => {
       void copyCacheValue(button, scope, key)
       break
     }
+    case 'clear-filters':
+      cacheState.query = ''
+      cacheState.typeFilter = 'all'
+      renderCacheTools(null)
+      ui.cacheSearch.focus()
+      break
   }
 })
+// The header chip stays reachable on every overlay, so close whatever page is open before showing IT Tools.
+function closePagesForClock(): void {
+  if (!ui.aiPage.hidden) showAi(false)
+  if (!ui.genPage.hidden) showGenerator(false)
+  if (!ui.bookmarksPage.hidden) showBookmarks(false)
+  if (!ui.performancePage.hidden) showPerformance(false, false)
+  if (!ui.consolePage.hidden) showConsole(false)
+  if (!ui.dokuPage.hidden) showDoku(false)
+}
+
+function openClockFromChip(): void {
+  const info = clockChipInfo(stopwatch, clockTimer, clockNow())
+  const target: ClockTab = info?.kind === 'timer' ? 'timer' : info?.kind === 'stopwatch' ? 'stopwatch' : 'timer'
+  if (ui.itToolsPage.hidden) {
+    closePagesForClock()
+    showItTools(true)
+  }
+  setClockTab(target, true)
+}
+ui.clockChip.addEventListener('click', openClockFromChip)
 for (const item of clockTabItems) {
   item.button.addEventListener('click', () => setClockTab(item.tab))
 }
@@ -6282,6 +6523,7 @@ ui.clockPresets.addEventListener('click', (event) => {
 })
 ui.clockTimerSound.addEventListener('change', () => {
   if (ui.clockTimerSound.checked) unlockClockAudio()
+  persistClockState()
 })
 ui.clockDurationInput.addEventListener('input', renderDurationFormat)
 ui.clockDurationUnit.addEventListener('change', renderDurationFormat)

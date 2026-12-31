@@ -272,3 +272,137 @@ export function pauseTimer(timer: Timer, now: number): Timer {
   }
   return { status: 'paused', durationMs: timer.durationMs, accumulatedMs: elapsed, startedAt: null }
 }
+
+// Header chip readout: compact MM:SS (or H:MM:SS) so it fits the narrow side panel.
+export function formatClockChipTime(ms: number, mode: 'stopwatch' | 'timer'): string {
+  const total = Math.floor(clampMs(ms))
+  const totalSeconds = mode === 'timer' ? Math.ceil(total / MS_SECOND) : Math.floor(total / MS_SECOND)
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  const seconds = totalSeconds % 60
+  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`
+}
+
+export type ClockChipInfo = {
+  kind: 'timer' | 'stopwatch'
+  state: TimerStatus
+  text: string
+  label: string
+}
+
+// Only the most urgent clock gets the single header slot: a running/finished timer,
+// then a running stopwatch, then whichever is paused.
+export function clockChipInfo(stopwatch: Stopwatch, timer: Timer, now: number): ClockChipInfo | null {
+  const swElapsed = stopwatchElapsed(stopwatch, now)
+  const timerActive = timer.status !== 'idle'
+  const showTimer = timerActive && (timer.status !== 'paused' || !stopwatch.running)
+  if (showTimer) {
+    const remaining = timerRemaining(timer, now)
+    const state = timer.status
+    return {
+      kind: 'timer',
+      state,
+      text: formatClockChipTime(remaining, 'timer'),
+      label:
+        state === 'done'
+          ? "Timer finished. Open clock."
+          : `Timer ${state === 'running' ? 'running' : 'paused'}, ${formatCountdown(remaining)} remaining. Open clock.`,
+    }
+  }
+  if (stopwatch.running || swElapsed > 0) {
+    const state: TimerStatus = stopwatch.running ? 'running' : 'paused'
+    return {
+      kind: 'stopwatch',
+      state,
+      text: formatClockChipTime(swElapsed, 'stopwatch'),
+      label: `Stopwatch ${state === 'running' ? 'running' : 'paused'}, ${formatStopwatch(swElapsed)}. Open clock.`,
+    }
+  }
+  return null
+}
+
+export type ClockSnapshot = {
+  v: 1
+  stopwatch: Stopwatch
+  laps: Lap[]
+  timer: Timer
+  sound: boolean
+}
+
+// Wall-clock timestamps survive the side panel document being torn down; performance.now() would not.
+export function clockSnapshot(stopwatch: Stopwatch, laps: readonly Lap[], timer: Timer, sound: boolean): ClockSnapshot {
+  return {
+    v: 1,
+    stopwatch: {
+      running: stopwatch.running,
+      accumulatedMs: clampMs(stopwatch.accumulatedMs),
+      startedAt: stopwatch.running ? stopwatch.startedAt : null,
+    },
+    laps: laps.map((lap) => ({ index: lap.index, splitMs: clampMs(lap.splitMs), totalMs: clampMs(lap.totalMs) })),
+    timer: {
+      status: timer.status,
+      durationMs: clampMs(timer.durationMs),
+      accumulatedMs: clampMs(timer.accumulatedMs),
+      startedAt: timer.status === 'running' ? timer.startedAt : null,
+    },
+    sound: sound === true,
+  }
+}
+
+const TIMER_STATUSES: readonly TimerStatus[] = ['idle', 'running', 'paused', 'done']
+
+function validMs(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null
+}
+
+// Stored values are validated field by field before they drive the UI.
+export function parseClockSnapshot(raw: unknown): ClockSnapshot | null {
+  if (typeof raw !== 'object' || raw === null) return null
+  const record = raw as Record<string, unknown>
+  if (record.v !== 1) return null
+  const swRaw = record.stopwatch
+  const timerRaw = record.timer
+  if (typeof swRaw !== 'object' || swRaw === null || typeof timerRaw !== 'object' || timerRaw === null) return null
+  const sw = swRaw as Record<string, unknown>
+  const tm = timerRaw as Record<string, unknown>
+  const swAccumulated = validMs(sw.accumulatedMs)
+  const swStarted = validMs(sw.startedAt)
+  if (swAccumulated === null) return null
+  const swRunning = sw.running === true && swStarted !== null
+
+  const status = tm.status
+  if (typeof status !== 'string' || !TIMER_STATUSES.includes(status as TimerStatus)) return null
+  const durationMs = validMs(tm.durationMs)
+  const accumulatedMs = validMs(tm.accumulatedMs)
+  const timerStarted = validMs(tm.startedAt)
+  if (durationMs === null || accumulatedMs === null || durationMs > MAX_TIMER_MS) return null
+  const timerStatus = status as TimerStatus
+  const timerRunning = timerStatus === 'running' && timerStarted !== null
+  const timer: Timer = {
+    // A running timer without a start stamp cannot be trusted; keep it paused instead.
+    status: timerStatus === 'running' ? (timerRunning ? 'running' : 'paused') : timerStatus,
+    durationMs,
+    accumulatedMs: Math.min(accumulatedMs, durationMs),
+    startedAt: timerRunning ? timerStarted : null,
+  }
+
+  const laps: Lap[] = []
+  if (Array.isArray(record.laps)) {
+    for (const item of record.laps) {
+      if (typeof item !== 'object' || item === null) continue
+      const lap = item as Record<string, unknown>
+      const splitMs = validMs(lap.splitMs)
+      const totalMs = validMs(lap.totalMs)
+      if (typeof lap.index !== 'number' || !Number.isInteger(lap.index) || lap.index <= 0 || splitMs === null || totalMs === null) continue
+      laps.push({ index: lap.index, splitMs, totalMs })
+    }
+  }
+
+  return {
+    v: 1,
+    stopwatch: { running: swRunning, accumulatedMs: swAccumulated, startedAt: swRunning ? swStarted : null },
+    laps,
+    timer,
+    sound: record.sound !== false,
+  }
+}

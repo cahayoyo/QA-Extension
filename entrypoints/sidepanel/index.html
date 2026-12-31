@@ -262,6 +262,10 @@
       </button>
       <img class="brand" src="../../assets/logo-mea-dark.png" alt="MEA Digital Marketing" />
       <span class="hdr-sep" aria-hidden="true"></span>
+      <button id="clock-chip" class="hdr-clock-chip" type="button" hidden aria-label="Open clock" title="Open clock">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock" /></svg>
+        <span id="clock-chip-label" class="hdr-clock-chip-time"></span>
+      </button>
       <div class="hdr-tool">
         <svg class="hdr-tool-ico" aria-hidden="true"><use href="#i-rocket" /></svg>
         <span class="hdr-tool-name"><strong>MEA</strong> <em>Toolkit</em></span>
@@ -2309,7 +2313,19 @@
             <span id="cache-scope-chip" class="cache-chip">Not scanned</span>
             <span id="cache-scope-size" class="cache-size"></span>
           </div>
-          <div id="cache-stage" class="cache-stage" aria-live="polite"></div>
+          <div class="cache-toolbar">
+            <div class="cache-search-row">
+              <div class="cache-search-box">
+                <svg class="cache-search-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search" /></svg>
+                <input id="cache-search" type="search" placeholder="Search keys and values…" aria-label="Search cache and storage entries" autocomplete="off" spellcheck="false" />
+              </div>
+              <select id="cache-type-filter" aria-label="Filter by type">
+                <option value="all">All types</option>
+              </select>
+            </div>
+            <span id="cache-result-count" class="cache-result-count" role="status" aria-live="polite" hidden></span>
+          </div>
+          <div id="cache-stage" class="cache-stage"></div>
         </div>
 
         <p class="cache-hint">Cache reads this site's Cache Storage (<code>window.caches</code>), not the browser's HTTP disk cache. Page actions apply to the active tab's origin only.</p>

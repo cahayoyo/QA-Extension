@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import {
   DEFAULT_PREVIEW_CHARS,
   JSON_KEY_PALETTE_SIZE,
+  cacheEntryMethods,
   compareKeys,
+  filterCaches,
+  filterStorageEntries,
   formatBytes,
   isRestrictedPageUrl,
   jsonStorageExpandable,
@@ -15,6 +18,7 @@ import {
   storageEntriesFromPage,
   storageEntriesFromRecord,
   storageEntry,
+  storageValueKind,
   summarizeCaches,
   summarizeEntries,
   truncateText,
@@ -250,5 +254,87 @@ assert.equal(isRestrictedPageUrl('https://chromewebstore.google.com/detail/x'), 
 assert.equal(isRestrictedPageUrl(''), true)
 assert.equal(isRestrictedPageUrl(undefined), true)
 assert.equal(isRestrictedPageUrl(null), true)
+
+// Value kind mirrors the card renderer: objects/arrays are JSON, everything else is text.
+assert.equal(storageValueKind('{"a":1}'), 'json')
+assert.equal(storageValueKind('  [1,2,3] '), 'json')
+assert.equal(storageValueKind('hello'), 'text')
+assert.equal(storageValueKind('"quoted"'), 'text')
+assert.equal(storageValueKind('{bad'), 'text')
+assert.equal(storageValueKind(''), 'text')
+
+// Storage search: case-insensitive key/value match, optional JSON/text kind filter.
+const storageRows = storageEntriesFromRecord({
+  token: 'abc-123',
+  profile: '{"id":1,"name":"A"}',
+  note: 'hello Token here',
+  empty: '',
+})
+assert.deepEqual(filterStorageEntries(storageRows, 'TOKEN', 'all').map((e) => e.key), ['note', 'token'])
+assert.deepEqual(filterStorageEntries(storageRows, '', 'json').map((e) => e.key), ['profile'])
+assert.deepEqual(filterStorageEntries(storageRows, '', 'text').map((e) => e.key), ['empty', 'note', 'token'])
+assert.deepEqual(filterStorageEntries(storageRows, 'TOKEN', 'text').map((e) => e.key), ['note', 'token'])
+assert.deepEqual(filterStorageEntries(storageRows, '', 'json').map((e) => e.key), ['profile'])
+assert.deepEqual(filterStorageEntries(storageRows, 'zzz', 'all'), [])
+// Kind filter never confuses a plain value containing JSON-ish braces with real JSON.
+const trickyRows = storageEntriesFromRecord({ a: '{not json}', b: '[1,2]' })
+assert.deepEqual(filterStorageEntries(trickyRows, '', 'json').map((e) => e.key), ['b'])
+assert.deepEqual(filterStorageEntries(trickyRows, '', 'text').map((e) => e.key), ['a'])
+
+// Cache filtering: URL/method query, method filter, cache-name hits keep every entry.
+const cacheRows = [
+  {
+    name: 'api-cache',
+    count: 3,
+    truncated: false,
+    entries: [
+      { method: 'GET', url: 'https://staging.linkreator.id/api/users', size: 10 },
+      { method: 'POST', url: 'https://staging.linkreator.id/api/login', size: 20 },
+      { method: 'GET', url: 'https://staging.linkreator.id/api/items', size: 30 },
+    ],
+  },
+  {
+    name: 'static-assets',
+    count: 1,
+    truncated: false,
+    entries: [{ method: 'GET', url: 'https://staging.linkreator.id/app.js', size: 40 }],
+  },
+]
+assert.deepEqual(cacheEntryMethods(cacheRows), ['GET', 'POST'])
+const allCaches = filterCaches(cacheRows, '', 'all')
+assert.equal(allCaches.active, false)
+assert.equal(allCaches.totalEntries, 4)
+assert.equal(allCaches.matchedEntries, 4)
+assert.equal(allCaches.caches.length, 2)
+
+const usersOnly = filterCaches(cacheRows, 'USERS', 'all')
+assert.equal(usersOnly.active, true)
+assert.equal(usersOnly.matchedEntries, 1)
+assert.equal(usersOnly.totalEntries, 4)
+assert.deepEqual(usersOnly.caches.map((c) => c.name), ['api-cache'])
+assert.deepEqual(usersOnly.caches[0]?.entries.map((e) => e.url), ['https://staging.linkreator.id/api/users'])
+
+const postOnly = filterCaches(cacheRows, '', 'POST')
+assert.equal(postOnly.matchedEntries, 1)
+assert.deepEqual(postOnly.caches.map((c) => c.name), ['api-cache'])
+assert.deepEqual(postOnly.caches[0]?.entries.map((e) => e.method), ['POST'])
+
+const nameHit = filterCaches(cacheRows, 'static', 'all')
+assert.equal(nameHit.matchedEntries, 1)
+assert.deepEqual(nameHit.caches.map((c) => c.name), ['static-assets'])
+assert.equal(nameHit.caches[0]?.entries.length, 1)
+
+const methodAndQuery = filterCaches(cacheRows, '/api/', 'GET')
+assert.equal(methodAndQuery.matchedEntries, 2)
+assert.deepEqual(methodAndQuery.caches[0]?.entries.map((e) => e.url), [
+  'https://staging.linkreator.id/api/users',
+  'https://staging.linkreator.id/api/items',
+])
+
+const noMatch = filterCaches(cacheRows, 'zzz', 'all')
+assert.deepEqual(noMatch.caches, [])
+assert.equal(noMatch.matchedEntries, 0)
+assert.equal(noMatch.totalEntries, 4)
+assert.equal(filterCaches([], '', 'all').active, false)
 
 console.log('storage-tools.test: ok')

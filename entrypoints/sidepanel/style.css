@@ -173,6 +173,58 @@ header::after {
   white-space: nowrap;
 }
 
+.hdr-clock-chip {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid rgba(139, 126, 255, 0.55);
+  border-radius: 999px;
+  background: rgba(24, 30, 56, 0.94);
+  color: #e9edf7;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hdr-clock-chip:hover {
+  border-color: #9b8aff;
+  background: #232c4c;
+  color: #ffffff;
+}
+
+.hdr-clock-chip svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--accent);
+}
+
+.hdr-clock-chip[data-state="done"] {
+  border-color: rgba(74, 222, 128, 0.55);
+  background: rgba(20, 83, 45, 0.55);
+  color: #bbf7d0;
+}
+
+.hdr-clock-chip[data-state="done"] svg {
+  color: var(--ok);
+}
+
+.hdr-clock-chip[data-state="paused"] {
+  color: #cbd3e4;
+}
+
 /* Narrow panels: drop the hairline so the larger wordmark still fits. */
 @media (max-width: 350px) {
   .hdr-sep {
@@ -3430,13 +3482,13 @@ button.clock-copy:hover {
 
 button.cache-refresh {
   flex: none;
-  height: 28px;
-  padding: 0 9px;
+  height: 32px;
+  padding: 0 10px;
   gap: 5px;
   border: 1px solid var(--line);
   border-radius: 7px;
   background: var(--field);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
   color: #cbd3e4;
 }
@@ -3512,7 +3564,7 @@ button.cache-refresh svg {
   min-width: 0;
   overflow: hidden;
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--muted);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3564,7 +3616,7 @@ button.cache-tab[aria-selected="true"]:hover {
 
 .cache-tab-count {
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -3588,6 +3640,70 @@ button.cache-tab[aria-selected="true"] .cache-tab-count {
   min-width: 0;
 }
 
+.cache-toolbar {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.cache-search-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cache-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.cache-search-ico {
+  position: absolute;
+  left: 8px;
+  width: 13px;
+  height: 13px;
+  flex: none;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+#cache-search {
+  width: 100%;
+  height: 34px;
+  padding: 0 8px 0 27px;
+  font-size: 11.5px;
+}
+
+#cache-search:disabled,
+#cache-type-filter:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+#cache-type-filter {
+  flex: none;
+  width: auto;
+  max-width: 112px;
+  height: 34px;
+  padding: 0 6px;
+  font-size: 11.5px;
+}
+
+.cache-result-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .cache-chip {
   display: inline-flex;
   align-items: center;
@@ -3597,7 +3713,7 @@ button.cache-tab[aria-selected="true"] .cache-tab-count {
   border: 1px solid var(--line);
   border-radius: 999px;
   background: #151c2e;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.02em;
   color: #cbd3e4;
@@ -3658,6 +3774,9 @@ button.cache-tab[aria-selected="true"] .cache-tab-count {
 }
 
 .cache-empty {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
   padding: 10px;
   border: 1px dashed var(--line);
   border-radius: 8px;
@@ -3724,19 +3843,19 @@ button.cache-tab[aria-selected="true"] .cache-tab-count {
 }
 
 .cache-meta {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
 button.cache-icon-btn {
   flex: none;
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   gap: 0;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 7px;
   background: var(--control);
   color: var(--muted);
 }
@@ -3752,12 +3871,12 @@ button.cache-icon-btn:hover {
 }
 
 button.cache-mini-btn {
-  height: 24px;
-  padding: 0 8px;
+  height: 30px;
+  padding: 0 10px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 7px;
   background: var(--field);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   color: #cbd3e4;
 }
@@ -3774,13 +3893,13 @@ button.cache-mini-btn.done {
 }
 
 button.cache-btn {
-  height: 26px;
-  padding: 0 9px;
+  height: 32px;
+  padding: 0 11px;
   gap: 5px;
   border: 1px solid var(--line);
   border-radius: 7px;
   background: var(--control);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   color: #e9edf7;
 }
@@ -3875,7 +3994,7 @@ button.cache-btn.is-danger-solid:hover {
   border-radius: 4px;
   background: #151c2e;
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   color: #cbd3e4;
 }
@@ -3900,7 +4019,7 @@ button.cache-btn.is-danger-solid:hover {
   min-width: 0;
   overflow: hidden;
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 11px;
   color: #cbd3e4;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3909,7 +4028,7 @@ button.cache-btn.is-danger-solid:hover {
 .cache-entry-size {
   flex: none;
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 11px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -3957,7 +4076,7 @@ button.cache-btn.is-danger-solid:hover {
   border-radius: 6px;
   background: #0b1020;
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.45;
   color: #cbd3e4;
 }
@@ -3971,7 +4090,7 @@ button.cache-btn.is-danger-solid:hover {
   border-radius: 6px;
   background: #0b1020;
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.5;
   color: var(--ink);
   tab-size: 2;
@@ -4058,7 +4177,7 @@ button.cache-btn.is-danger-solid:hover {
   border-radius: 6px;
   background: #0b1020;
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.45;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -4073,7 +4192,7 @@ button.cache-btn.is-danger-solid:hover {
 
 .cache-hint {
   margin: 0;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.45;
   color: var(--muted);
 }
@@ -6683,6 +6802,30 @@ li {
 /* A back control must not squeeze the wordmark; the version chip lives on the dashboard. */
 @media (max-width: 400px) {
   .hdr-back:not([hidden]) ~ .hdr-tool .hdr-ver {
+    display: none;
+  }
+}
+
+/* The running clock chip shares the narrow header with the wordmark. */
+@media (max-width: 430px) {
+  .hdr-clock-chip:not([hidden]) ~ .hdr-tool .hdr-ver {
+    display: none;
+  }
+}
+
+@media (max-width: 400px) {
+  .hdr-back:not([hidden]) ~ .hdr-clock-chip:not([hidden]) ~ .hdr-tool {
+    display: none;
+  }
+}
+
+@media (max-width: 350px) {
+  .hdr-clock-chip:not([hidden]) {
+    padding: 0 7px;
+    font-size: 11px;
+  }
+
+  .hdr-clock-chip:not([hidden]) ~ .hdr-tool .hdr-tool-name {
     display: none;
   }
 }

@@ -236,3 +236,63 @@ export function isRestrictedPageUrl(url: string | undefined | null): boolean {
   if (!raw) return true
   return RESTRICTED_SCHEME_RE.test(raw) || RESTRICTED_WEB_RE.test(raw)
 }
+
+export type StorageValueKind = 'json' | 'text'
+export type StorageValueFilter = 'all' | StorageValueKind
+
+export function storageValueKind(text: string): StorageValueKind {
+  return jsonStorageView(text) ? 'json' : 'text'
+}
+
+// Search matches key or value text; the kind filter reuses the same JSON view the card renders.
+export function filterStorageEntries(
+  entries: readonly StorageEntry[],
+  query: string,
+  kind: StorageValueFilter = 'all',
+): StorageEntry[] {
+  const needle = query.trim().toLowerCase()
+  return entries.filter((entry) => {
+    if (kind !== 'all' && storageValueKind(entry.text) !== kind) return false
+    if (!needle) return true
+    return entry.key.toLowerCase().includes(needle) || entry.text.toLowerCase().includes(needle)
+  })
+}
+
+export type CacheFilterResult = {
+  caches: PageCacheInfo[]
+  totalEntries: number
+  matchedEntries: number
+  active: boolean
+}
+
+export function cacheEntryMethods(caches: readonly PageCacheInfo[]): string[] {
+  const methods = new Set<string>()
+  for (const cache of caches) {
+    for (const entry of cache.entries) methods.add((entry.method || 'GET').toUpperCase())
+  }
+  return [...methods].sort(compareKeys)
+}
+
+// Query matches cache name, request URL, or method; a cache-name hit keeps all its entries.
+// While a filter is active, caches with no matching requests drop out.
+export function filterCaches(caches: readonly PageCacheInfo[], query: string, method = 'all'): CacheFilterResult {
+  const needle = query.trim().toLowerCase()
+  const wantedMethod = method.trim().toUpperCase() || 'ALL'
+  const active = needle !== '' || wantedMethod !== 'ALL'
+  const out: PageCacheInfo[] = []
+  let totalEntries = 0
+  let matchedEntries = 0
+  for (const cache of caches) {
+    totalEntries += cache.entries.length
+    const nameHit = needle !== '' && cache.name.toLowerCase().includes(needle)
+    const entries = cache.entries.filter((entry) => {
+      const entryMethod = (entry.method || 'GET').toUpperCase()
+      if (wantedMethod !== 'ALL' && entryMethod !== wantedMethod) return false
+      if (!needle || nameHit) return true
+      return entry.url.toLowerCase().includes(needle) || entryMethod.toLowerCase().includes(needle)
+    })
+    matchedEntries += entries.length
+    if (!active || entries.length > 0) out.push({ ...cache, entries })
+  }
+  return { caches: out, totalEntries, matchedEntries, active }
+}
