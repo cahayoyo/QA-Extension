@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
 import {
   DEFAULT_PREVIEW_CHARS,
+  JSON_KEY_PALETTE_SIZE,
   compareKeys,
   formatBytes,
   isRestrictedPageUrl,
+  jsonStorageExpandable,
+  jsonStorageView,
   needsExpansion,
   originOfUrl,
   pluralize,
@@ -122,6 +125,51 @@ assert.equal(needsExpansion('a'.repeat(161)), true)
 assert.equal(needsExpansion('a'.repeat(161), 200), false)
 assert.equal(needsExpansion('hello', 3), true)
 assert.equal(needsExpansion('hello', 5), false)
+
+// JSON storage values: pretty-printed with the JSON Formatter page's token classes and depth palette.
+assert.equal(jsonStorageView(''), null)
+assert.equal(jsonStorageView('gege'), null)
+assert.equal(jsonStorageView('42'), null)
+assert.equal(jsonStorageView('true'), null)
+assert.equal(jsonStorageView('"json-string"'), null)
+assert.equal(jsonStorageView('{bad'), null)
+assert.equal(jsonStorageView('[1,'), null)
+const jsonObject = jsonStorageView('{"name":"QA","ok":true,"count":3}')
+assert.ok(jsonObject)
+assert.equal(jsonObject.pretty, JSON.stringify(JSON.parse('{"name":"QA","ok":true,"count":3}'), null, 2))
+assert.equal(jsonObject.tokens.map((token) => token.text).join(''), jsonObject.pretty)
+assert.equal(jsonObject.lines, 5)
+const jsonByClass = (cls: string): string[] =>
+  jsonObject.tokens.filter((token) => token.cls === cls).map((token) => token.text)
+assert.deepEqual(jsonByClass('s'), ['"QA"'])
+assert.deepEqual(jsonByClass('n'), ['true', '3'])
+assert.deepEqual(jsonByClass('k key-0'), ['"name"', '"ok"', '"count"'])
+assert.equal(jsonStorageExpandable(jsonObject), false)
+
+const nestedJson = jsonStorageView('{"outer":{"inner":1},"list":[{"deep":2}]}')
+assert.ok(nestedJson)
+const nestedKeys = nestedJson.tokens.filter((token) => token.cls.startsWith('k '))
+assert.deepEqual(
+  nestedKeys.map((token) => [token.text, token.cls]),
+  [
+    ['"outer"', 'k key-0'],
+    ['"inner"', 'k key-1'],
+    ['"list"', 'k key-0'],
+    ['"deep"', 'k key-1'],
+  ],
+)
+// Keys wrap around the same 12-color palette per depth.
+let deepJson = '1'
+for (let level = 0; level < JSON_KEY_PALETTE_SIZE + 1; level++) deepJson = `{"k${level}":${deepJson}}`
+const deepView = jsonStorageView(deepJson)
+assert.ok(deepView)
+const deepest = deepView.tokens.filter((token) => token.cls.startsWith('k ')).at(-1)
+assert.equal(deepest?.cls, 'k key-0')
+assert.equal(jsonStorageExpandable(jsonStorageView(`[${'1,'.repeat(200)}1]`)!), true)
+const manyLines = jsonStorageView(`[${Array.from({ length: 6 }, (_, i) => i).join(',')}]`)
+assert.ok(manyLines)
+assert.equal(manyLines.lines, 8)
+assert.equal(jsonStorageExpandable(manyLines), true)
 
 // Summaries ignore invalid/negative sizes and count truncated caches correctly.
 assert.deepEqual(summarizeEntries([]), { count: 0, totalBytes: 0 })

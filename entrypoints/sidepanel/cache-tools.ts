@@ -1,5 +1,7 @@
 // Pure helpers for the Cache & Storage tool: sizing, safe value display, summaries, URL scope.
 
+import { prettyJson, tokenizeJson } from '../../utils/json-highlight.ts'
+
 export type PageCacheEntry = {
   method: string
   url: string
@@ -132,6 +134,45 @@ export function truncateText(text: string, maxChars: number): string {
   const limit = Number.isFinite(maxChars) ? Math.max(0, Math.floor(maxChars)) : 0
   if (text.length <= limit) return text
   return `${text.slice(0, limit)}…`
+}
+
+export type JsonStorageToken = { text: string; cls: string }
+
+export type JsonStorageView = {
+  pretty: string
+  tokens: JsonStorageToken[]
+  lines: number
+}
+
+// Same 12-color key palette as the JSON Formatter page (entrypoints/json/style.css).
+export const JSON_KEY_PALETTE_SIZE = 12
+
+// Returns null unless the text is a JSON object/array, so plain values stay plain.
+export function jsonStorageView(text: string): JsonStorageView | null {
+  const trimmed = text.trim()
+  if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) return null
+  const pretty = prettyJson(trimmed)
+  if (pretty === null) return null
+  let depth = 0
+  const tokens: JsonStorageToken[] = []
+  for (const token of tokenizeJson(pretty)) {
+    let cls: string = token.cls
+    if (token.cls === 'k') {
+      const level = Math.max(1, depth)
+      cls = `k key-${(level - 1) % JSON_KEY_PALETTE_SIZE}`
+    } else if (!token.cls) {
+      for (const char of token.text) {
+        if (char === '{') depth++
+        else if (char === '}') depth = Math.max(0, depth - 1)
+      }
+    }
+    tokens.push({ text: token.text, cls })
+  }
+  return { pretty, tokens, lines: pretty.split('\n').length }
+}
+
+export function jsonStorageExpandable(view: JsonStorageView, maxChars = DEFAULT_PREVIEW_CHARS): boolean {
+  return view.lines > 5 || view.pretty.length > maxChars
 }
 
 export function previewValue(text: string, maxChars = DEFAULT_PREVIEW_CHARS): string {

@@ -94,6 +94,8 @@ import type { DurationUnit, EpochUnit, Lap, TimerStatus } from './clock'
 import {
   formatBytes as formatByteSize,
   isRestrictedPageUrl,
+  jsonStorageExpandable,
+  jsonStorageView,
   needsExpansion,
   originOfUrl,
   pluralize,
@@ -103,7 +105,7 @@ import {
   summarizeCaches,
   summarizeEntries,
 } from './cache-tools'
-import type { PageStorageScan, StorageEntry } from './cache-tools'
+import type { JsonStorageView, PageStorageScan, StorageEntry } from './cache-tools'
 import { generateRandomString, textStats } from './it-tools'
 import { createPerformanceView, type PerformanceViewController } from './performance-view'
 import { initUpdateNotice } from './update-notice'
@@ -5018,6 +5020,21 @@ function cacheEntryText(scope: CacheEntryScope, key: string): string | null {
   return entry ? entry.text : null
 }
 
+function appendJsonTokens(container: HTMLElement, view: JsonStorageView): void {
+  const fragment = document.createDocumentFragment()
+  for (const token of view.tokens) {
+    if (token.cls) {
+      const span = document.createElement('span')
+      span.className = token.cls
+      span.textContent = token.text
+      fragment.append(span)
+    } else {
+      fragment.append(document.createTextNode(token.text))
+    }
+  }
+  container.append(fragment)
+}
+
 function buildValueCard(
   entry: StorageEntry,
   scope: CacheEntryScope,
@@ -5026,7 +5043,8 @@ function buildValueCard(
 ): HTMLElement {
   const id = cacheEntryId(scope, entry.key)
   const expanded = cacheState.expanded.has(id)
-  const canExpand = needsExpansion(entry.text)
+  const jsonView = jsonStorageView(entry.text)
+  const canExpand = jsonView ? jsonStorageExpandable(jsonView) : needsExpansion(entry.text)
   const label = entry.key === '' ? '(empty key)' : entry.key
   const card = makeEl('div', 'cache-entry-card')
   const head = makeEl('div', 'cache-entry-head')
@@ -5045,7 +5063,12 @@ function buildValueCard(
   head.append(keyEl, sizeEl, del)
   card.append(head)
 
-  if (expanded && canExpand) {
+  if (jsonView) {
+    const pre = makeEl('pre', 'cache-value-json')
+    if (canExpand && !expanded) pre.classList.add('is-collapsed')
+    appendJsonTokens(pre, jsonView)
+    card.append(pre)
+  } else if (expanded && canExpand) {
     card.append(makeEl('pre', 'cache-value-full', entry.text))
   } else {
     const preview = makeEl('div', 'cache-value-preview', previewValue(entry.text))

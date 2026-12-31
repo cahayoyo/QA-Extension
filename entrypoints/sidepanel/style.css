@@ -3962,6 +3962,88 @@ button.cache-btn.is-danger-solid:hover {
   color: #cbd3e4;
 }
 
+.cache-value-json {
+  max-height: 140px;
+  margin: 0;
+  padding: 6px 7px;
+  overflow: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  background: #0b1020;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--ink);
+  tab-size: 2;
+  white-space: pre;
+}
+
+.cache-value-json.is-collapsed {
+  max-height: 112px;
+  overflow: hidden;
+}
+
+/* Token colors mirror entrypoints/json/style.css: strings, numbers/booleans/null, then one palette color per key depth. */
+.cache-value-json .s {
+  color: #86efac;
+}
+
+.cache-value-json .n {
+  color: #7dd3fc;
+}
+
+.cache-value-json .k {
+  color: #f472b6;
+}
+
+.cache-value-json .k.key-0 {
+  color: #f472b6;
+}
+
+.cache-value-json .k.key-1 {
+  color: #fbbf24;
+}
+
+.cache-value-json .k.key-2 {
+  color: #60a5fa;
+}
+
+.cache-value-json .k.key-3 {
+  color: #c084fc;
+}
+
+.cache-value-json .k.key-4 {
+  color: #22d3ee;
+}
+
+.cache-value-json .k.key-5 {
+  color: #fb923c;
+}
+
+.cache-value-json .k.key-6 {
+  color: #a3e635;
+}
+
+.cache-value-json .k.key-7 {
+  color: #f87171;
+}
+
+.cache-value-json .k.key-8 {
+  color: #5eead4;
+}
+
+.cache-value-json .k.key-9 {
+  color: #e879f9;
+}
+
+.cache-value-json .k.key-10 {
+  color: #93c5fd;
+}
+
+.cache-value-json .k.key-11 {
+  color: #fde047;
+}
+
 .cache-value-preview.is-empty {
   font-style: italic;
   color: var(--muted);
