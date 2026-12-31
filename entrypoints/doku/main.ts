@@ -1,4 +1,5 @@
 import { browser } from 'wxt/browser'
+import { wireGlassMotion } from '../sidepanel/glass-motion'
 import {
   DOKU_CHANNELS,
   cleanVa,
@@ -29,6 +30,15 @@ function el<T extends HTMLElement>(id: string): T {
 // The side panel embeds this page and owns the logo header.
 const embedded = new URLSearchParams(location.search).get('embed') === '1'
 if (embedded) document.body.classList.add('embed')
+
+const motion = wireGlassMotion({
+  root: document.querySelector<HTMLElement>('main') ?? document.body,
+  cardSelector: '.card',
+  tiltSelector: '.card',
+  pulseSelector: 'button',
+  dealMs: 1400,
+})
+motion.playDealIn()
 
 const ui = {
   providers: el<HTMLDivElement>('providers'),

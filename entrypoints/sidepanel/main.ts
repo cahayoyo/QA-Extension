@@ -114,6 +114,7 @@ import {
 import type { JsonStorageView, PageStorageScan, StorageEntry, StorageValueFilter } from './cache-tools'
 import { generateRandomString, textStats } from './it-tools'
 import { createPerformanceView, type PerformanceViewController } from './performance-view'
+import { wireGlassMotion } from './glass-motion'
 import { initUpdateNotice } from './update-notice'
 import { formatIdr, parseIdr, rupiahFormatter } from '../../utils/idr'
 import { JARVIS_BASE, jarvisDeployCopy, jarvisTaskCopy } from '../../utils/jarvis'
@@ -569,6 +570,7 @@ const ui = {
   regCreateLabel: el<HTMLSpanElement>('reg-create-label'),
   regLaunch: el<HTMLElement>('reg-launch'),
   regStatus: el<HTMLDivElement>('reg-status'),
+  regStatusDismiss: el<HTMLButtonElement>('reg-status-dismiss'),
   mailPanel: el<HTMLDetailsElement>('mail-panel'),
   mailLogin: el<HTMLInputElement>('mail-login'),
   mailFetch: el<HTMLButtonElement>('mail-fetch'),
@@ -2777,18 +2779,23 @@ function syncAccountEmail(): void {
   ui.regEmail.value = login ? `${login}@yopmail.com` : '@yopmail.com'
 }
 
-function accountStatus(tone: 'ok' | 'error' | 'busy', title: string, detail = ''): void {
-  ui.regStatus.hidden = false
+function accountStatus(tone: 'ok' | 'error' | 'busy' | 'idle', title = '', detail = ''): void {
+  const idle = tone === 'idle'
+  ui.regStatus.hidden = idle
   ui.regStatus.dataset.tone = tone
+  ui.regLaunch.classList.toggle('is-loading', tone === 'busy')
+  ui.regLaunch.classList.toggle('is-success', tone === 'ok')
+  ui.regLaunch.classList.toggle('is-error', tone === 'error')
+  if (idle) {
+    ui.regStatus.replaceChildren()
+    return
+  }
   const dot = document.createElement('i')
   dot.setAttribute('aria-hidden', 'true')
   const text = document.createElement('span')
   text.textContent = detail ? `${title} · ${detail}` : title
   text.title = text.textContent
-  ui.regStatus.replaceChildren(dot, text)
-  ui.regLaunch.classList.toggle('is-loading', tone === 'busy')
-  ui.regLaunch.classList.toggle('is-success', tone === 'ok')
-  ui.regLaunch.classList.toggle('is-error', tone === 'error')
+  ui.regStatus.replaceChildren(dot, text, ui.regStatusDismiss)
 }
 
 async function createAccount(): Promise<void> {
@@ -2857,6 +2864,7 @@ ui.regPasswordToggle.addEventListener('click', () => {
   ui.regPasswordToggle.setAttribute('aria-pressed', String(show))
 })
 ui.regCreate.addEventListener('click', () => void createAccount())
+ui.regStatusDismiss.addEventListener('click', () => accountStatus('idle'))
 
 function renderMailBusy(): void {
   ui.mailFetch.classList.toggle('loading', mailBusy)
@@ -4554,6 +4562,13 @@ function showItTools(open: boolean): void {
 }
 
 let cacheScrollY = 0
+const cacheMotion = wireGlassMotion({
+  root: ui.cachePage,
+  cardSelector: '.cache-tile',
+  tiltSelector: '.cache-tile:not(.cache-tile--panel)',
+  pulseSelector: 'button',
+  dealMs: 1500,
+})
 
 function showCache(open: boolean, restoreFocus = true): void {
   if (open) {
@@ -4568,8 +4583,11 @@ function showCache(open: boolean, restoreFocus = true): void {
   syncPageInert()
   if (open) {
     ui.cachePage.scrollTop = 0
+    cacheMotion.playDealIn()
     // Always rescan: the active tab may have changed since Cache & Storage was last open.
     void refreshCacheTools()
+  } else {
+    cacheMotion.cancel()
   }
   if (open || restoreFocus) {
     const target = open ? ui.cacheBack : ui.openCache
@@ -6623,6 +6641,15 @@ ui.openPerformance.addEventListener('click', () => showPerformance(true))
 ui.performanceBack.addEventListener('click', () => showPerformance(false))
 ui.openCache.addEventListener('click', () => showCache(true))
 ui.cacheBack.addEventListener('click', () => showCache(false))
+// Generate Products + Payment Simulator: shared glass spotlight/pulse (no tilt on buttons).
+if (ui.genOpen.parentElement) {
+  wireGlassMotion({
+    root: ui.genOpen.parentElement,
+    cardSelector: '#gen-open, #open-doku',
+    tiltSelector: '.glass-no-tilt',
+    pulseSelector: '#gen-open, #open-doku',
+  })
+}
 ui.itCounterInput.addEventListener('input', renderItCount)
 ui.itRandomGenerate.addEventListener('click', generateItString)
 ui.itRandomCopy.addEventListener('click', () => void copyItString())

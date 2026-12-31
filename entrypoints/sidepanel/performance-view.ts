@@ -20,6 +20,7 @@ import type {
 } from '../../utils/performance'
 import type { CaptureData, CaptureResponse, NetworkEntry, NetworkListResponse } from '../../utils/types'
 import { collectPagePerf } from './performance-collector'
+import { wireGlassMotion } from './glass-motion'
 
 export type PerformanceViewDeps = {
   page: HTMLElement
@@ -117,6 +118,14 @@ export function createPerformanceView(deps: PerformanceViewDeps): PerformanceVie
     fcp: q('.perf-mc[data-metric="fcp"]'),
   }
 
+  const motion = wireGlassMotion({
+    root,
+    cardSelector: '.perf-card, .perf-mc',
+    tiltSelector: '.perf-card, .perf-mc',
+    pulseSelector: 'button',
+    dealMs: 1500,
+  })
+
   let lastReport: PerfReport | null = null
   let lastTabId: number | null = null
   let lastFallbackNote: string | null = null
@@ -125,6 +134,7 @@ export function createPerformanceView(deps: PerformanceViewDeps): PerformanceVie
   let running = false
   let openedOnce = false
   let copyTimer: number | null = null
+  let resultsDealTimer = 0
 
   function setStatus(text: string): void {
     statusEl.textContent = text
@@ -526,6 +536,7 @@ export function createPerformanceView(deps: PerformanceViewDeps): PerformanceVie
   }
 
   function renderReport(report: PerfReport): void {
+    const firstReveal = resultsEl.hidden
     resultsEl.hidden = false
     copyBtn.disabled = false
 
@@ -608,6 +619,17 @@ export function createPerformanceView(deps: PerformanceViewDeps): PerformanceVie
       li.textContent = note
       notesList.append(li)
     }
+
+    if (firstReveal) {
+      if (resultsDealTimer) window.clearTimeout(resultsDealTimer)
+      resultsEl.classList.remove('is-dealing')
+      void resultsEl.offsetWidth
+      resultsEl.classList.add('is-dealing')
+      resultsDealTimer = window.setTimeout(() => {
+        resultsEl.classList.remove('is-dealing')
+        resultsDealTimer = 0
+      }, 1400)
+    }
   }
 
   async function copyReport(): Promise<void> {
@@ -655,6 +677,7 @@ export function createPerformanceView(deps: PerformanceViewDeps): PerformanceVie
   return {
     onOpen() {
       scrollBox.scrollTop = 0
+      motion.playDealIn()
       if (!openedOnce) {
         openedOnce = true
         void runMeasurement('snapshot')
@@ -674,6 +697,12 @@ export function createPerformanceView(deps: PerformanceViewDeps): PerformanceVie
       runSeq += 1
       if (running) setRunning(false)
       setStatus('')
+      motion.cancel()
+      if (resultsDealTimer) {
+        window.clearTimeout(resultsDealTimer)
+        resultsDealTimer = 0
+      }
+      resultsEl.classList.remove('is-dealing')
     },
   }
 }
