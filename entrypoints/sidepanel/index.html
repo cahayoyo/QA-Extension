@@ -1832,76 +1832,353 @@
 
     <div class="divider section" role="separator"></div>
 
-    <div class="actions center">
-      <button id="open-it-tools" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <use href="#i-code" />
-        </svg>
-        IT Tools
-      </button>
-      <button id="open-editor" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 20h9" />
-          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-        </svg>
-        Screenshot Editor
-      </button>
-    </div>
+    <section class="quick-actions" aria-labelledby="quick-actions-title">
+      <div class="quick-head">
+        <h2 class="quick-title" id="quick-actions-title">
+          <span class="qa-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          Quick Actions
+        </h2>
+        <span class="quick-hint" id="quick-hint"><i aria-hidden="true"></i><span id="quick-hint-text">Tap a tile to launch</span></span>
+      </div>
 
-    <div class="actions center">
-      <button id="open-bookmarks" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <use href="#i-bookmark" />
-        </svg>
-        Bookmarks
-      </button>
-      <button id="open-console" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m4 17 6-6-6-6" />
-          <path d="M12 19h8" />
-        </svg>
-        Open Console
-      </button>
-    </div>
+      <div class="bento" id="quick-bento">
 
-    <div class="actions center">
-      <button id="shot" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
-          <circle cx="12" cy="13" r="3" />
-        </svg>
-        Screenshot
-      </button>
-      <button id="record" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" />
-          <circle class="rec-dot" cx="12" cy="12" r="4" fill="currentColor" stroke="none" />
-        </svg>
-        <span id="record-label">Record Screen</span>
-        <span id="record-time" hidden>0:00</span>
-      </button>
-    </div>
+        <!-- Screenshot (hero) -->
+        <button id="shot" class="tile tile--shot" type="button" style="--i:0" data-action="Screenshot">
+          <span class="tile__in">
+            <span class="tile__top">
+              <span class="tile__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 9V6.5A2.5 2.5 0 0 1 6.5 4H9M15 4h2.5A2.5 2.5 0 0 1 20 6.5V9M20 15v2.5a2.5 2.5 0 0 1-2.5 2.5H15M9 20H6.5A2.5 2.5 0 0 1 4 17.5V15" />
+                  <circle cx="12" cy="12" r="3.4" />
+                </svg>
+              </span>
+              <span class="qa-chip qa-chip--glass" aria-hidden="true">INSTANT</span>
+            </span>
 
-    <div class="actions center">
-      <button id="open-html-viewer" type="button" title="Open the full-page HTML Viewer">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M14 3v5h5" />
-          <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-          <path d="m10 12-2 2 2 2" />
-          <path d="m14 12 2 2-2 2" />
-        </svg>
-        HTML Viewer
-      </button>
-      <button id="open-visual-compare" type="button" title="Bandingkan desain Figma / sebelum vs staging / sesudah">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="4" width="18" height="16" rx="2" />
-          <path d="M12 4v16" />
-          <path d="m7 10 2 2-2 2" />
-          <path d="m17 10-2 2 2 2" />
-        </svg>
-        Visual Compare
-      </button>
-    </div>
+            <span class="shot-art" aria-hidden="true">
+              <span class="shot-halo"></span>
+              <span class="shot-reticle"><i></i><i></i><i></i><i></i></span>
+              <span class="shot-frame">
+                <span class="shot-frame__bar"><i></i><i></i><i></i><b></b></span>
+                <span class="shot-frame__body">
+                  <span class="shot-line shot-line--a"></span>
+                  <span class="shot-line shot-line--b"></span>
+                  <span class="shot-line shot-line--c"></span>
+                  <span class="shot-block"></span>
+                </span>
+                <span class="shot-scan"></span>
+              </span>
+              <span class="shot-spark">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.8 5.4 4.6 9.2 10 10-5.4.8-9.2 4.6-10 10-.8-5.4-4.6-9.2-10-10 5.4-.8 9.2-4.6 10-10Z" /></svg>
+              </span>
+            </span>
+
+            <span class="tile__body">
+              <span class="tile__label">Screenshot</span>
+              <span class="tile__sub">Full page · viewport · region</span>
+            </span>
+            <span class="tile__go" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17 17 7" /><path d="M8.5 7H17v8.5" />
+              </svg>
+            </span>
+          </span>
+        </button>
+
+        <!-- Record Screen -->
+        <button id="record" class="tile tile--rec" type="button" style="--i:1" data-action="Record Screen">
+          <span class="tile__in">
+            <span class="tile__top">
+              <span class="tile__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="6.5" width="12.5" height="11" rx="3" />
+                  <path d="m15.5 10.5 4.2-2.4a.7.7 0 0 1 1.05.6v6.6a.7.7 0 0 1-1.05.6l-4.2-2.4" />
+                  <circle cx="8.8" cy="12" r="2.1" fill="currentColor" stroke="none" />
+                </svg>
+              </span>
+              <span class="qa-chip qa-chip--live" aria-hidden="true"><i class="qa-chip__dot"></i>LIVE</span>
+            </span>
+
+            <span class="rec-art" aria-hidden="true">
+              <span class="rec-ring rec-ring--1"></span>
+              <span class="rec-ring rec-ring--2"></span>
+              <span class="rec-core"></span>
+            </span>
+
+            <span class="tile__body">
+              <span class="tile__label" id="record-label">Record Screen</span>
+              <span class="tile__sub">Tab · screen<span id="record-time" hidden>0:00</span></span>
+            </span>
+          </span>
+        </button>
+
+        <!-- Screenshot Editor -->
+        <button id="open-editor" class="tile tile--editor" type="button" style="--i:2" data-action="Screenshot Editor">
+          <span class="tile__in">
+            <span class="tile__top">
+              <span class="tile__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4.5 19.5 14 10" />
+                  <path d="M16.5 3.5 17.6 6.4 20.5 7.5 17.6 8.6 16.5 11.5 15.4 8.6 12.5 7.5 15.4 6.4 16.5 3.5Z" />
+                  <path d="M6.5 4v3M5 5.5h3" />
+                </svg>
+              </span>
+              <span class="qa-chip qa-chip--new" aria-hidden="true">NEW</span>
+            </span>
+
+            <span class="edit-art" aria-hidden="true">
+              <span class="edit-reticle"><i></i><i></i><i></i><i></i></span>
+              <span class="edit-card">
+                <svg viewBox="0 0 54 36" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="qa-ed-sky" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#f9a8d4" />
+                      <stop offset=".5" stop-color="#c084fc" />
+                      <stop offset="1" stop-color="#6366f1" />
+                    </linearGradient>
+                  </defs>
+                  <rect width="54" height="36" fill="url(#qa-ed-sky)" />
+                  <circle cx="39" cy="11" r="5.2" fill="#fde68a" />
+                  <path d="M0 29 Q12 15 24 26 T54 21 V36 H0Z" fill="#7c3aed" opacity=".9" />
+                  <path d="M0 33 Q18 23 34 31 T54 28 V36 H0Z" fill="#312e81" />
+                  <path d="M7 9 C17 3 31 4 38 13" stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none" stroke-dasharray="2.5 3.2" opacity=".92" />
+                  <path d="m36.5 12 2 2-3.6.6" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".92" />
+                </svg>
+              </span>
+              <span class="edit-spark edit-spark--1">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.8 5.4 4.6 9.2 10 10-5.4.8-9.2 4.6-10 10-.8-5.4-4.6-9.2-10-10 5.4-.8 9.2-4.6 10-10Z" /></svg>
+              </span>
+              <span class="edit-spark edit-spark--2">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.8 5.4 4.6 9.2 10 10-5.4.8-9.2 4.6-10 10-.8-5.4-4.6-9.2-10-10 5.4-.8 9.2-4.6 10-10Z" /></svg>
+              </span>
+            </span>
+
+            <span class="tile__body">
+              <span class="tile__label">Screenshot Editor</span>
+              <span class="tile__sub">Crop · annotate · blur</span>
+            </span>
+          </span>
+        </button>
+
+        <!-- Mobile View -->
+        <button id="view-mobile" class="tile tile--mobile" type="button" style="--i:3" data-action="Mobile View">
+          <span class="tile__in">
+            <span class="tile__top">
+              <span class="tile__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="7" y="2.5" width="10" height="19" rx="2.6" />
+                  <path d="M10.5 5.5h3" />
+                  <path d="M11 18.5h2" />
+                </svg>
+              </span>
+              <span class="tile__arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7" /><path d="M8.5 7H17v8.5" /></svg>
+              </span>
+            </span>
+
+            <span class="phone-art" aria-hidden="true">
+              <span class="phone-art__glow"></span>
+              <span class="phone-art__body">
+                <span class="phone-art__notch"></span>
+                <span class="phone-art__screen">
+                  <span class="phone-art__hero"></span>
+                  <span class="phone-art__row"><i></i><i></i></span>
+                  <span class="phone-art__bar"></span>
+                </span>
+              </span>
+            </span>
+
+            <span class="tile__body">
+              <span class="tile__label">Mobile View</span>
+              <span class="tile__sub">Any site</span>
+            </span>
+          </span>
+        </button>
+
+        <!-- Performance -->
+        <button id="open-performance" class="tile tile--perf" type="button" style="--i:4" data-action="Performance" title="Measure page performance: Core Web Vitals, slow APIs &amp; quick wins" aria-label="Performance">
+          <span class="tile__in">
+            <span class="tile__top">
+              <span class="tile__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5.2 17.2a8.2 8.2 0 1 1 13.6 0" />
+                  <path d="m12 14.2 3.4-4" />
+                  <circle cx="12" cy="14.2" r="1.4" fill="currentColor" stroke="none" />
+                </svg>
+              </span>
+              <span class="tile__arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7" /><path d="M8.5 7H17v8.5" /></svg>
+              </span>
+            </span>
+
+            <span class="gauge" aria-hidden="true">
+              <svg viewBox="0 0 58 58">
+                <circle cx="29" cy="29" r="23" fill="none" stroke="rgba(6,30,16,.42)" stroke-width="5" />
+                <circle class="gauge__val" cx="29" cy="29" r="23" fill="none" stroke="#f7fee7" stroke-width="5" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="4.3" transform="rotate(-90 29 29)" />
+              </svg>
+              <span class="gauge__num"><b>98</b></span>
+            </span>
+
+            <span class="tile__body">
+              <span class="tile__label">Performance</span>
+              <span class="tile__sub">Web Vitals</span>
+            </span>
+          </span>
+        </button>
+
+        <!-- Visual Compare -->
+        <button id="open-visual-compare" class="tile tile--mini tile--compare" type="button" style="--i:5" data-action="Visual Compare" title="Bandingkan desain Figma / sebelum vs staging / sesudah" aria-label="Visual Compare">
+          <span class="tile__in">
+            <span class="tile__top">
+              <span class="tile__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
+                  <path d="M12 4.5v15" />
+                  <path d="m7 12-1.6-1.6L7 8.8M17 12l1.6 1.6L17 15.2" />
+                </svg>
+              </span>
+              <span class="tile__arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7" /><path d="M8.5 7H17v8.5" /></svg>
+              </span>
+            </span>
+            <span class="mini-art compare-art" aria-hidden="true"><i></i><i></i></span>
+            <span class="tile__body">
+              <span class="tile__label">Visual Compare</span>
+            </span>
+          </span>
+        </button>
+
+        <!-- HTML Viewer -->
+        <button id="open-html-viewer" class="tile tile--mini tile--html" type="button" style="--i:6" data-action="HTML Viewer" title="Open the full-page HTML Viewer" aria-label="HTML Viewer">
+          <span class="tile__in">
+            <span class="tile__top">
+              <span class="tile__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m8.5 8-4 4 4 4" />
+                  <path d="m15.5 8 4 4-4 4" />
+                  <path d="m13.3 6-2.6 12" />
+                </svg>
+              </span>
+              <span class="tile__arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7" /><path d="M8.5 7H17v8.5" /></svg>
+              </span>
+            </span>
+            <span class="mini-art code-art" aria-hidden="true"><i>&lt;</i><b>/</b><i>&gt;</i></span>
+            <span class="tile__body">
+              <span class="tile__label">HTML Viewer</span>
+            </span>
+          </span>
+        </button>
+
+        <!-- Cache & Storage -->
+        <button id="open-cache" class="tile tile--mini tile--cache" type="button" style="--i:7" data-action="Cache &amp; Storage" title="Inspect and clear Cache Storage, page storage &amp; extension storage" aria-label="Cache &amp; Storage">
+          <span class="tile__in">
+            <span class="tile__top">
+              <span class="tile__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <ellipse cx="12" cy="6" rx="7.5" ry="3" />
+                  <path d="M4.5 6v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3V6" />
+                  <path d="M4.5 12v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3v-6" />
+                </svg>
+              </span>
+              <span class="tile__arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7" /><path d="M8.5 7H17v8.5" /></svg>
+              </span>
+            </span>
+            <span class="mini-art stack-art" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="tile__body">
+              <span class="tile__label">Cache &amp; Storage</span>
+            </span>
+          </span>
+        </button>
+
+        <!-- Bookmarks -->
+        <button id="open-bookmarks" class="tile tile--mini tile--bookmarks" type="button" style="--i:8" data-action="Bookmarks">
+          <span class="tile__in">
+            <span class="tile__top">
+              <span class="tile__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6.5 21.5V4.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v17l-5.5-3.4-5.5 3.4Z" />
+                </svg>
+              </span>
+              <span class="tile__arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7" /><path d="M8.5 7H17v8.5" /></svg>
+              </span>
+            </span>
+            <span class="mini-art qa-bookmark-art" aria-hidden="true">
+              <svg viewBox="0 0 18 22">
+                <defs>
+                  <linearGradient id="qa-bk-grad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#fef08a" />
+                    <stop offset=".55" stop-color="#facc15" />
+                    <stop offset="1" stop-color="#fb923c" />
+                  </linearGradient>
+                </defs>
+                <path d="M3.6 2.2h10.8a1.4 1.4 0 0 1 1.4 1.4v16.2L9 15.9l-6.8 3.9V3.6a1.4 1.4 0 0 1 1.4-1.4Z" fill="url(#qa-bk-grad)" stroke="rgba(255,255,255,.55)" stroke-width=".8" />
+                <path d="M6 6.4h6" stroke="rgba(90,50,0,.4)" stroke-width="1.4" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span class="tile__body">
+              <span class="tile__label">Bookmarks</span>
+            </span>
+          </span>
+        </button>
+
+        <!-- IT Tools -->
+        <button id="open-it-tools" class="tile tile--mini tile--it" type="button" style="--i:9" data-action="IT Tools">
+          <span class="tile__in">
+            <span class="tile__top">
+              <span class="tile__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="8" width="18" height="12" rx="3" />
+                  <path d="M8.5 8V6.5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2V8" />
+                  <path d="M3 13h18" />
+                  <path d="M10.5 13v2.2h3V13" />
+                </svg>
+              </span>
+              <span class="tile__arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7" /><path d="M8.5 7H17v8.5" /></svg>
+              </span>
+            </span>
+            <span class="mini-art sliders-art" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="tile__body">
+              <span class="tile__label">IT Tools</span>
+            </span>
+          </span>
+        </button>
+
+        <!-- Open Console -->
+        <button id="open-console" class="tile tile--console" type="button" style="--i:10" data-action="Open Console">
+          <span class="tile__in">
+            <span class="tile__top">
+              <span class="tile__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4.5" width="18" height="15" rx="3.2" />
+                  <path d="m7.2 9.5 3 2.5-3 2.5" />
+                  <path d="M12.5 14.5h4.3" />
+                </svg>
+              </span>
+            </span>
+
+            <span class="term" aria-hidden="true">
+              <span class="term__bar"><i></i><i></i><i></i><b>console</b></span>
+              <span class="term__body">
+                <span class="term__line"><em>$</em> qa --inspect</span>
+                <span class="term__line term__line--ok"><em>ok</em> 0 errors</span>
+                <span class="term__line"><em>$</em> <b class="term__cursor"></b></span>
+              </span>
+            </span>
+
+            <span class="tile__body">
+              <span class="tile__label">Open Console</span>
+              <span class="tile__sub">Logs · errors · eval</span>
+            </span>
+          </span>
+        </button>
+
+      </div>
+    </section>
 
     <div id="record-status" class="hint" role="status" hidden></div>
 
@@ -1998,31 +2275,6 @@
         <span class="shot-compare-hint">A: lama · B: baru</span>
       </button>
     </section>
-
-    <div class="actions center">
-      <button id="open-cache" type="button" title="Inspect and clear Cache Storage, page storage &amp; extension storage" aria-label="Cache &amp; Storage">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <use href="#i-layers" />
-        </svg>
-        Cache &amp; Storage
-      </button>
-      <button id="open-performance" type="button" title="Measure page performance: Core Web Vitals, slow APIs & quick wins" aria-label="Performance">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <use href="#i-gauge" />
-        </svg>
-        Performance
-      </button>
-    </div>
-
-    <div class="actions center">
-      <button id="view-mobile" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="7" y="2" width="10" height="20" rx="2" />
-          <path d="M11 18h2" />
-        </svg>
-        Mobile View
-      </button>
-    </div>
 
     <section id="bookmarks-page" class="bookmarks-page" aria-label="Bookmarks" hidden>
       <div class="bookmarks-head">

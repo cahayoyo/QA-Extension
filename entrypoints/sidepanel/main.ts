@@ -6886,3 +6886,52 @@ void browser.storage.local.get('qa:quick-notes').then((stored) => {
   const saved = stored['qa:quick-notes']
   if (typeof saved === 'string' && saved && !quickNotesDirty) ui.quickNotes.value = saved
 })
+
+// Quick Actions Bento Launchpad: deal-in entrance, pointer tilt/spotlight, and last-action hint.
+const quickBento = document.querySelector<HTMLElement>('#quick-bento')
+if (quickBento) {
+  const quickHint = document.querySelector<HTMLElement>('#quick-hint')
+  const quickHintText = document.querySelector<HTMLElement>('#quick-hint-text')
+  const quickTiles = Array.from(quickBento.querySelectorAll<HTMLButtonElement>('.tile'))
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+  quickBento.classList.add('is-dealing')
+  window.setTimeout(() => quickBento.classList.remove('is-dealing'), 1700)
+
+  for (const tile of quickTiles) {
+    tile.addEventListener('click', () => {
+      tile.classList.remove('is-launched')
+      void tile.offsetWidth
+      tile.classList.add('is-launched')
+      window.setTimeout(() => tile.classList.remove('is-launched'), 780)
+      const action = tile.dataset.action
+      if (action && quickHint && quickHintText) {
+        quickHintText.textContent = `Last: ${action}`
+        const glow = getComputedStyle(tile).getPropertyValue('--glow').trim()
+        if (glow) quickHint.style.setProperty('--hint-dot', glow)
+      }
+    })
+
+    tile.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'touch' || reduceMotion.matches) return
+      const rect = tile.getBoundingClientRect()
+      const px = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
+      const py = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height))
+      tile.classList.add('is-tilting')
+      tile.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`)
+      tile.style.setProperty('--my', `${(py * 100).toFixed(1)}%`)
+      tile.style.setProperty('--ry', `${((px - 0.5) * 7).toFixed(2)}deg`)
+      tile.style.setProperty('--rx', `${((0.5 - py) * 6).toFixed(2)}deg`)
+    })
+
+    const resetTilt = (): void => {
+      tile.classList.remove('is-tilting')
+      tile.style.setProperty('--rx', '0deg')
+      tile.style.setProperty('--ry', '0deg')
+      tile.style.removeProperty('--mx')
+      tile.style.removeProperty('--my')
+    }
+    tile.addEventListener('pointerleave', resetTilt)
+    tile.addEventListener('blur', resetTilt)
+  }
+}
