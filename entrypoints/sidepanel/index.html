@@ -255,6 +255,11 @@
           <path d="m15 18-6-6 6-6" />
         </svg>
       </button>
+      <button id="cache-back" class="icon-btn hdr-back" type="button" aria-label="Back from Cache &amp; Storage" title="Back from Cache &amp; Storage" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+      </button>
       <button id="doku-back" class="icon-btn hdr-back" type="button" aria-label="Back from Payment Simulator" title="Back from Payment Simulator" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="m15 18-6-6 6-6" />
@@ -1995,6 +2000,12 @@
     </section>
 
     <div class="actions center">
+      <button id="open-cache" type="button" title="Inspect and clear Cache Storage, page storage &amp; extension storage" aria-label="Cache &amp; Storage">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <use href="#i-layers" />
+        </svg>
+        Cache &amp; Storage
+      </button>
       <button id="open-performance" type="button" title="Measure page performance: Core Web Vitals, slow APIs & quick wins" aria-label="Performance">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <use href="#i-gauge" />
@@ -2267,71 +2278,6 @@
         </div>
       </section>
 
-      <section id="cache-card" class="it-card cache-card" aria-label="Cache &amp; Storage">
-        <div class="cache-card-head">
-          <h2 class="it-card-title">
-            <svg class="gen-ico" aria-hidden="true"><use href="#i-layers" /></svg>
-            Cache &amp; Storage
-          </h2>
-          <button id="cache-refresh" class="cache-refresh" type="button" title="Rescan the active tab and extension storage">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <use href="#i-refresh" />
-            </svg>
-            <span id="cache-refresh-label">Refresh</span>
-          </button>
-        </div>
-
-        <div class="cache-target">
-          <div class="cache-target-origin-row">
-            <span id="cache-target-dot" class="cache-target-dot" data-state="idle" aria-hidden="true"></span>
-            <span id="cache-target-origin" class="cache-target-origin">Not scanned</span>
-          </div>
-          <span id="cache-target-url" class="cache-target-url" title=""></span>
-        </div>
-
-        <div id="cache-tabs" class="cache-tabs" role="tablist" aria-label="Cache and storage scope">
-          <button id="cache-tab-cache" class="cache-tab" type="button" role="tab" aria-selected="true" aria-controls="cache-panel" data-cache-tab="cache">
-            <span class="cache-tab-label">Cache</span>
-            <span id="cache-tab-count-cache" class="cache-tab-count">—</span>
-          </button>
-          <button id="cache-tab-local" class="cache-tab" type="button" role="tab" aria-selected="false" aria-controls="cache-panel" data-cache-tab="local" tabindex="-1">
-            <span class="cache-tab-label">Local</span>
-            <span id="cache-tab-count-local" class="cache-tab-count">—</span>
-          </button>
-          <button id="cache-tab-session" class="cache-tab" type="button" role="tab" aria-selected="false" aria-controls="cache-panel" data-cache-tab="session" tabindex="-1">
-            <span class="cache-tab-label">Session</span>
-            <span id="cache-tab-count-session" class="cache-tab-count">—</span>
-          </button>
-          <button id="cache-tab-extension" class="cache-tab" type="button" role="tab" aria-selected="false" aria-controls="cache-panel" data-cache-tab="extension" tabindex="-1">
-            <span class="cache-tab-label">Extension</span>
-            <span id="cache-tab-count-extension" class="cache-tab-count">—</span>
-          </button>
-        </div>
-
-        <div id="cache-panel" class="cache-panel" role="tabpanel" aria-labelledby="cache-tab-cache">
-          <div class="cache-summary">
-            <span id="cache-scope-chip" class="cache-chip">Not scanned</span>
-            <span id="cache-scope-size" class="cache-size"></span>
-          </div>
-          <div class="cache-toolbar">
-            <div class="cache-search-row">
-              <div class="cache-search-box">
-                <svg class="cache-search-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search" /></svg>
-                <input id="cache-search" type="search" placeholder="Search keys and values…" aria-label="Search cache and storage entries" autocomplete="off" spellcheck="false" />
-              </div>
-              <select id="cache-type-filter" aria-label="Filter by type">
-                <option value="all">All types</option>
-              </select>
-            </div>
-            <span id="cache-result-count" class="cache-result-count" role="status" aria-live="polite" hidden></span>
-          </div>
-          <div id="cache-stage" class="cache-stage"></div>
-        </div>
-
-        <p class="cache-hint">Cache reads this site's Cache Storage (<code>window.caches</code>), not the browser's HTTP disk cache. Page actions apply to the active tab's origin only.</p>
-        <p id="cache-status" class="sr-only" role="status"></p>
-      </section>
-
       <section class="it-card">
         <h2 class="it-card-title">
           <svg class="gen-ico" aria-hidden="true"><use href="#i-type" /></svg>
@@ -2537,6 +2483,73 @@
         </button>
         <button id="perf-console-btn" type="button">Open Console</button>
       </div>
+    </section>
+
+    <section id="cache-page" class="cache-page" aria-label="Cache &amp; Storage" hidden>
+      <section id="cache-card" class="it-card cache-card" aria-label="Cache &amp; Storage">
+        <div class="cache-card-head">
+          <h2 class="it-card-title">
+            <svg class="gen-ico" aria-hidden="true"><use href="#i-layers" /></svg>
+            Cache &amp; Storage
+          </h2>
+          <button id="cache-refresh" class="cache-refresh" type="button" title="Rescan the active tab and extension storage">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <use href="#i-refresh" />
+            </svg>
+            <span id="cache-refresh-label">Refresh</span>
+          </button>
+        </div>
+
+        <div class="cache-target">
+          <div class="cache-target-origin-row">
+            <span id="cache-target-dot" class="cache-target-dot" data-state="idle" aria-hidden="true"></span>
+            <span id="cache-target-origin" class="cache-target-origin">Not scanned</span>
+          </div>
+          <span id="cache-target-url" class="cache-target-url" title=""></span>
+        </div>
+
+        <div id="cache-tabs" class="cache-tabs" role="tablist" aria-label="Cache and storage scope">
+          <button id="cache-tab-cache" class="cache-tab" type="button" role="tab" aria-selected="true" aria-controls="cache-panel" data-cache-tab="cache">
+            <span class="cache-tab-label">Cache</span>
+            <span id="cache-tab-count-cache" class="cache-tab-count">—</span>
+          </button>
+          <button id="cache-tab-local" class="cache-tab" type="button" role="tab" aria-selected="false" aria-controls="cache-panel" data-cache-tab="local" tabindex="-1">
+            <span class="cache-tab-label">Local</span>
+            <span id="cache-tab-count-local" class="cache-tab-count">—</span>
+          </button>
+          <button id="cache-tab-session" class="cache-tab" type="button" role="tab" aria-selected="false" aria-controls="cache-panel" data-cache-tab="session" tabindex="-1">
+            <span class="cache-tab-label">Session</span>
+            <span id="cache-tab-count-session" class="cache-tab-count">—</span>
+          </button>
+          <button id="cache-tab-extension" class="cache-tab" type="button" role="tab" aria-selected="false" aria-controls="cache-panel" data-cache-tab="extension" tabindex="-1">
+            <span class="cache-tab-label">Extension</span>
+            <span id="cache-tab-count-extension" class="cache-tab-count">—</span>
+          </button>
+        </div>
+
+        <div id="cache-panel" class="cache-panel" role="tabpanel" aria-labelledby="cache-tab-cache">
+          <div class="cache-summary">
+            <span id="cache-scope-chip" class="cache-chip">Not scanned</span>
+            <span id="cache-scope-size" class="cache-size"></span>
+          </div>
+          <div class="cache-toolbar">
+            <div class="cache-search-row">
+              <div class="cache-search-box">
+                <svg class="cache-search-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search" /></svg>
+                <input id="cache-search" type="search" placeholder="Search keys and values…" aria-label="Search cache and storage entries" autocomplete="off" spellcheck="false" />
+              </div>
+              <select id="cache-type-filter" aria-label="Filter by type">
+                <option value="all">All types</option>
+              </select>
+            </div>
+            <span id="cache-result-count" class="cache-result-count" role="status" aria-live="polite" hidden></span>
+          </div>
+          <div id="cache-stage" class="cache-stage"></div>
+        </div>
+
+        <p class="cache-hint">Cache reads this site's Cache Storage (<code>window.caches</code>), not the browser's HTTP disk cache. Page actions apply to the active tab's origin only.</p>
+        <p id="cache-status" class="sr-only" role="status"></p>
+      </section>
     </section>
 
     <section id="console-page" class="console-page" hidden>

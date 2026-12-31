@@ -311,6 +311,9 @@ const ui = {
   openPerformance: el<HTMLButtonElement>('open-performance'),
   performancePage: el<HTMLElement>('performance-page'),
   performanceBack: el<HTMLButtonElement>('performance-back'),
+  openCache: el<HTMLButtonElement>('open-cache'),
+  cachePage: el<HTMLElement>('cache-page'),
+  cacheBack: el<HTMLButtonElement>('cache-back'),
   itCounterInput: el<HTMLTextAreaElement>('it-counter-input'),
   itStatChars: el<HTMLSpanElement>('it-stat-chars'),
   itStatCharsNoSpaces: el<HTMLSpanElement>('it-stat-chars-no-spaces'),
@@ -653,6 +656,7 @@ const PAGE_OVERLAYS = (): HTMLElement[] => [
   ui.bookmarksPage,
   ui.itToolsPage,
   ui.performancePage,
+  ui.cachePage,
   ui.consolePage,
   ui.dokuPage,
 ]
@@ -712,6 +716,10 @@ function closeTopLayer(): boolean {
     return true
   }
   if (!ui.itToolsPage.hidden) {
+    showItTools(false)
+    return true
+  }
+  if (!ui.cachePage.hidden) {
     if (cacheState.confirm) {
       const back = cacheState.confirmReturn
       cacheState.confirm = null
@@ -719,7 +727,7 @@ function closeTopLayer(): boolean {
       renderCacheTools(back)
       return true
     }
-    showItTools(false)
+    showCache(false)
     return true
   }
   if (!ui.performancePage.hidden) {
@@ -4307,14 +4315,35 @@ function showItTools(open: boolean): void {
   ui.itToolsBack.hidden = !open
   document.body.classList.toggle('it-tools-open', open)
   syncPageInert()
-  if (open) {
-    ui.itToolsPage.scrollTop = 0
-    // Always rescan: the active tab may have changed since IT Tools was last open.
-    void refreshCacheTools()
-  }
+  if (open) ui.itToolsPage.scrollTop = 0
   const target = open ? ui.itToolsBack : ui.openItTools
   target.focus({ preventScroll: true })
   if (!open) window.scrollTo(0, itToolsScrollY)
+}
+
+let cacheScrollY = 0
+
+function showCache(open: boolean, restoreFocus = true): void {
+  if (open) {
+    cacheScrollY = window.scrollY
+    window.scrollTo(0, 0)
+    const header = document.querySelector('header')
+    if (header) ui.cachePage.style.top = `${header.getBoundingClientRect().bottom}px`
+  }
+  ui.cachePage.hidden = !open
+  ui.cacheBack.hidden = !open
+  document.body.classList.toggle('cache-open', open)
+  syncPageInert()
+  if (open) {
+    ui.cachePage.scrollTop = 0
+    // Always rescan: the active tab may have changed since Cache & Storage was last open.
+    void refreshCacheTools()
+  }
+  if (open || restoreFocus) {
+    const target = open ? ui.cacheBack : ui.openCache
+    target.focus({ preventScroll: true })
+  }
+  if (!open) window.scrollTo(0, cacheScrollY)
 }
 
 let performanceScrollY = 0
@@ -6360,6 +6389,8 @@ ui.openItTools.addEventListener('click', () => showItTools(true))
 ui.itToolsBack.addEventListener('click', () => showItTools(false))
 ui.openPerformance.addEventListener('click', () => showPerformance(true))
 ui.performanceBack.addEventListener('click', () => showPerformance(false))
+ui.openCache.addEventListener('click', () => showCache(true))
+ui.cacheBack.addEventListener('click', () => showCache(false))
 ui.itCounterInput.addEventListener('input', renderItCount)
 ui.itRandomGenerate.addEventListener('click', generateItString)
 ui.itRandomCopy.addEventListener('click', () => void copyItString())
@@ -6472,6 +6503,7 @@ function closePagesForClock(): void {
   if (!ui.genPage.hidden) showGenerator(false)
   if (!ui.bookmarksPage.hidden) showBookmarks(false)
   if (!ui.performancePage.hidden) showPerformance(false, false)
+  if (!ui.cachePage.hidden) showCache(false, false)
   if (!ui.consolePage.hidden) showConsole(false)
   if (!ui.dokuPage.hidden) showDoku(false)
 }
