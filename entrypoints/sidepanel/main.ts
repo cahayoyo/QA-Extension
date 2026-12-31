@@ -7182,6 +7182,84 @@ if (quickBento) {
   }
 }
 
+// Brand scope tiles: deal-in, pointer tilt/spotlight, and press pulse.
+const brandSwitch = document.querySelector<HTMLElement>('.brand-switch')
+if (brandSwitch) {
+  const DEAL_MS = 1500
+  const LAUNCH_MS = 720
+  const brandTiles = Array.from(brandSwitch.querySelectorAll<HTMLButtonElement>('.brand-tab'))
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)')
+
+  let dealTimer = 0
+  if (!reduceMotion.matches) {
+    brandSwitch.classList.add('is-dealing')
+    dealTimer = window.setTimeout(() => brandSwitch.classList.remove('is-dealing'), DEAL_MS)
+  }
+
+  const resetTilt = (tile: HTMLButtonElement): void => {
+    tile.classList.remove('is-tilting')
+    tile.style.setProperty('--rx', '0deg')
+    tile.style.setProperty('--ry', '0deg')
+    tile.style.removeProperty('--mx')
+    tile.style.removeProperty('--my')
+  }
+
+  const launchTimers = new WeakMap<HTMLButtonElement, number>()
+  for (const tile of brandTiles) {
+    tile.addEventListener('click', () => {
+      if (reduceMotion.matches) return
+      // A click during the deal-in must keep the tile visible after its pulse.
+      if (dealTimer) {
+        window.clearTimeout(dealTimer)
+        dealTimer = 0
+      }
+      brandSwitch.classList.remove('is-dealing')
+      tile.classList.remove('is-launched')
+      void tile.offsetWidth
+      tile.classList.add('is-launched')
+      const previous = launchTimers.get(tile)
+      if (previous) window.clearTimeout(previous)
+      launchTimers.set(
+        tile,
+        window.setTimeout(() => tile.classList.remove('is-launched'), LAUNCH_MS),
+      )
+    })
+
+    tile.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'touch' || !finePointer.matches || reduceMotion.matches) return
+      const rect = tile.getBoundingClientRect()
+      const x = Math.min(rect.width, Math.max(0, event.clientX - rect.left))
+      const y = Math.min(rect.height, Math.max(0, event.clientY - rect.top))
+      tile.style.setProperty('--mx', `${x.toFixed(1)}px`)
+      tile.style.setProperty('--my', `${y.toFixed(1)}px`)
+      const px = Math.max(-0.5, Math.min(0.5, x / rect.width - 0.5))
+      const py = Math.max(-0.5, Math.min(0.5, y / rect.height - 0.5))
+      tile.style.setProperty('--ry', `${(px * 7).toFixed(2)}deg`)
+      tile.style.setProperty('--rx', `${(-py * 6).toFixed(2)}deg`)
+      tile.classList.add('is-tilting')
+    })
+
+    const reset = (): void => resetTilt(tile)
+    tile.addEventListener('pointerleave', reset)
+    tile.addEventListener('pointercancel', reset)
+    tile.addEventListener('blur', reset)
+  }
+
+  const onMotionChange = (): void => {
+    if (!reduceMotion.matches) return
+    if (dealTimer) {
+      window.clearTimeout(dealTimer)
+      dealTimer = 0
+    }
+    brandSwitch.classList.remove('is-dealing')
+    for (const tile of brandTiles) resetTilt(tile)
+  }
+  if (typeof reduceMotion.addEventListener === 'function') {
+    reduceMotion.addEventListener('change', onMotionChange)
+  }
+}
+
 // Linkreator Tools Bento Identity Deck: deal-in entrance, pointer tilt/spotlight, and press pulse.
 const identityDeck = document.querySelector<HTMLElement>('.identity-deck')
 if (identityDeck) {
