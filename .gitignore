@@ -8,3 +8,9 @@ dist/
 .env
 AGENTS.md
 docs/
+.impeccable/
+.opencode/
+DESIGN.md
+PRODUCT.md
+.archify/
+reports/
