@@ -34,7 +34,8 @@ if (embedded) document.body.classList.add('embed')
 const motion = wireGlassMotion({
   root: document.querySelector<HTMLElement>('main') ?? document.body,
   cardSelector: '.card',
-  tiltSelector: '.card',
+  // Only the outer Virtual Account card opts out; result cards keep their original tilt.
+  tiltSelector: '.card:not(.va-card)',
   pulseSelector: 'button',
   dealMs: 1400,
 })

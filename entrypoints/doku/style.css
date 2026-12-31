@@ -222,6 +222,13 @@ main {
   transition: transform 0.07s linear, box-shadow 0.28s ease;
 }
 
+/* The outer Virtual Account card stays static; pointer-follow rotation made it dizzy. */
+.card.va-card,
+.card.va-card.is-tilting {
+  transform: none;
+  transition: box-shadow 0.28s ease;
+}
+
 /* Deal-in entrance when the view opens. */
 main.is-dealing .card {
   animation: glassDeal 0.56s var(--glass-ease) backwards;
@@ -323,6 +330,11 @@ body button.is-launched {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .va-art--pos {
+    transform-origin: 50% 60%;
+    animation: dkPosFloat 4.6s ease-in-out infinite alternate;
+  }
+
   .va-art--pos .dk-card-slide {
     transform-box: fill-box;
     animation: dkCardSlide 3.8s ease-in-out infinite alternate;
@@ -350,9 +362,13 @@ body button.is-launched {
   }
 }
 
+@keyframes dkPosFloat {
+  from { transform: translateY(-2px) rotate(-1.2deg); }
+  to { transform: translateY(1.6px) rotate(1deg); }
+}
 @keyframes dkCardSlide {
-  from { transform: translateY(-1.6px); }
-  to { transform: translateY(1.2px); }
+  from { transform: translateY(-2.2px); }
+  to { transform: translateY(1.6px); }
 }
 @keyframes dkLedPulse {
   from { opacity: 0.4; }
@@ -1026,6 +1042,10 @@ body.embed .title-icon svg {
 
   main.is-dealing .card,
   body button.is-launched,
+  .va-art {
+    animation: none !important;
+  }
+
   .va-art * {
     animation: none !important;
   }
