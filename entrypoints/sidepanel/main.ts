@@ -566,6 +566,8 @@ const ui = {
   regPhone: el<HTMLInputElement>('reg-phone'),
   regPhoneRefresh: el<HTMLButtonElement>('reg-phone-refresh'),
   regCreate: el<HTMLButtonElement>('reg-create'),
+  regCreateLabel: el<HTMLSpanElement>('reg-create-label'),
+  regLaunch: el<HTMLElement>('reg-launch'),
   regStatus: el<HTMLDivElement>('reg-status'),
   mailPanel: el<HTMLDetailsElement>('mail-panel'),
   mailLogin: el<HTMLInputElement>('mail-login'),
@@ -2777,24 +2779,16 @@ function syncAccountEmail(): void {
 
 function accountStatus(tone: 'ok' | 'error' | 'busy', title: string, detail = ''): void {
   ui.regStatus.hidden = false
-  ui.regStatus.className = tone
-  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  icon.setAttribute('class', 'reg-status-ico')
-  icon.setAttribute('aria-hidden', 'true')
-  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use')
-  use.setAttribute('href', tone === 'ok' ? '#i-check' : tone === 'error' ? '#i-alert' : '#i-refresh')
-  icon.append(use)
-  const body = document.createElement('div')
-  body.className = 'reg-status-body'
-  const strong = document.createElement('strong')
-  strong.textContent = title
-  body.append(strong)
-  if (detail) {
-    const span = document.createElement('span')
-    span.textContent = detail
-    body.append(span)
-  }
-  ui.regStatus.replaceChildren(icon, body)
+  ui.regStatus.dataset.tone = tone
+  const dot = document.createElement('i')
+  dot.setAttribute('aria-hidden', 'true')
+  const text = document.createElement('span')
+  text.textContent = detail ? `${title} · ${detail}` : title
+  text.title = text.textContent
+  ui.regStatus.replaceChildren(dot, text)
+  ui.regLaunch.classList.toggle('is-loading', tone === 'busy')
+  ui.regLaunch.classList.toggle('is-success', tone === 'ok')
+  ui.regLaunch.classList.toggle('is-error', tone === 'error')
 }
 
 async function createAccount(): Promise<void> {
@@ -2825,7 +2819,7 @@ async function createAccount(): Promise<void> {
     return
   }
   ui.regCreate.disabled = true
-  ui.regCreate.textContent = 'Creating…'
+  ui.regCreateLabel.textContent = 'Creating…'
   accountStatus('busy', 'Creating account…', email)
   try {
     const response = (await browser.runtime.sendMessage({
@@ -2844,7 +2838,7 @@ async function createAccount(): Promise<void> {
     accountStatus('error', 'Account not created', String(error))
   } finally {
     ui.regCreate.disabled = false
-    ui.regCreate.textContent = 'Create Account'
+    ui.regCreateLabel.textContent = 'Create Account'
   }
 }
 
@@ -2856,7 +2850,7 @@ ui.regPhoneRefresh.addEventListener('click', () => {
 ui.regPasswordToggle.addEventListener('click', () => {
   const show = ui.regPassword.type === 'password'
   ui.regPassword.type = show ? 'text' : 'password'
-  ui.regPasswordToggle.classList.toggle('shown', show)
+  ui.regPasswordToggle.classList.toggle('is-on', show)
   const label = show ? 'Hide password' : 'Show password'
   ui.regPasswordToggle.title = label
   ui.regPasswordToggle.setAttribute('aria-label', label)
@@ -4208,6 +4202,36 @@ function showDoku(open: boolean): void {
 }
 
 let bookmarksScrollY = 0
+let bookmarksDealTimer = 0
+
+type BookmarkMotif = 'terminal' | 'tablet' | 'badge' | 'phone' | 'qr' | 'pos' | 'parcel' | 'camera' | 'gauge'
+type BookmarkFlavor = { motif: BookmarkMotif; a: string; b: string }
+
+// Per-bookmark neon accent + skeuomorphic motif. Unknown names fall back to their group's motif/accent.
+const BM_FLAVORS: Record<string, BookmarkFlavor> = {
+  'Jarvis': { motif: 'terminal', a: '#8b5cf6', b: '#22d3ee' },
+  'Github Komunitas MEA': { motif: 'terminal', a: '#a78bfa', b: '#f472b6' },
+  'Unleash MEA': { motif: 'terminal', a: '#c084fc', b: '#38bdf8' },
+  'Figma Linkreator': { motif: 'tablet', a: '#fb7185', b: '#f472b6' },
+  'Figma Tiksmart': { motif: 'tablet', a: '#f472b6', b: '#fbbf24' },
+  'HRIS MEA': { motif: 'badge', a: '#38bdf8', b: '#818cf8' },
+  'VA Sandbox Doku': { motif: 'phone', a: '#22d3ee', b: '#818cf8' },
+  'QRIS Sandbox Doku': { motif: 'qr', a: '#2dd4bf', b: '#22d3ee' },
+  'SingaPay Sandbox': { motif: 'pos', a: '#34d399', b: '#22d3ee' },
+  'DurianPay Sandbox': { motif: 'pos', a: '#a3e635', b: '#fbbf24' },
+  'Midtrans Sandbox': { motif: 'phone', a: '#60a5fa', b: '#22d3ee' },
+  'Sandbox KiriminAja': { motif: 'parcel', a: '#fb923c', b: '#f43f5e' },
+  'Daily Standup': { motif: 'camera', a: '#34d399', b: '#a3e635' },
+  'Sprint Planning': { motif: 'gauge', a: '#22d3ee', b: '#60a5fa' },
+  'Sprint Grooming': { motif: 'gauge', a: '#f472b6', b: '#a78bfa' },
+  'Tech Meet': { motif: 'camera', a: '#fbbf24', b: '#fb7185' },
+}
+
+const BM_GROUP_FALLBACK: BookmarkFlavor[] = [
+  { motif: 'terminal', a: '#a78bfa', b: '#f472b6' },
+  { motif: 'phone', a: '#22d3ee', b: '#34d399' },
+  { motif: 'camera', a: '#34d399', b: '#fbbf24' },
+]
 
 function bookmarkInitials(name: string): string {
   return name
@@ -4218,63 +4242,264 @@ function bookmarkInitials(name: string): string {
     .join('')
 }
 
+// Hand-built skeuomorphic mini-illustrations (64x48 viewBox). IDs are unique per card.
+function bookmarkMotifSvg(motif: BookmarkMotif, a: string, b: string, uid: string): string {
+  const g = `${uid}g`
+  const s = `${uid}s`
+  const defs =
+    `<defs>` +
+    `<linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>` +
+    `<linearGradient id="${s}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1d2742"/><stop offset="1" stop-color="#080d1a"/></linearGradient>` +
+    `</defs>`
+  const shadow = (rx = 21) => `<ellipse cx="32" cy="43.5" rx="${rx}" ry="3" fill="#02040a" opacity=".5"/>`
+  let body = ''
+  switch (motif) {
+    case 'terminal':
+      body =
+        `${shadow(23)}` +
+        `<rect x="7" y="8" width="50" height="32" rx="6" fill="url(#${s})" stroke="url(#${g})" stroke-width="1.5"/>` +
+        `<rect x="8" y="9" width="48" height="8" rx="5" fill="url(#${g})" opacity=".28"/>` +
+        `<rect x="8" y="9" width="48" height="1.1" rx=".55" fill="#fff" opacity=".4"/>` +
+        `<circle cx="13" cy="13" r="1.4" fill="${a}"/><circle cx="17.5" cy="13" r="1.4" fill="#fff" opacity=".55"/><circle cx="22" cy="13" r="1.4" fill="#fff" opacity=".3"/>` +
+        `<path d="m13 23 4 3-4 3" stroke="${a}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `<rect x="21" y="25.4" width="14" height="2.4" rx="1.2" fill="#e2e8f0" opacity=".9"/>` +
+        `<rect x="13" y="33" width="22" height="2" rx="1" fill="#94a3b8" opacity=".45"/>` +
+        `<rect x="37.5" y="32" width="2.6" height="4" rx="1.2" fill="${b}"/>` +
+        `<rect x="42" y="22.5" width="9" height="12" rx="2" fill="url(#${g})" opacity=".55"/>` +
+        `<path d="m45.3 28.5 1.9 1.9 3.1-3.8" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>`
+      break
+    case 'tablet':
+      body =
+        `${shadow()}` +
+        `<g transform="rotate(-7 32 24)">` +
+        `<rect x="11" y="7" width="40" height="30" rx="5" fill="url(#${s})" stroke="url(#${g})" stroke-width="1.5"/>` +
+        `<rect x="14" y="10" width="34" height="24" rx="2.5" fill="#091021" stroke="${a}" stroke-opacity=".35"/>` +
+        `<path d="M19 28c4-11 9-13 15-9s8 2 11-5" stroke="url(#${g})" stroke-width="1.8" stroke-linecap="round"/>` +
+        `<circle cx="19" cy="28" r="2" fill="${a}" stroke="#fff" stroke-opacity=".6"/><circle cx="45" cy="14" r="2" fill="${b}" stroke="#fff" stroke-opacity=".6"/>` +
+        `<rect x="22" y="13" width="8" height="2" rx="1" fill="#fff" opacity=".35"/>` +
+        `<rect x="12.2" y="8.2" width="37.6" height="1" rx=".5" fill="#fff" opacity=".4"/>` +
+        `</g>` +
+        `<g transform="rotate(24 48 24)">` +
+        `<rect x="46" y="9" width="4.6" height="26" rx="2.3" fill="url(#${g})"/>` +
+        `<path d="M46 35h4.6l-2.3 6z" fill="#e2e8f0"/>` +
+        `<rect x="47.2" y="12" width="1" height="14" rx=".5" fill="#fff" opacity=".45"/>` +
+        `</g>`
+      break
+    case 'badge':
+      body =
+        `${shadow(20)}` +
+        `<path d="M26 2 20 11M38 2l6 9" stroke="url(#${g})" stroke-width="2.4" stroke-linecap="round"/>` +
+        `<rect x="24" y="10" width="16" height="5" rx="2" fill="#cbd5e1" opacity=".85"/>` +
+        `<rect x="7" y="14" width="50" height="27" rx="6" fill="url(#${s})" stroke="url(#${g})" stroke-width="1.5"/>` +
+        `<rect x="7.5" y="14.5" width="49" height="1" rx=".5" fill="#fff" opacity=".35"/>` +
+        `<rect x="12" y="19" width="15" height="17" rx="3" fill="url(#${g})" opacity=".85"/>` +
+        `<circle cx="19.5" cy="25" r="3.2" fill="#0b1224" opacity=".85"/>` +
+        `<path d="M14.5 34c.8-3 2.7-4.3 5-4.3s4.2 1.3 5 4.3" fill="#0b1224" opacity=".85"/>` +
+        `<rect x="31" y="20" width="19" height="2.6" rx="1.3" fill="#e2e8f0" opacity=".85"/>` +
+        `<rect x="31" y="25.2" width="13" height="2" rx="1" fill="#94a3b8" opacity=".55"/>` +
+        `<rect x="31" y="29.4" width="16" height="2" rx="1" fill="#94a3b8" opacity=".4"/>` +
+        `<g fill="${b}" opacity=".85"><rect x="31" y="34" width="1.6" height="4"/><rect x="34" y="34" width="1.6" height="4"/><rect x="37" y="34" width="2.6" height="4"/><rect x="41" y="34" width="1.6" height="4"/><rect x="44" y="34" width="2.6" height="4"/></g>`
+      break
+    case 'phone':
+      body =
+        `${shadow(16)}` +
+        `<rect x="20" y="5" width="24" height="38" rx="6.5" fill="url(#${s})" stroke="url(#${g})" stroke-width="1.5"/>` +
+        `<rect x="22.5" y="9" width="19" height="29" rx="3" fill="#0a1020" stroke="${a}" stroke-opacity=".4"/>` +
+        `<rect x="23.5" y="5.8" width="17" height="1" rx=".5" fill="#fff" opacity=".4"/>` +
+        `<rect x="26" y="13" width="12" height="8" rx="2" fill="url(#${g})"/>` +
+        `<rect x="28" y="16" width="8" height="1.6" rx=".8" fill="#fff" opacity=".75"/>` +
+        `<rect x="26" y="24.5" width="7" height="2" rx="1" fill="#cbd5e1" opacity=".6"/>` +
+        `<rect x="35" y="24.5" width="3" height="2" rx="1" fill="${b}"/>` +
+        `<path d="m27.5 32 2.4 2.4 4.6-5" stroke="${b}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `<rect x="29" y="40" width="6" height="1.4" rx=".7" fill="#94a3b8" opacity=".6"/>` +
+        `<rect x="44.5" y="13" width="1.6" height="6" rx=".8" fill="${a}" opacity=".7"/>`
+      break
+    case 'qr':
+      body =
+        `${shadow(19)}` +
+        `<rect x="15" y="5" width="34" height="38" rx="6" fill="url(#${s})" stroke="url(#${g})" stroke-width="1.5"/>` +
+        `<rect x="16" y="6" width="32" height="1" rx=".5" fill="#fff" opacity=".35"/>` +
+        `<g stroke="url(#${g})" stroke-width="1.8" stroke-linecap="round"><path d="M21 15v-3h3M43 15v-3h-3M21 33v3h3M43 33v3h-3"/></g>` +
+        `<g fill="#e2e8f0"><rect x="24" y="16" width="6" height="6" rx="1.2" fill="none" stroke="#e2e8f0" stroke-width="1.6"/><rect x="26.2" y="18.2" width="1.6" height="1.6"/><rect x="34" y="16" width="6" height="6" rx="1.2" fill="none" stroke="#e2e8f0" stroke-width="1.6"/><rect x="36.2" y="18.2" width="1.6" height="1.6"/><rect x="24" y="26" width="6" height="6" rx="1.2" fill="none" stroke="#e2e8f0" stroke-width="1.6"/><rect x="26.2" y="28.2" width="1.6" height="1.6"/><rect x="33.6" y="26" width="2" height="2"/><rect x="37" y="26" width="3" height="2"/><rect x="33.6" y="29.4" width="3" height="2"/><rect x="38.4" y="29.4" width="1.6" height="2.6"/></g>` +
+        `<rect x="21" y="36" width="22" height="2" rx="1" fill="url(#${g})" opacity=".9"/>`
+      break
+    case 'pos':
+      body =
+        `${shadow(19)}` +
+        `<rect x="14" y="7" width="32" height="36" rx="6" fill="url(#${s})" stroke="url(#${g})" stroke-width="1.5"/>` +
+        `<rect x="14.5" y="7.5" width="31" height="1" rx=".5" fill="#fff" opacity=".35"/>` +
+        `<rect x="18.5" y="11" width="23" height="11" rx="2.5" fill="#071120" stroke="${a}" stroke-opacity=".6"/>` +
+        `<rect x="21" y="14" width="11" height="2" rx="1" fill="${a}"/>` +
+        `<rect x="21" y="17.6" width="7" height="1.6" rx=".8" fill="#94a3b8" opacity=".6"/>` +
+        `<g fill="#cbd5e1" opacity=".55"><circle cx="22" cy="27.5" r="1.5"/><circle cx="28" cy="27.5" r="1.5"/><circle cx="34" cy="27.5" r="1.5"/><circle cx="22" cy="33.5" r="1.5"/><circle cx="28" cy="33.5" r="1.5"/><circle cx="34" cy="33.5" r="1.5"/></g>` +
+        `<g transform="rotate(-14 46 10)"><rect x="38" y="4" width="18" height="12" rx="2.5" fill="url(#${g})"/><rect x="41" y="8" width="5" height="4" rx="1" fill="#fde047" opacity=".9"/><rect x="48" y="8.6" width="5" height="1.4" rx=".7" fill="#fff" opacity=".7"/></g>`
+      break
+    case 'parcel':
+      body =
+        `${shadow()}` +
+        `<path d="M3 20h7M2 26h6M4 32h5" stroke="${b}" stroke-width="1.8" stroke-linecap="round" opacity=".7"/>` +
+        `<rect x="15" y="17" width="34" height="25" rx="3" fill="url(#${s})" stroke="url(#${g})" stroke-width="1.4"/>` +
+        `<path d="M15 17 19 10h34l-4 7z" fill="url(#${g})" opacity=".85"/>` +
+        `<path d="M49 17l4-7v21l-4 11z" fill="#050912" opacity=".55"/>` +
+        `<rect x="30" y="17" width="5.5" height="25" fill="url(#${g})" opacity=".9"/>` +
+        `<rect x="30" y="10" width="5.5" height="7" fill="url(#${g})"/>` +
+        `<rect x="19" y="26" width="9" height="8" rx="1.5" fill="#e2e8f0" opacity=".8"/>` +
+        `<rect x="21" y="28.5" width="5" height="1.2" rx=".6" fill="#0f172a" opacity=".7"/><rect x="21" y="31" width="3.5" height="1" rx=".5" fill="#0f172a" opacity=".5"/>`
+      break
+    case 'camera':
+      body =
+        `${shadow(23)}` +
+        `<rect x="7" y="14" width="33" height="23" rx="6" fill="url(#${s})" stroke="url(#${g})" stroke-width="1.5"/>` +
+        `<rect x="7.5" y="14.5" width="32" height="1" rx=".5" fill="#fff" opacity=".35"/>` +
+        `<rect x="14" y="10" width="14" height="5" rx="2.5" fill="url(#${g})" opacity=".8"/>` +
+        `<circle cx="21" cy="26" r="8" fill="#050a14" stroke="url(#${g})" stroke-width="2.2"/>` +
+        `<circle cx="21" cy="26" r="3.6" fill="${a}" opacity=".8"/>` +
+        `<circle cx="19.6" cy="24.6" r="1.2" fill="#fff" opacity=".7"/>` +
+        `<path d="M40 21.5 56 13v25L40 29.5z" fill="url(#${g})" stroke="#fff" stroke-opacity=".25"/>` +
+        `<circle cx="34.5" cy="18.5" r="1.8" fill="#fb7185"/>` +
+        `<rect x="45" y="21" width="2" height="9" rx="1" fill="#fff" opacity=".25"/>`
+      break
+    case 'gauge':
+      body =
+        `${shadow(19)}` +
+        `<circle cx="32" cy="25" r="18" fill="url(#${s})" stroke="url(#${g})" stroke-width="2"/>` +
+        `<path d="M17.5 34a17 17 0 1 1 29 0" stroke="url(#${g})" stroke-width="1.2" opacity=".55"/>` +
+        `<g stroke="#cbd5e1" stroke-width="1.4" stroke-linecap="round" opacity=".65"><path d="M32 11v3M20 15l1.8 2.4M44 15l-1.8 2.4M15 25h3M46 25h3"/></g>` +
+        `<path d="M20 33a13.5 13.5 0 0 1 24 0" stroke="${b}" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>` +
+        `<path d="M32 26 41 17" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>` +
+        `<circle cx="32" cy="26" r="3.6" fill="url(#${g})" stroke="#fff" stroke-opacity=".5"/>` +
+        `<rect x="24" y="39" width="16" height="3.6" rx="1.8" fill="url(#${g})" opacity=".8"/>`
+      break
+  }
+  return `<svg viewBox="0 0 64 48" fill="none" aria-hidden="true" focusable="false">${defs}${body}</svg>`
+}
+
 function renderBookmarks(): void {
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)')
   const total = BOOKMARK_GROUPS.reduce((sum, group) => sum + group.items.length, 0)
   ui.bookmarksCount.textContent = String(total)
   ui.bookmarksGrid.replaceChildren()
-  for (const group of BOOKMARK_GROUPS) {
+  let cardIndex = 0
+
+  BOOKMARK_GROUPS.forEach((group, groupIndex) => {
+    const fallback = BM_GROUP_FALLBACK[groupIndex % BM_GROUP_FALLBACK.length] ?? BM_GROUP_FALLBACK[0]!
     const title = document.createElement('h2')
-    title.className = 'bookmarks-group'
-    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-    icon.setAttribute('aria-hidden', 'true')
-    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use')
-    use.setAttribute('href', `#${group.icon}`)
-    icon.append(use)
-    title.append(icon, document.createTextNode(group.title))
+    title.className = 'bm-group'
+    title.style.setProperty('--bm-a', fallback.a)
+    title.style.setProperty('--bm-b', fallback.b)
+
+    const mark = document.createElement('span')
+    mark.className = 'bm-group-ico'
+    mark.setAttribute('aria-hidden', 'true')
+    mark.innerHTML = `<svg viewBox="0 0 24 24" focusable="false"><use href="#${group.icon}" /></svg>`
+    const label = document.createElement('span')
+    label.className = 'bm-group-name'
+    label.textContent = group.title
+    const count = document.createElement('span')
+    count.className = 'bm-group-count'
+    count.textContent = String(group.items.length)
+    const rule = document.createElement('span')
+    rule.className = 'bm-group-rule'
+    rule.setAttribute('aria-hidden', 'true')
+    title.append(mark, label, count, rule)
     ui.bookmarksGrid.append(title)
+
     for (const bookmark of group.items) {
+      const idx = cardIndex++
+      const flavor = BM_FLAVORS[bookmark.name] ?? fallback
       const url = /^https?:\/\//i.test(bookmark.url) ? bookmark.url : ''
       let card: HTMLElement
       if (url) {
         const link = document.createElement('a')
-        link.className = 'bookmark'
+        link.className = 'bm-tile'
         link.href = url
         link.target = '_blank'
         link.rel = 'noopener noreferrer'
         card = link
       } else {
         card = document.createElement('div')
-        card.className = 'bookmark is-empty'
+        card.className = 'bm-tile is-empty'
         card.title = 'Bookmark URL is not set'
       }
+      card.style.setProperty('--bm-a', flavor.a)
+      card.style.setProperty('--bm-b', flavor.b)
+      card.style.setProperty('--i', String(idx))
+      card.dataset.motif = flavor.motif
 
-      const name = document.createElement('span')
-      name.className = 'bookmark-name'
-      name.textContent = bookmark.name
+      const ill = document.createElement('span')
+      ill.className = 'bm-ill'
+      ill.setAttribute('aria-hidden', 'true')
+      ill.innerHTML = bookmarkMotifSvg(flavor.motif, flavor.a, flavor.b, `bm-s${idx}`)
 
       const art = document.createElement('span')
-      art.className = 'bookmark-art'
+      art.className = 'bm-art'
+      art.setAttribute('aria-hidden', 'true')
+      const mono = document.createElement('span')
+      mono.className = 'bm-mono'
+      mono.textContent = bookmarkInitials(bookmark.name)
       if (bookmark.icon) {
         const img = document.createElement('img')
         img.src = bookmark.icon
         img.alt = ''
         img.loading = 'lazy'
+        img.draggable = false
+        img.addEventListener('error', () => art.replaceChildren(mono), { once: true })
         art.append(img)
       } else {
-        const mono = document.createElement('span')
-        mono.className = 'bookmark-mono'
-        mono.textContent = bookmarkInitials(bookmark.name)
         art.append(mono)
       }
 
+      const name = document.createElement('span')
+      name.className = 'bm-name'
+      name.textContent = bookmark.name
+
       const dot = document.createElement('span')
-      dot.className = 'bookmark-dot'
+      dot.className = 'bm-dot'
       dot.setAttribute('aria-hidden', 'true')
 
-      card.append(name, art, dot)
+      const ring = document.createElement('span')
+      ring.className = 'bm-ring'
+      ring.setAttribute('aria-hidden', 'true')
+
+      card.append(ill, art, name, dot, ring)
       ui.bookmarksGrid.append(card)
+
+      // Cursor spotlight + 3D tilt (disabled for touch / reduced motion).
+      const resetTilt = (): void => {
+        card.classList.remove('is-tilting')
+        card.style.setProperty('--rx', '0deg')
+        card.style.setProperty('--ry', '0deg')
+      }
+      card.addEventListener('pointermove', (event) => {
+        if (event.pointerType === 'touch') return
+        const rect = card.getBoundingClientRect()
+        const x = event.clientX - rect.left
+        const y = event.clientY - rect.top
+        card.style.setProperty('--mx', `${x.toFixed(1)}px`)
+        card.style.setProperty('--my', `${y.toFixed(1)}px`)
+        if (!finePointer.matches || reduceMotion.matches) return
+        const px = Math.max(-0.5, Math.min(0.5, x / rect.width - 0.5))
+        const py = Math.max(-0.5, Math.min(0.5, y / rect.height - 0.5))
+        card.style.setProperty('--ry', `${(px * 8).toFixed(2)}deg`)
+        card.style.setProperty('--rx', `${(-py * 7).toFixed(2)}deg`)
+        card.classList.add('is-tilting')
+      })
+      card.addEventListener('pointerleave', resetTilt)
+      card.addEventListener('pointercancel', resetTilt)
+      card.addEventListener('blur', resetTilt)
+
+      if (!url) continue
+      let pulseTimer = 0
+      card.addEventListener('click', () => {
+        card.classList.remove('is-pulsing')
+        void card.offsetWidth
+        card.classList.add('is-pulsing')
+        window.clearTimeout(pulseTimer)
+        pulseTimer = window.setTimeout(() => card.classList.remove('is-pulsing'), 700)
+      })
     }
-  }
+  })
 }
 
 function showBookmarks(open: boolean): void {
@@ -4288,7 +4513,14 @@ function showBookmarks(open: boolean): void {
   ui.bookmarksBack.hidden = !open
   document.body.classList.toggle('bookmarks-open', open)
   syncPageInert()
-  if (open) ui.bookmarksPage.scrollTop = 0
+  if (open) {
+    ui.bookmarksPage.scrollTop = 0
+    ui.bookmarksGrid.classList.remove('is-dealing')
+    void ui.bookmarksGrid.offsetWidth
+    ui.bookmarksGrid.classList.add('is-dealing')
+    window.clearTimeout(bookmarksDealTimer)
+    bookmarksDealTimer = window.setTimeout(() => ui.bookmarksGrid.classList.remove('is-dealing'), 1250)
+  }
   const target = open ? ui.bookmarksBack : ui.openBookmarks
   target.focus({ preventScroll: true })
   if (!open) window.scrollTo(0, bookmarksScrollY)
@@ -6877,14 +7109,28 @@ void browser.storage.local.get(JARVIS_REGRESSED_KEY).then((stored) => {
 
 // Notes accordion: save on every edit so closing the side panel never loses drafts.
 let quickNotesDirty = false
+const quickNotesCount = document.querySelector<HTMLElement>('#quick-notes-count')
+const quickNotesState = document.querySelector<HTMLElement>('#quick-notes-state')
+const quickNotesStateText = document.querySelector<HTMLElement>('#quick-notes-state-text')
+function renderQuickNotesMeta(saved: boolean): void {
+  if (quickNotesCount) quickNotesCount.textContent = `${ui.quickNotes.value.length} chars`
+  if (quickNotesState) quickNotesState.dataset.tone = saved ? 'saved' : 'dirty'
+  if (quickNotesStateText) quickNotesStateText.textContent = saved ? 'Saved locally' : 'Saving…'
+}
+renderQuickNotesMeta(true)
 for (const area of [ui.notes, ui.quickNotes]) addRichCopy(area)
 ui.quickNotes.addEventListener('input', () => {
   quickNotesDirty = true
-  void browser.storage.local.set({ 'qa:quick-notes': ui.quickNotes.value })
+  renderQuickNotesMeta(false)
+  const value = ui.quickNotes.value
+  void browser.storage.local.set({ 'qa:quick-notes': value }).then(() => {
+    if (ui.quickNotes.value === value) renderQuickNotesMeta(true)
+  })
 })
 void browser.storage.local.get('qa:quick-notes').then((stored) => {
   const saved = stored['qa:quick-notes']
   if (typeof saved === 'string' && saved && !quickNotesDirty) ui.quickNotes.value = saved
+  renderQuickNotesMeta(true)
 })
 
 // Quick Actions Bento Launchpad: deal-in entrance, pointer tilt/spotlight, and last-action hint.
@@ -6934,4 +7180,65 @@ if (quickBento) {
     tile.addEventListener('pointerleave', resetTilt)
     tile.addEventListener('blur', resetTilt)
   }
+}
+
+// Linkreator Tools Bento Identity Deck: deal-in entrance, pointer tilt/spotlight, and press pulse.
+const identityDeck = document.querySelector<HTMLElement>('.identity-deck')
+if (identityDeck) {
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)')
+  const dealingBentos = Array.from(identityDeck.querySelectorAll<HTMLElement>('.id-bento.is-dealing'))
+  window.setTimeout(() => {
+    for (const bento of dealingBentos) bento.classList.remove('is-dealing')
+  }, 1250)
+
+  const deckTiles = Array.from(identityDeck.querySelectorAll<HTMLElement>('.id-tile'))
+  for (const tile of deckTiles) {
+    const resetTilt = (): void => {
+      tile.classList.remove('is-tilting')
+      tile.style.setProperty('--rx', '0deg')
+      tile.style.setProperty('--ry', '0deg')
+    }
+
+    tile.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'touch') return
+      const rect = tile.getBoundingClientRect()
+      const x = event.clientX - rect.left
+      const y = event.clientY - rect.top
+      tile.style.setProperty('--mx', `${x.toFixed(1)}px`)
+      tile.style.setProperty('--my', `${y.toFixed(1)}px`)
+      if (!finePointer.matches || reduceMotion.matches) return
+      const active = document.activeElement
+      if (active && tile.contains(active) && active.matches('input, textarea')) {
+        resetTilt()
+        return
+      }
+      const px = Math.max(-0.5, Math.min(0.5, x / rect.width - 0.5))
+      const py = Math.max(-0.5, Math.min(0.5, y / rect.height - 0.5))
+      tile.style.setProperty('--ry', `${(px * 6.4).toFixed(2)}deg`)
+      tile.style.setProperty('--rx', `${(-py * 5.6).toFixed(2)}deg`)
+      tile.classList.add('is-tilting')
+    })
+
+    tile.addEventListener('pointerleave', resetTilt)
+    tile.addEventListener('focusin', (event) => {
+      if (event.target instanceof Element && event.target.matches('input, textarea')) resetTilt()
+    })
+  }
+
+  const pulseTimers = new WeakMap<HTMLElement, number>()
+  identityDeck.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return
+    const target = event.target.closest<HTMLElement>('.launch-btn, .btn, .id-field-btn, .id-tile--save')
+    if (!target) return
+    target.classList.remove('is-pulsing')
+    void target.offsetWidth
+    target.classList.add('is-pulsing')
+    const previous = pulseTimers.get(target)
+    if (previous) window.clearTimeout(previous)
+    pulseTimers.set(
+      target,
+      window.setTimeout(() => target.classList.remove('is-pulsing'), 720),
+    )
+  })
 }

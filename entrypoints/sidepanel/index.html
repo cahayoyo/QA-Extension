@@ -1727,120 +1727,544 @@
 
     <div class="divider section" role="separator"></div>
 
-    <details id="reg-panel" class="section panel">
-      <summary class="section-head">
-        <span class="label"><svg class="hdr-ico" aria-hidden="true"><use href="#i-user" /></svg>Create Account</span>
-        <span class="section-side"><span class="count">Linkreator</span><svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg></span>
-      </summary>
-      <div class="gen-grid">
-        <label class="gen-field">
-          <span class="gen-label"><svg class="gen-ico" aria-hidden="true"><use href="#i-user" /></svg>Name</span>
-          <input id="reg-name" type="text" autocomplete="off" spellcheck="false" />
-        </label>
-        <label class="gen-field">
-          <span class="gen-label"><svg class="gen-ico" aria-hidden="true"><use href="#i-mail" /></svg>Email</span>
-          <input id="reg-email" type="email" autocomplete="off" spellcheck="false" value="@yopmail.com" readonly />
-        </label>
-        <div class="gen-field">
-          <span class="gen-label"><svg class="gen-ico" aria-hidden="true"><use href="#i-key" /></svg>Password</span>
-          <span class="reg-inline">
-            <input id="reg-password" type="password" autocomplete="off" spellcheck="false" value="Password123!" aria-label="Password" />
-            <button id="reg-password-toggle" class="icon-btn" type="button" title="Show password" aria-label="Show password" aria-pressed="false">
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <g class="eye-open">
-                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z" />
-                  <circle cx="12" cy="12" r="3" />
-                </g>
-                <g class="eye-off">
-                  <path d="M3 3l18 18" />
-                  <path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c7 0 11 7 11 7a18.3 18.3 0 0 1-3.2 4.1M6.4 6.4A18.5 18.5 0 0 0 1 12s4 7 11 7a10.9 10.9 0 0 0 5.6-1.5" />
-                </g>
-              </svg>
-            </button>
-          </span>
-        </div>
-        <div class="gen-field">
-          <span class="gen-label"><svg class="gen-ico" aria-hidden="true"><use href="#i-phone" /></svg>Phone</span>
-          <span class="reg-inline">
-            <input id="reg-phone" type="tel" autocomplete="off" maxlength="12" value="0812846050" aria-label="Phone number" />
-            <button id="reg-phone-refresh" class="icon-btn" type="button" title="Random phone" aria-label="Random phone">
-              <svg aria-hidden="true"><use href="#i-refresh" /></svg>
-            </button>
-          </span>
-        </div>
-      </div>
-      <div class="actions">
-        <button id="reg-create" class="primary" type="button">
-          <svg class="gen-ico" aria-hidden="true"><use href="#i-plus" /></svg>
-          Create Account
-        </button>
-      </div>
-      <div id="reg-status" role="status" hidden></div>
-    </details>
+    <div class="identity-deck">
+      <div class="deck-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="deck">
+        <details id="reg-panel" class="deck-panel" open>
+          <summary class="id-tile id-tile--hero" style="--i:0" aria-labelledby="create-title">
+                      <div class="hero-copy">
+                        <div class="id-tile__top">
+                          <span class="badge badge--brand">Linkreator</span>
+                          <span class="id-tile__top-right"><span class="micro">Identity deck</span><svg class="deck-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></span>
+                        </div>
+                        <h3 class="hero__title" id="create-title">Create Account</h3>
+                        <p class="hero__sub">Mint a fresh QA identity</p>
+                      </div>
+                      <div class="hero-art" aria-hidden="true">
+                        <svg viewBox="0 0 120 96" fill="none" focusable="false">
+                          <defs>
+                            <radialGradient id="idb-glow" cx=".5" cy=".5" r=".5">
+                              <stop offset="0" stop-color="#a78bfa" stop-opacity=".75"/>
+                              <stop offset="1" stop-color="#a78bfa" stop-opacity="0"/>
+                            </radialGradient>
+                            <linearGradient id="idb-strap" x1="0" y1="0" x2="1" y2="1">
+                              <stop offset="0" stop-color="#c4b5fd"/>
+                              <stop offset=".5" stop-color="#6366f1"/>
+                              <stop offset="1" stop-color="#22d3ee"/>
+                            </linearGradient>
+                            <linearGradient id="idb-card" x1="0" y1="0" x2="1" y2="1">
+                              <stop offset="0" stop-color="#e0e7ff"/>
+                              <stop offset=".38" stop-color="#a78bfa"/>
+                              <stop offset=".72" stop-color="#6366f1"/>
+                              <stop offset="1" stop-color="#22d3ee"/>
+                            </linearGradient>
+                            <linearGradient id="idb-inner" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0" stop-color="#1c184b"/>
+                              <stop offset="1" stop-color="#0a0f2e"/>
+                            </linearGradient>
+                            <linearGradient id="idb-avatar" x1="0" y1="0" x2="1" y2="1">
+                              <stop offset="0" stop-color="#fef3c7"/>
+                              <stop offset="1" stop-color="#fb7185"/>
+                            </linearGradient>
+                            <filter id="idb-shadow" x="-30%" y="-20%" width="160%" height="160%">
+                              <feDropShadow dx="0" dy="6" stdDeviation="4.5" flood-color="#02040f" flood-opacity=".65"/>
+                            </filter>
+                          </defs>
+                          <ellipse cx="68" cy="54" rx="52" ry="42" fill="url(#idb-glow)" opacity=".85"/>
+                          <path d="M40 0 58 22M100 0 82 22" stroke="url(#idb-strap)" stroke-width="5.5" stroke-linecap="round"/>
+                          <path d="M40 0 58 22M100 0 82 22" stroke="#fff" stroke-opacity=".35" stroke-width="1.4" stroke-linecap="round"/>
+                          <rect x="58" y="18" width="24" height="13" rx="4" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/>
+                          <rect x="64" y="22.2" width="12" height="3.6" rx="1.8" fill="#475569"/>
+                          <rect x="69" y="18" width="2" height="13" fill="#94a3b8" opacity=".5"/>
+                          <g filter="url(#idb-shadow)" transform="rotate(-5 70 60)">
+                            <rect x="30" y="28" width="80" height="62" rx="12" fill="url(#idb-card)"/>
+                            <rect x="30.7" y="28.7" width="78.6" height="60.6" rx="11.3" stroke="#fff" stroke-opacity=".5" stroke-width=".9"/>
+                            <rect x="35" y="33" width="70" height="52" rx="8" fill="url(#idb-inner)"/>
+                            <circle cx="51" cy="55" r="11" fill="url(#idb-avatar)"/>
+                            <circle cx="51" cy="55" r="11" stroke="#fff" stroke-opacity=".5"/>
+                            <circle cx="51" cy="51.5" r="3.6" fill="#3b1d5e" opacity=".85"/>
+                            <path d="M43 64c2-4.8 14-4.8 16 0Z" fill="#3b1d5e" opacity=".85"/>
+                            <rect x="67" y="42.5" width="29" height="4.6" rx="2.3" fill="#f8fafc"/>
+                            <rect x="67" y="51" width="20" height="3.2" rx="1.6" fill="#a5b4fc" opacity=".85"/>
+                            <rect x="67" y="57.5" width="25" height="3.2" rx="1.6" fill="#67e8f9" opacity=".72"/>
+                            <rect x="67" y="66" width="15" height="10" rx="2.6" fill="#fbbf24"/>
+                            <path d="M72 66v10M77 66v10M67 71h15" stroke="#92400e" stroke-width="1.1" opacity=".65"/>
+                            <g fill="#e2e8f0" opacity=".75">
+                              <rect x="86.5" y="66" width="1.4" height="10"/>
+                              <rect x="89.2" y="66" width=".9" height="10"/>
+                              <rect x="91.4" y="66" width="2" height="10"/>
+                              <rect x="94.8" y="66" width="1.2" height="10"/>
+                              <rect x="97.2" y="66" width="2.2" height="10"/>
+                              <rect x="100.8" y="66" width="1" height="10"/>
+                            </g>
+                            <path d="M38 37 68 81" stroke="#fff" stroke-opacity=".16" stroke-width="8" stroke-linecap="round"/>
+                            <path d="M48 35 77 76" stroke="#fff" stroke-opacity=".1" stroke-width="3" stroke-linecap="round"/>
+                          </g>
+                          <path d="M18 68c.6 4.2 3.3 6.9 7.5 7.5-4.2.6-6.9 3.3-7.5 7.5-.6-4.2-3.3-6.9-7.5-7.5 4.2-.6 6.9-3.3 7.5-7.5Z" fill="#fde68a" opacity=".9"/>
+                          <circle cx="14" cy="36" r="2" fill="#67e8f9" opacity=".75"/>
+                          <circle cx="110" cy="12" r="1.6" fill="#f0abfc" opacity=".85"/>
+                        </svg>
+                      </div>
+                    </summary>
+          <div class="id-bento reg-bento is-dealing">
+            <div class="id-tile id-tile--name" style="--i:1">
+                        <div class="id-tile__row">
+                          <label class="flabel" for="reg-name">Name</label>
+                          <span class="id-mini-art" aria-hidden="true">
+                            <svg viewBox="0 0 36 36" fill="none" focusable="false">
+                              <defs>
+                                <linearGradient id="av-bg" x1="0" y1="0" x2="1" y2="1">
+                                  <stop offset="0" stop-color="#7dd3fc"/>
+                                  <stop offset=".55" stop-color="#38bdf8"/>
+                                  <stop offset="1" stop-color="#4f46e5"/>
+                                </linearGradient>
+                                <linearGradient id="av-skin" x1="0" y1="0" x2="0" y2="1">
+                                  <stop offset="0" stop-color="#fff7ed"/>
+                                  <stop offset="1" stop-color="#fcd9a8"/>
+                                </linearGradient>
+                              </defs>
+                              <rect x="2" y="2" width="32" height="32" rx="10.5" fill="url(#av-bg)" stroke="#fff" stroke-opacity=".42"/>
+                              <rect x="2.8" y="2.8" width="30.4" height="30.4" rx="9.8" stroke="#fff" stroke-opacity=".28"/>
+                              <circle cx="18" cy="13.6" r="5.2" fill="url(#av-skin)"/>
+                              <path d="M12.8 12.2c.6-4 8.6-4.6 10.2-.4-2.6-1.2-6.8-1-10.2.4Z" fill="#1e293b" opacity=".8"/>
+                              <path d="M8.2 30.4c1.4-6.4 17.8-6.4 19.4 0l-.3 1.4H8.5Z" fill="url(#av-skin)"/>
+                              <path d="M13.2 27.2c1.2-2.6 8.4-2.6 9.6 0" stroke="#fff" stroke-opacity=".55" stroke-width="1" stroke-linecap="round"/>
+                              <path d="M4.5 8.2c1.6-2.6 4.4-4.2 8-4.4" stroke="#fff" stroke-opacity=".65" stroke-width="1.3" stroke-linecap="round"/>
+                              <circle cx="28.2" cy="27.8" r="3.2" fill="#fbbf24" stroke="#fff" stroke-opacity=".7" stroke-width=".9"/>
+                              <path d="m26.8 27.8 1 1 1.7-1.9" stroke="#78350f" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                          </span>
+                        </div>
+                        <input class="input" id="reg-name" name="reg-name" type="text" placeholder="Raka QA" autocomplete="off" spellcheck="false" aria-describedby="reg-status">
+                      </div>
 
-    <details id="mail-panel" class="section panel" open>
-      <summary class="section-head" aria-label="Test Email">
-        <span class="label"><svg class="hdr-ico" aria-hidden="true"><use href="#i-mail" /></svg>Test Email</span>
-        <span class="section-side"><button id="mail-clear" class="icon-btn mail-clear danger" type="button" title="Delete all emails" aria-label="Delete all emails" hidden><svg aria-hidden="true"><use href="#i-trash" /></svg></button><span class="count">YOPmail</span><svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg></span>
-      </summary>
-      <div class="mail-form">
-        <input id="mail-login" type="email" placeholder="testing@yopmail.com" autocomplete="off" spellcheck="false" aria-label="YOPmail address" />
-        <button id="mail-fetch" class="primary" type="button" title="Fetch Yopmail">
-          <svg class="hdr-ico mail-fetch-ico" aria-hidden="true"><use href="#i-refresh" /></svg>
-          <span class="spinner" aria-hidden="true"></span>
-          <span id="mail-fetch-label">Fetch</span>
-        </button>
-      </div>
-      <div class="actions mail-client-row">
-        <button id="mail-client" type="button" title="Open the full-page Mail Client">
-          <svg class="hdr-ico mail-client-ico" aria-hidden="true"><use href="#i-mail" /></svg>
-          Open Mail Client
-        </button>
-      </div>
-      <p id="mail-status" class="notice" role="status" hidden></p>
-      <div id="mail-open-row" class="actions" hidden>
-        <button id="mail-open" class="primary" type="button">Open Yopmail</button>
-      </div>
-      <div id="mail-list" class="mail-list" hidden></div>
-      <div id="mail-detail" class="mail-detail" hidden>
-        <div class="divider section mail-divider" role="separator"></div>
-        <div class="mail-detail-head">
-          <span id="mail-subject" class="mail-detail-subject"></span>
-          <span id="mail-from" class="mail-detail-meta"></span>
-        </div>
-        <div id="mail-codes" class="mail-codes" hidden></div>
-        <pre id="mail-body" class="mail-body"></pre>
-      </div>
-    </details>
+            <div class="id-tile id-tile--email" style="--i:2">
+                        <div class="id-tile__row">
+                          <label class="flabel" for="reg-email">Email</label>
+                          <span class="id-mini-art" aria-hidden="true">
+                            <svg viewBox="0 0 36 36" fill="none" focusable="false">
+                              <defs>
+                                <linearGradient id="env-bg" x1="0" y1="0" x2="1" y2="1">
+                                  <stop offset="0" stop-color="#a5f3fc"/>
+                                  <stop offset=".5" stop-color="#38bdf8"/>
+                                  <stop offset="1" stop-color="#4f46e5"/>
+                                </linearGradient>
+                                <linearGradient id="env-flap" x1="0" y1="0" x2="0" y2="1">
+                                  <stop offset="0" stop-color="#fff" stop-opacity=".7"/>
+                                  <stop offset="1" stop-color="#fff" stop-opacity=".14"/>
+                                </linearGradient>
+                              </defs>
+                              <ellipse cx="18" cy="31" rx="13" ry="2.6" fill="#02040c" opacity=".45"/>
+                              <g transform="rotate(-6 18 18)">
+                                <rect x="3" y="8" width="30" height="21" rx="5.5" fill="url(#env-bg)" stroke="#fff" stroke-opacity=".45"/>
+                                <path d="M4 12.2c0-1.7 1.3-3 3-3h22c1.7 0 3 1.3 3 3l-12.8 9a2 2 0 0 1-2.4 0Z" fill="url(#env-flap)" opacity=".55"/>
+                                <path d="M5 11.6 18 20.4 31 11.6" stroke="#fff" stroke-opacity=".8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M5 27.6 13.6 19.4M31 27.6 22.4 19.4" stroke="#04122a" stroke-opacity=".32" stroke-width="1.3" stroke-linecap="round"/>
+                                <circle cx="18" cy="20.2" r="3.4" fill="#fde68a" stroke="#b45309" stroke-width=".9"/>
+                                <path d="m16.7 20.2 1 1 1.6-1.8" stroke="#92400e" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/>
+                              </g>
+                            </svg>
+                          </span>
+                        </div>
+                        <input class="input input--mirror" id="reg-email" name="reg-email" type="email" value="@yopmail.com" readonly aria-readonly="true" title="Mirrors Name as name@yopmail.com" autocomplete="off" spellcheck="false">
+                      </div>
 
-    <details class="ticket notes">
-      <summary>
-        <span class="summary-title">
-          <svg class="hdr-ico" aria-hidden="true"><use href="#i-note" /></svg>
-          <span>Quick Notes</span>
-        </span>
-        <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
-      </summary>
-      <textarea id="quick-notes" rows="14" placeholder="Type notes here..." aria-label="Quick notes"></textarea>
-      <div class="actions">
-        <button id="open-notes" class="primary" type="button">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-note" /></svg>
-          <span>Notes</span>
-        </button>
+            <div class="id-tile id-tile--password" style="--i:3">
+                        <div class="id-tile__row">
+                          <label class="flabel" for="reg-password">Password</label>
+                          <span class="id-mini-art" aria-hidden="true">
+                            <svg viewBox="0 0 36 36" fill="none" focusable="false">
+                              <defs>
+                                <linearGradient id="lk-shackle" x1="0" y1="0" x2="1" y2="1">
+                                  <stop offset="0" stop-color="#e0e7ff"/>
+                                  <stop offset="1" stop-color="#818cf8"/>
+                                </linearGradient>
+                                <linearGradient id="lk-body" x1="0" y1="0" x2="1" y2="1">
+                                  <stop offset="0" stop-color="#d8ccff"/>
+                                  <stop offset=".5" stop-color="#8b5cf6"/>
+                                  <stop offset="1" stop-color="#6d28d9"/>
+                                </linearGradient>
+                              </defs>
+                              <ellipse cx="18" cy="32" rx="12" ry="2.6" fill="#02040c" opacity=".45"/>
+                              <path d="M11.5 16.5v-4.2a6.5 6.5 0 0 1 13 0v4.2" stroke="url(#lk-shackle)" stroke-width="3.6" stroke-linecap="round"/>
+                              <rect x="6.5" y="15.2" width="23" height="16.5" rx="5.5" fill="url(#lk-body)" stroke="#fff" stroke-opacity=".45"/>
+                              <rect x="8.5" y="17.2" width="19" height="5" rx="2.5" fill="#fff" opacity=".16"/>
+                              <circle cx="18" cy="22.6" r="2.8" fill="#1e1035"/>
+                              <path d="M18 24v4.6" stroke="#1e1035" stroke-width="2.2" stroke-linecap="round"/>
+                              <path d="M9.6 21.2c.2-1.5 1.2-2.6 2.6-3" stroke="#fff" stroke-opacity=".65" stroke-width="1.2" stroke-linecap="round"/>
+                              <path d="M29 10.6c.3 2.1 1.6 3.4 3.7 3.7-2.1.3-3.4 1.6-3.7 3.7-.3-2.1-1.6-3.4-3.7-3.7 2.1-.3 3.4-1.6 3.7-3.7Z" fill="#fde68a" opacity=".9"/>
+                            </svg>
+                          </span>
+                        </div>
+                        <div class="field-wrap">
+                          <input class="input" id="reg-password" name="reg-password" type="password" value="Password123!" autocomplete="off" spellcheck="false" aria-describedby="reg-status">
+                          <button class="id-field-btn" id="reg-password-toggle" type="button" aria-label="Show password" aria-pressed="false" title="Show password">
+                            <svg class="eye eye--open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                              <path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z"/>
+                              <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                            <svg class="eye eye--off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                              <path d="M3.5 3.5 20.5 20.5"/>
+                              <path d="M10.6 6.1A10.8 10.8 0 0 1 12 6c6 0 9.5 6 9.5 6a16.9 16.9 0 0 1-3.1 3.8M6.2 6.9A16.6 16.6 0 0 0 2.5 12s3.5 6 9.5 6a10.6 10.6 0 0 0 4.4-.9"/>
+                              <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+
+            <div class="id-tile id-tile--phone" style="--i:4">
+                        <div class="id-tile__row">
+                          <label class="flabel" for="reg-phone">Phone</label>
+                          <span class="id-mini-art" aria-hidden="true">
+                            <svg viewBox="0 0 36 36" fill="none" focusable="false">
+                              <defs>
+                                <linearGradient id="ph-body" x1="0" y1="0" x2="1" y2="1">
+                                  <stop offset="0" stop-color="#a7f3d0"/>
+                                  <stop offset=".45" stop-color="#34d399"/>
+                                  <stop offset="1" stop-color="#0f766e"/>
+                                </linearGradient>
+                                <linearGradient id="ph-screen" x1="0" y1="0" x2="0" y2="1">
+                                  <stop offset="0" stop-color="#11343a"/>
+                                  <stop offset="1" stop-color="#041014"/>
+                                </linearGradient>
+                              </defs>
+                              <ellipse cx="17" cy="32.2" rx="11" ry="2.4" fill="#02040c" opacity=".45"/>
+                              <g transform="rotate(9 18 18)">
+                                <rect x="10" y="3.2" width="16.5" height="28.6" rx="5" fill="url(#ph-body)" stroke="#fff" stroke-opacity=".45"/>
+                                <rect x="12.1" y="6" width="12.3" height="20.4" rx="2.6" fill="url(#ph-screen)"/>
+                                <rect x="15" y="4.5" width="6.5" height="1.5" rx=".75" fill="#064e3b" opacity=".55"/>
+                                <circle cx="18.25" cy="29" r="1.3" fill="#064e3b" opacity=".6"/>
+                                <path d="M15.4 9.4c2.9 1.3 4.4 3.4 4.7 6.4M15.5 12.8c1.2.7 2 1.6 2.2 3" stroke="#5eead4" stroke-width="1.5" stroke-linecap="round"/>
+                                <circle cx="15.4" cy="20.8" r="1.15" fill="#fbbf24"/>
+                                <circle cx="18.8" cy="20.8" r="1.15" fill="#f472b6"/>
+                                <circle cx="22.2" cy="20.8" r="1.15" fill="#38bdf8"/>
+                                <path d="M11.4 5.8v9.5" stroke="#fff" stroke-opacity=".45" stroke-width="1.1" stroke-linecap="round"/>
+                              </g>
+                              <path d="M27.6 8.2a6.4 6.4 0 0 1 0 6.8M31 5.3a10.8 10.8 0 0 1 0 12.4" stroke="#6ee7b7" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>
+                            </svg>
+                          </span>
+                        </div>
+                        <div class="field-wrap">
+                          <input class="input" id="reg-phone" name="reg-phone" type="tel" inputmode="numeric" maxlength="12" value="0812846050" autocomplete="off" spellcheck="false" aria-describedby="reg-status">
+                          <button class="id-field-btn" id="reg-phone-refresh" type="button" aria-label="Generate random phone number" title="Random phone">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                              <path d="M20 11a8 8 0 0 0-14.6-4.2L4 8.5"/>
+                              <path d="M4 3.8v4.7h4.7"/>
+                              <path d="M4 13a8 8 0 0 0 14.6 4.2L20 15.5"/>
+                              <path d="M20 20.2v-4.7h-4.7"/>
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+
+            <div class="id-tile id-tile--launch" id="reg-launch" style="--i:5">
+                        <button class="launch-btn" id="reg-create" type="button" aria-describedby="reg-status">
+                          <span class="launch-btn__chip" aria-hidden="true">
+                            <svg viewBox="0 0 28 22" fill="none" focusable="false">
+                              <defs>
+                                <linearGradient id="chip-gold" x1="0" y1="0" x2="1" y2="1">
+                                  <stop offset="0" stop-color="#fef3c7"/>
+                                  <stop offset=".45" stop-color="#fbbf24"/>
+                                  <stop offset="1" stop-color="#d97706"/>
+                                </linearGradient>
+                              </defs>
+                              <rect x="1" y="1" width="26" height="20" rx="5.5" fill="url(#chip-gold)" stroke="#fff" stroke-opacity=".6"/>
+                              <rect x="1.7" y="1.7" width="24.6" height="18.6" rx="4.8" stroke="#92400e" stroke-opacity=".45" stroke-width=".7"/>
+                              <path d="M1.5 8h7.5M1.5 14h7.5M19 1.5V8M19 14v6.5M26.5 8H19M26.5 14H19M9 8v6M19 8v6" stroke="#92400e" stroke-width="1.1" opacity=".65"/>
+                              <rect x="9" y="7" width="10" height="8" rx="2.2" fill="#fffbeb" opacity=".5"/>
+                              <path d="M3.2 3.4c1.8-1.1 4.2-1.3 6.5-1.2" stroke="#fff" stroke-opacity=".8" stroke-width="1.1" stroke-linecap="round"/>
+                            </svg>
+                          </span>
+                          <span class="launch-btn__label" id="reg-create-label">Create Account</span>
+                          <span class="launch-btn__trail" aria-hidden="true">
+                            <span class="launch-btn__meta">QA PASS</span>
+                            <span class="launch-btn__spinner"></span>
+                            <svg class="launch-btn__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                              <path d="M5 12h13"/>
+                              <path d="m13 7 5 5-5 5"/>
+                            </svg>
+                          </span>
+                        </button>
+                        <div class="tile-status" id="reg-status" role="status" aria-live="polite" data-tone="idle"><i aria-hidden="true"></i><span>Ready · email mirrors Name</span></div>
+                      </div>
+          </div>
+        </details>
+
+        <details id="mail-panel" class="id-tile id-tile--mail deck-panel" open aria-label="Test Email">
+          <summary class="mail-head">
+                        <div class="mail-copy">
+                          <div class="id-tile__top">
+                            <span class="badge badge--cyan">YOPmail</span>
+                            <span class="id-tile__top-right"><span class="micro micro--live"><i aria-hidden="true"></i>Inbox sandbox</span><button id="mail-clear" class="icon-btn mail-clear danger" type="button" title="Delete all emails" aria-label="Delete all emails" hidden><svg aria-hidden="true"><use href="#i-trash" /></svg></button><svg class="deck-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></span>
+                          </div>
+                          <h3 class="tile-title" id="mail-title">Test Email</h3>
+                          <p class="tile-sub">Fetch a signup code without leaving QA</p>
+                        </div>
+                        <div class="mail-art" aria-hidden="true">
+                          <svg viewBox="0 0 132 104" fill="none" focusable="false">
+                            <defs>
+                              <radialGradient id="mb-glow" cx=".5" cy=".5" r=".5">
+                                <stop offset="0" stop-color="#38bdf8" stop-opacity=".55"/>
+                                <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+                              </radialGradient>
+                              <linearGradient id="mb-pole" x1="0" y1="0" x2="1" y2="0">
+                                <stop offset="0" stop-color="#334155"/>
+                                <stop offset=".45" stop-color="#94a3b8"/>
+                                <stop offset="1" stop-color="#1e293b"/>
+                              </linearGradient>
+                              <linearGradient id="mb-body" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0" stop-color="#7dd3fc"/>
+                                <stop offset=".45" stop-color="#38bdf8"/>
+                                <stop offset=".78" stop-color="#6366f1"/>
+                                <stop offset="1" stop-color="#4338ca"/>
+                              </linearGradient>
+                              <linearGradient id="mb-top" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0" stop-color="#fff" stop-opacity=".55"/>
+                                <stop offset=".55" stop-color="#fff" stop-opacity="0"/>
+                              </linearGradient>
+                              <linearGradient id="mb-flag" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0" stop-color="#fb7185"/>
+                                <stop offset="1" stop-color="#e11d48"/>
+                              </linearGradient>
+                              <filter id="mb-shadow" x="-20%" y="-20%" width="140%" height="150%">
+                                <feDropShadow dx="0" dy="6" stdDeviation="4" flood-color="#020617" flood-opacity=".6"/>
+                              </filter>
+                            </defs>
+                            <ellipse cx="66" cy="52" rx="60" ry="46" fill="url(#mb-glow)" opacity=".85"/>
+                            <ellipse cx="64" cy="96" rx="34" ry="6" fill="#02040c" opacity=".55"/>
+                            <path d="M28 46V15" stroke="#cbd5e1" stroke-width="3.4" stroke-linecap="round"/>
+                            <g class="mail-flag">
+                              <path d="M28 14H6l5.5 8L6 30h22Z" fill="url(#mb-flag)" stroke="#fff" stroke-opacity=".35" stroke-width=".9"/>
+                              <circle cx="28" cy="22" r="3.2" fill="#fecdd3" stroke="#be123c" stroke-width=".8"/>
+                            </g>
+                            <rect x="56" y="56" width="12" height="38" rx="4" fill="url(#mb-pole)"/>
+                            <rect x="58.4" y="60" width="2.2" height="30" rx="1.1" fill="#fff" opacity=".35"/>
+                            <ellipse cx="62" cy="94" rx="23" ry="5.5" fill="#1e293b"/>
+                            <ellipse cx="62" cy="93" rx="23" ry="5.5" stroke="#94a3b8" stroke-opacity=".5"/>
+                            <g filter="url(#mb-shadow)">
+                              <path d="M20 45C20 29 32 20 52 20h41c8 0 16 5 18 12v18c0 6-5 11-11 11H33c-7 0-13-6-13-13V45Z" fill="url(#mb-body)" stroke="#fff" stroke-opacity=".38" stroke-width="1.2"/>
+                              <path d="M22 44C22 30 33 22 52 22h40c6 0 12 3 15 8-16-6-56-7-85 2v-2Z" fill="url(#mb-top)"/>
+                              <path d="M27 59h91" stroke="#0b1a4a" stroke-opacity=".35" stroke-width="1.5"/>
+                              <path d="M25 38c13-12 65-15 97-4" stroke="#fff" stroke-opacity=".3" stroke-width="2" stroke-linecap="round"/>
+                              <circle cx="35" cy="33.5" r="2.6" fill="#e0f2fe" opacity=".85"/>
+                              <circle cx="35" cy="33.5" r="1.1" fill="#0369a1" opacity=".6"/>
+                              <ellipse cx="108" cy="46" rx="13" ry="23" fill="#0b1230" stroke="#a5f3fc" stroke-opacity=".7" stroke-width="1.8"/>
+                              <ellipse cx="108" cy="46" rx="9.5" ry="19" fill="#050a1f"/>
+                              <g transform="rotate(10 108 45)">
+                                <g class="mb-letter">
+                                  <rect x="96" y="27" width="25" height="30" rx="3.5" fill="#f8fafc"/>
+                                  <path d="M98 31 108.5 39 119 31" stroke="#94a3b8" stroke-width="1.4" stroke-linejoin="round"/>
+                                  <rect x="100" y="42" width="13" height="2" rx="1" fill="#cbd5e1"/>
+                                  <rect x="100" y="46.5" width="9" height="2" rx="1" fill="#e2e8f0"/>
+                                  <circle cx="116" cy="29.5" r="4.4" fill="#fbbf24" stroke="#fff" stroke-opacity=".7" stroke-width=".9"/>
+                                </g>
+                              </g>
+                            </g>
+                            <path d="M104 8c.5 3.6 2.9 6 6.5 6.5-3.6.5-6 2.9-6.5 6.5-.5-3.6-2.9-6-6.5-6.5 3.6-.5 6-2.9 6.5-6.5Z" fill="#fde68a" opacity=".9"/>
+                            <circle cx="122" cy="20" r="2" fill="#67e8f9" opacity=".85"/>
+                            <circle cx="14" cy="44" r="1.5" fill="#c4b5fd" opacity=".85"/>
+                          </svg>
+                        </div>
+                      </summary>
+
+          <div class="mail-controls">
+                        <div class="mail-field" id="mailField">
+                          <svg class="mail-field__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <rect x="3" y="5.5" width="18" height="13" rx="3.5"/>
+                            <path d="m4.5 8.5 7.5 5 7.5-5"/>
+                          </svg>
+                          <input id="mail-login" type="email" placeholder="testing@yopmail.com" autocomplete="off" spellcheck="false" aria-label="YOPmail address">
+                        </div>
+                        <button class="btn btn--fetch" id="mail-fetch" type="button" title="Fetch Yopmail">
+                          <span class="btn__spinner" aria-hidden="true"></span>
+                          <svg class="btn__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M12 3v10"/>
+                            <path d="m8 9.5 4 4 4-4"/>
+                            <path d="M4 15.5V18a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 18v-2.5"/>
+                          </svg>
+                          <span id="mail-fetch-label">Fetch</span>
+                        </button>
+                      </div>
+
+          <div class="mail-actions">
+            <button class="btn btn--ghost" id="mail-client" type="button" title="Open the full-page Mail Client">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                              <rect x="3" y="5.5" width="18" height="13" rx="3"/>
+                              <path d="m4.5 8 7.5 5 7.5-5"/>
+                            </svg>
+                            <span>Open Mail Client</span>
+                            <svg class="btn__go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                              <path d="M7 17 17 7"/>
+                              <path d="M9 7h8v8"/>
+                            </svg>
+                          </button>
+          </div>
+          <div id="mail-open-row" class="mail-open-row" hidden>
+            <button id="mail-open" class="btn btn--ghost" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="3" /><path d="m4.5 8 7.5 5 7.5-5" /></svg>
+              <span>Open Yopmail</span>
+            </button>
+          </div>
+          <p id="mail-status" class="notice" role="status" hidden></p>
+          <div class="mail-idle" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="3.5" /><path d="m4.5 8.5 7.5 5 7.5-5" /></svg>
+                    <span><b>Inbox quiet</b> · hit Fetch to pull a code</span>
+                  </div>
+
+          <div id="mail-list" class="mail-list" hidden></div>
+          <div id="mail-detail" class="mail-detail" hidden>
+                    <div class="divider section mail-divider" role="separator"></div>
+                    <div class="mail-detail-head">
+                      <span id="mail-subject" class="mail-detail-subject"></span>
+                      <span id="mail-from" class="mail-detail-meta"></span>
+                    </div>
+                    <div id="mail-codes" class="mail-codes" hidden></div>
+                    <pre id="mail-body" class="mail-body"></pre>
+                  </div>
+        </details>
+
+        <div class="id-bento notes-bento">
+          <details class="id-tile id-tile--notes deck-panel" style="--i:7" aria-labelledby="notes-title" open>
+                      <summary class="notes-head">
+                        <div class="notes-copy">
+                          <div class="id-tile__top">
+                            <span class="id-tile__top-right"><span class="micro micro--amber"><i aria-hidden="true"></i>Scratchpad</span><svg class="deck-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></span>
+                          </div>
+                          <h3 class="tile-title tile-title--sm" id="notes-title">Quick Notes</h3>
+                        </div>
+                        <div class="notes-art" aria-hidden="true">
+                          <svg viewBox="0 0 96 84" fill="none" focusable="false">
+                            <defs>
+                              <linearGradient id="np-paper" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0" stop-color="#fff7ed"/>
+                                <stop offset=".55" stop-color="#fde68a"/>
+                                <stop offset="1" stop-color="#f59e0b"/>
+                              </linearGradient>
+                              <linearGradient id="np-page" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0" stop-color="#fffdf7"/>
+                                <stop offset="1" stop-color="#fde8b5"/>
+                              </linearGradient>
+                              <linearGradient id="np-pencil" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0" stop-color="#fb7185"/>
+                                <stop offset=".5" stop-color="#f43f5e"/>
+                                <stop offset="1" stop-color="#be123c"/>
+                              </linearGradient>
+                              <linearGradient id="np-wood" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0" stop-color="#fde68a"/>
+                                <stop offset="1" stop-color="#d97706"/>
+                              </linearGradient>
+                              <filter id="np-shadow" x="-20%" y="-20%" width="150%" height="160%">
+                                <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#020617" flood-opacity=".55"/>
+                              </filter>
+                            </defs>
+                            <ellipse cx="46" cy="77" rx="34" ry="5" fill="#02040c" opacity=".5"/>
+                            <g filter="url(#np-shadow)">
+                              <rect x="13" y="13" width="52" height="62" rx="7" fill="url(#np-paper)" transform="rotate(-5 39 44)"/>
+                              <rect x="18" y="11" width="54" height="64" rx="7" fill="url(#np-page)" stroke="#fff" stroke-opacity=".7"/>
+                              <path d="M18 18a7 7 0 0 1 7-7h4v64h-4a7 7 0 0 1-7-7Z" fill="#f59e0b"/>
+                              <path d="M21.5 14.5v58" stroke="#fff" stroke-opacity=".35" stroke-width="2.2" stroke-linecap="round"/>
+                              <g stroke="#d6b47c" stroke-width="1.3" stroke-linecap="round" opacity=".85">
+                                <path d="M36 29h28"/>
+                                <path d="M36 39h24"/>
+                                <path d="M36 49h28"/>
+                                <path d="M36 59h17"/>
+                              </g>
+                              <path d="m31 35.5 2 2 3.2-3.6" stroke="#0f766e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                              <path d="m31 55.5 2 2 3.2-3.6" stroke="#0f766e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                              <g fill="#e2e8f0" stroke="#64748b" stroke-width="1">
+                                <circle cx="24" cy="14" r="3"/>
+                                <circle cx="24" cy="26" r="3"/>
+                                <circle cx="24" cy="38" r="3"/>
+                                <circle cx="24" cy="50" r="3"/>
+                                <circle cx="24" cy="62" r="3"/>
+                              </g>
+                              <g fill="#fff" opacity=".8">
+                                <circle cx="23.2" cy="13.2" r="1"/>
+                                <circle cx="23.2" cy="25.2" r="1"/>
+                                <circle cx="23.2" cy="37.2" r="1"/>
+                                <circle cx="23.2" cy="49.2" r="1"/>
+                                <circle cx="23.2" cy="61.2" r="1"/>
+                              </g>
+                              <path d="M64 11.5h10a4 4 0 0 1 4 4v9l-8.5-2.2-5.5-3.2Z" fill="#fb7185" opacity=".92"/>
+                              <g transform="rotate(38 68 60)">
+                                <rect x="44" y="54" width="44" height="9" rx="2.4" fill="url(#np-pencil)" stroke="#fff" stroke-opacity=".25"/>
+                                <rect x="44" y="54" width="44" height="3" rx="1.5" fill="#fff" opacity=".22"/>
+                                <rect x="80" y="53.6" width="6" height="9.8" fill="#cbd5e1"/>
+                                <rect x="85" y="54.5" width="6" height="8" rx="2.6" fill="#fb7185"/>
+                                <path d="M44 54 31 58.5 44 63Z" fill="url(#np-wood)"/>
+                                <path d="M36 56.8 31 58.5 36 60.2 34.5 58.5Z" fill="#1e293b"/>
+                              </g>
+                            </g>
+                            <path d="M82 20c.4 3 2.4 5 5.4 5.4-3 .4-5 2.4-5.4 5.4-.4-3-2.4-5-5.4-5.4 3-.4 5-2.4 5.4-5.4Z" fill="#fde68a" opacity=".9"/>
+                            <circle cx="9" cy="24" r="1.8" fill="#fbbf24" opacity=".8"/>
+                          </svg>
+                        </div>
+                      </summary>
+                      <textarea class="notes-area" id="quick-notes" rows="14" placeholder="Type notes here..." aria-label="Quick notes" spellcheck="false"></textarea>
+                      <div class="notes-foot">
+                        <span class="notes-count" id="quick-notes-count">0 chars</span>
+                        <span class="notes-state" id="quick-notes-state" data-tone="saved" role="status" aria-live="polite">
+                          <i aria-hidden="true"></i>
+                          <span id="quick-notes-state-text">Saved locally</span>
+                        </span>
+                      </div>
+                    </details>
+
+          <button class="id-tile id-tile--save" id="open-notes" type="button" style="--i:8" aria-label="Notes — open notes">
+                      <span class="save-top">
+                        <span class="micro micro--rose">Save</span>
+                        <span class="save-led" aria-hidden="true"></span>
+                      </span>
+                      <span class="save-art" aria-hidden="true">
+                        <svg viewBox="0 0 64 64" fill="none" focusable="false">
+                          <defs>
+                            <linearGradient id="fd-body" x1="0" y1="0" x2="1" y2="1">
+                              <stop offset="0" stop-color="#fda4af"/>
+                              <stop offset=".5" stop-color="#fb7185"/>
+                              <stop offset="1" stop-color="#be123c"/>
+                            </linearGradient>
+                            <linearGradient id="fd-metal" x1="0" y1="0" x2="1" y2="0">
+                              <stop offset="0" stop-color="#e2e8f0"/>
+                              <stop offset=".5" stop-color="#f8fafc"/>
+                              <stop offset="1" stop-color="#94a3b8"/>
+                            </linearGradient>
+                            <linearGradient id="fd-label" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0" stop-color="#fff7ed"/>
+                              <stop offset="1" stop-color="#fde68a"/>
+                            </linearGradient>
+                            <filter id="fd-shadow" x="-25%" y="-20%" width="150%" height="160%">
+                              <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#1a0510" flood-opacity=".6"/>
+                            </filter>
+                          </defs>
+                          <ellipse cx="32" cy="58" rx="22" ry="4" fill="#02040c" opacity=".5"/>
+                          <g filter="url(#fd-shadow)">
+                            <path d="M9 11a6 6 0 0 1 6-6h30l10 10v38a6 6 0 0 1-6 6H15a6 6 0 0 1-6-6V11Z" fill="url(#fd-body)" stroke="#fff" stroke-opacity=".4" stroke-width="1.1"/>
+                            <path d="M12 12c0-3 2-5 5-5h27l9 9" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>
+                            <rect x="21" y="6.5" width="24" height="20" rx="2.5" fill="url(#fd-metal)"/>
+                            <rect x="36" y="10" width="5" height="13" rx="1.8" fill="#334155"/>
+                            <rect x="37.2" y="11.2" width="1.6" height="10" rx=".8" fill="#94a3b8" opacity=".8"/>
+                            <rect x="14" y="33" width="36" height="23" rx="4" fill="url(#fd-label)" stroke="#fff" stroke-opacity=".65"/>
+                            <g stroke="#b45309" stroke-width="1.9" stroke-linecap="round" opacity=".8">
+                              <path d="M20 40h22"/>
+                              <path d="M20 45h16"/>
+                              <path d="M20 50h19"/>
+                            </g>
+                            <path d="M50 50l4 4" stroke="#be123c" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+                            <path d="M15 24 27 8" stroke="#fff" stroke-opacity=".14" stroke-width="5" stroke-linecap="round"/>
+                          </g>
+                          <path d="M52 18c.4 2.8 2.2 4.6 5 5-2.8.4-4.6 2.2-5 5-.4-2.8-2.2-4.6-5-5 2.8-.4 4.6-2.2 5-5Z" fill="#fde68a" opacity=".9"/>
+                        </svg>
+                      </span>
+                      <span class="save-label">Notes</span>
+                      <span class="save-sub">Open notes</span>
+                    </button>
+        </div>
       </div>
-    </details>
+    </div>
 
     <div class="divider section" role="separator"></div>
 
-    <section class="quick-actions" aria-labelledby="quick-actions-title">
-      <div class="quick-head">
-        <h2 class="quick-title" id="quick-actions-title">
-          <span class="qa-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-          Quick Actions
-        </h2>
-        <span class="quick-hint" id="quick-hint"><i aria-hidden="true"></i><span id="quick-hint-text">Tap a tile to launch</span></span>
-      </div>
-
+    <section class="quick-actions" aria-label="Quick Actions">
       <div class="bento" id="quick-bento">
 
         <!-- Screenshot (hero) -->
@@ -2277,14 +2701,22 @@
     </section>
 
     <section id="bookmarks-page" class="bookmarks-page" aria-label="Bookmarks" hidden>
-      <div class="bookmarks-head">
-        <span class="bookmarks-title">
-          <svg aria-hidden="true"><use href="#i-bookmark" /></svg>
-          Bookmarks
-        </span>
-        <span id="bookmarks-count" class="bookmarks-count"></span>
+      <div class="bm-aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="bm-shell">
+        <div class="bm-head">
+          <div class="bm-head-copy">
+            <div class="bm-head-row">
+              <span class="bm-head-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><use href="#i-bookmark" /></svg>
+              </span>
+              <span class="bm-title">Bookmarks</span>
+              <span id="bookmarks-count" class="bm-count"></span>
+            </div>
+            <span class="bm-sub">MEA workspace launchpad</span>
+          </div>
+        </div>
+        <div id="bookmarks-grid" class="bm-grid"></div>
       </div>
-      <div id="bookmarks-grid" class="bookmarks-grid"></div>
     </section>
 
     <section id="it-tools-page" class="it-tools-page" aria-label="IT Tools" hidden>
