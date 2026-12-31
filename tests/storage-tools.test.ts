@@ -1,0 +1,206 @@
+import assert from 'node:assert/strict'
+import {
+  DEFAULT_PREVIEW_CHARS,
+  compareKeys,
+  formatBytes,
+  isRestrictedPageUrl,
+  needsExpansion,
+  originOfUrl,
+  pluralize,
+  previewValue,
+  serializeValue,
+  storageEntriesFromPage,
+  storageEntriesFromRecord,
+  storageEntry,
+  summarizeCaches,
+  summarizeEntries,
+  truncateText,
+  utf8ByteLength,
+} from '../entrypoints/sidepanel/cache-tools.ts'
+
+// Byte formatting: binary units, trimmed decimals, clamp invalid input.
+assert.equal(formatBytes(0), '0 B')
+assert.equal(formatBytes(-5), '0 B')
+assert.equal(formatBytes(Number.NaN), '0 B')
+assert.equal(formatBytes(Number.POSITIVE_INFINITY), '0 B')
+assert.equal(formatBytes(1), '1 B')
+assert.equal(formatBytes(512), '512 B')
+assert.equal(formatBytes(1023), '1023 B')
+assert.equal(formatBytes(1024), '1 KB')
+assert.equal(formatBytes(1536), '1.5 KB')
+assert.equal(formatBytes(10 * 1024), '10 KB')
+assert.equal(formatBytes(10.5 * 1024), '10.5 KB')
+assert.equal(formatBytes(12.34 * 1024), '12.3 KB')
+assert.equal(formatBytes(999 * 1024), '999 KB')
+assert.equal(formatBytes(1024 * 1024 - 1), '1 MB')
+assert.equal(formatBytes(1024 * 1024), '1 MB')
+assert.equal(formatBytes(1.5 * 1024 * 1024), '1.5 MB')
+assert.equal(formatBytes(1024 ** 3), '1 GB')
+assert.equal(formatBytes(1024 ** 4), '1 TB')
+
+// UTF-8 sizes.
+assert.equal(utf8ByteLength(''), 0)
+assert.equal(utf8ByteLength('abc'), 3)
+assert.equal(utf8ByteLength('é'), 2)
+assert.equal(utf8ByteLength('😀'), 4)
+assert.equal(utf8ByteLength('aé😀'), 7)
+
+// Safe value serialization.
+function sampleFn(): void {}
+assert.equal(serializeValue('hello'), 'hello')
+assert.equal(serializeValue(''), '')
+assert.equal(serializeValue(42), '42')
+assert.equal(serializeValue(Number.NaN), 'NaN')
+assert.equal(serializeValue(true), 'true')
+assert.equal(serializeValue(null), 'null')
+assert.equal(serializeValue(undefined), 'undefined')
+assert.equal(serializeValue(12n), '12n')
+assert.equal(serializeValue(Symbol('x')), 'Symbol(x)')
+assert.equal(serializeValue(sampleFn), '[Function sampleFn]')
+assert.equal(serializeValue({ a: 1, b: [true, null] }), '{"a":1,"b":[true,null]}')
+assert.equal(serializeValue({ a: 10n, n: Number.POSITIVE_INFINITY }), '{"a":"10n","n":"Infinity"}')
+const circular: Record<string, unknown> = { name: 'x' }
+circular.self = circular
+assert.equal(serializeValue(circular), '{"name":"x","self":"[Circular]"}')
+assert.equal(
+  serializeValue({
+    toJSON() {
+      throw new Error('nope')
+    },
+  }),
+  '[object Object]',
+)
+
+// Storage entry helpers.
+assert.deepEqual(storageEntry('k', 'v'), { key: 'k', text: 'v', size: 1 })
+assert.deepEqual(storageEntry('n', 123), { key: 'n', text: '123', size: 3 })
+assert.deepEqual(storageEntry('o', { a: 'é' }), {
+  key: 'o',
+  text: '{"a":"é"}',
+  size: utf8ByteLength('{"a":"é"}'),
+})
+assert.equal(compareKeys('a', 'b'), -1)
+assert.equal(compareKeys('b', 'a'), 1)
+assert.equal(compareKeys('a', 'a'), 0)
+const fromRecord = storageEntriesFromRecord({ b: 2, a: 'x', '': true })
+assert.deepEqual(
+  fromRecord.map((entry) => entry.key),
+  ['', 'a', 'b'],
+)
+assert.deepEqual(fromRecord[0], { key: '', text: 'true', size: 4 })
+assert.deepEqual(fromRecord[1], { key: 'a', text: 'x', size: 1 })
+assert.deepEqual(fromRecord[2], { key: 'b', text: '2', size: 1 })
+assert.deepEqual(storageEntriesFromPage([{ key: 'p', value: 'é', truncated: false }]), [
+  { key: 'p', text: 'é', size: 2 },
+])
+
+// Text preview and expansion.
+assert.equal(truncateText('hello', 10), 'hello')
+assert.equal(truncateText('hello', 5), 'hello')
+assert.equal(truncateText('hello', 3), 'hel…')
+assert.equal(truncateText('hello', 2.9), 'he…')
+assert.equal(truncateText('hello', 0), '…')
+assert.equal(truncateText('hello', -2), '…')
+assert.equal(truncateText('', 0), '')
+assert.equal(truncateText('hello', Number.NaN), '…')
+assert.equal(DEFAULT_PREVIEW_CHARS, 160)
+
+assert.equal(previewValue(''), '(empty)')
+assert.equal(previewValue('   '), '(whitespace only)')
+assert.equal(previewValue('\n\t '), '(whitespace only)')
+assert.equal(previewValue('  hello\n  world  '), 'hello world')
+assert.equal(previewValue('abcdef', 3), 'abc…')
+assert.equal(previewValue('a'.repeat(200)), `${'a'.repeat(160)}…`)
+assert.equal(previewValue('line1\nline2', 100), 'line1 line2')
+
+assert.equal(needsExpansion(''), false)
+assert.equal(needsExpansion('abc'), false)
+assert.equal(needsExpansion('  abc '), true)
+assert.equal(needsExpansion('a\nb'), true)
+assert.equal(needsExpansion('a'.repeat(160)), false)
+assert.equal(needsExpansion('a'.repeat(161)), true)
+assert.equal(needsExpansion('a'.repeat(161), 200), false)
+assert.equal(needsExpansion('hello', 3), true)
+assert.equal(needsExpansion('hello', 5), false)
+
+// Summaries ignore invalid/negative sizes and count truncated caches correctly.
+assert.deepEqual(summarizeEntries([]), { count: 0, totalBytes: 0 })
+assert.deepEqual(summarizeEntries([{ size: 10 }, { size: 20 }]), { count: 2, totalBytes: 30 })
+assert.deepEqual(summarizeEntries([{ size: 10 }, { size: -5 }, { size: Number.NaN }, { size: 0 }]), {
+  count: 4,
+  totalBytes: 10,
+})
+assert.deepEqual(
+  summarizeCaches([
+    {
+      name: 'a',
+      count: 3,
+      truncated: true,
+      entries: [
+        { method: 'GET', url: 'https://x.test/1', size: 100 },
+        { method: 'POST', url: 'https://x.test/2', size: 50 },
+      ],
+    },
+    {
+      name: 'b',
+      count: 1,
+      truncated: false,
+      entries: [{ method: 'GET', url: 'https://x.test/3', size: 0 }],
+    },
+  ]),
+  { cacheCount: 2, entryCount: 4, totalBytes: 150 },
+)
+assert.deepEqual(summarizeCaches([]), { cacheCount: 0, entryCount: 0, totalBytes: 0 })
+assert.deepEqual(
+  summarizeCaches([
+    {
+      name: 'bad',
+      count: Number.NaN,
+      truncated: false,
+      entries: [
+        { method: 'GET', url: 'u1', size: 1 },
+        { method: 'GET', url: 'u2', size: 2 },
+      ],
+    },
+  ]),
+  { cacheCount: 1, entryCount: 2, totalBytes: 3 },
+)
+
+assert.equal(pluralize(0, 'cache'), '0 caches')
+assert.equal(pluralize(1, 'cache'), '1 cache')
+assert.equal(pluralize(2, 'cache'), '2 caches')
+assert.equal(pluralize(1, 'entry', 'entries'), '1 entry')
+assert.equal(pluralize(2, 'entry', 'entries'), '2 entries')
+assert.equal(pluralize(0, 'entry', 'entries'), '0 entries')
+
+// Origin and restricted-page detection.
+assert.equal(originOfUrl('https://staging.linkreator.id/path?x=1#h'), 'https://staging.linkreator.id')
+assert.equal(originOfUrl('http://localhost:3000/a'), 'http://localhost:3000')
+assert.equal(originOfUrl('https://user:pass@example.com/x'), 'https://example.com')
+assert.equal(originOfUrl('chrome://extensions/'), 'chrome://extensions')
+assert.equal(originOfUrl('about:blank'), 'about:')
+assert.equal(originOfUrl(''), '')
+assert.equal(originOfUrl(undefined), '')
+assert.equal(originOfUrl(null), '')
+assert.equal(originOfUrl('not a url'), '')
+
+assert.equal(isRestrictedPageUrl('https://linkreator.id'), false)
+assert.equal(isRestrictedPageUrl('http://localhost:3000'), false)
+assert.equal(isRestrictedPageUrl('  https://linkreator.id  '), false)
+assert.equal(isRestrictedPageUrl('file:///C:/page.html'), false)
+assert.equal(isRestrictedPageUrl('chrome://extensions'), true)
+assert.equal(isRestrictedPageUrl('chrome-extension://abc/sidepanel.html'), true)
+assert.equal(isRestrictedPageUrl('about:blank'), true)
+assert.equal(isRestrictedPageUrl('edge://settings'), true)
+assert.equal(isRestrictedPageUrl('brave://settings'), true)
+assert.equal(isRestrictedPageUrl('devtools://devtools/bundled/inspector.html'), true)
+assert.equal(isRestrictedPageUrl('view-source:https://example.com'), true)
+assert.equal(isRestrictedPageUrl('data:text/html,hi'), true)
+assert.equal(isRestrictedPageUrl('blob:https://example.com/abc'), true)
+assert.equal(isRestrictedPageUrl('https://chrome.google.com/webstore/category/extensions'), true)
+assert.equal(isRestrictedPageUrl('https://chromewebstore.google.com/detail/x'), true)
+assert.equal(isRestrictedPageUrl(''), true)
+assert.equal(isRestrictedPageUrl(undefined), true)
+assert.equal(isRestrictedPageUrl(null), true)
+
+console.log('storage-tools.test: ok')

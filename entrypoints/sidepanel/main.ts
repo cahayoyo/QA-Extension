@@ -61,6 +61,49 @@ import { SHOT_EDIT_KEY, type ShotEditPayload } from '../../utils/shot-edit'
 import { DIFF_HANDOFF_KEY, type DiffHandoff } from '../../utils/visual-diff'
 import { buildMarkdown, type ReportForm } from '../../utils/report'
 import { BOOKMARK_GROUPS } from './bookmarks'
+import {
+  CLOCK_RING_CIRCUMFERENCE,
+  addLap,
+  clampTimerField,
+  createStopwatch,
+  createTimer,
+  durationToMs,
+  formatCountdown,
+  formatHms,
+  formatHumanDuration,
+  formatLocalDateTime,
+  formatRelativeTime,
+  formatStopwatch,
+  formatTimezoneOffset,
+  formatUtcDateTime,
+  parseEpoch,
+  pauseStopwatch,
+  pauseTimer,
+  ringDashOffset,
+  setTimerDuration,
+  startStopwatch,
+  startTimer,
+  stopwatchElapsed,
+  stopwatchSweep,
+  syncTimer,
+  timerMsFromFields,
+  timerProgress,
+  timerRemaining,
+} from './clock'
+import type { DurationUnit, EpochUnit, Lap, TimerStatus } from './clock'
+import {
+  formatBytes as formatByteSize,
+  isRestrictedPageUrl,
+  needsExpansion,
+  originOfUrl,
+  pluralize,
+  previewValue,
+  storageEntriesFromPage,
+  storageEntriesFromRecord,
+  summarizeCaches,
+  summarizeEntries,
+} from './cache-tools'
+import type { PageStorageScan, StorageEntry } from './cache-tools'
 import { generateRandomString, textStats } from './it-tools'
 import { createPerformanceView, type PerformanceViewController } from './performance-view'
 import { initUpdateNotice } from './update-notice'
@@ -275,6 +318,71 @@ const ui = {
   itRandomCopy: el<HTMLButtonElement>('it-random-copy'),
   itRandomCopyLabel: el<HTMLSpanElement>('it-random-copy-label'),
   itJsonOpenPage: el<HTMLButtonElement>('it-json-open-page'),
+  clockCard: el<HTMLElement>('clock-card'),
+  clockTabs: el<HTMLDivElement>('clock-tabs'),
+  clockTabStopwatch: el<HTMLButtonElement>('clock-tab-stopwatch'),
+  clockTabTimer: el<HTMLButtonElement>('clock-tab-timer'),
+  clockTabTimerDot: el<HTMLSpanElement>('clock-tab-timer-dot'),
+  clockTabFormat: el<HTMLButtonElement>('clock-tab-format'),
+  clockPanelStopwatch: el<HTMLDivElement>('clock-panel-stopwatch'),
+  clockPanelTimer: el<HTMLDivElement>('clock-panel-timer'),
+  clockPanelFormat: el<HTMLDivElement>('clock-panel-format'),
+  clockSwDial: el<HTMLDivElement>('clock-sw-dial'),
+  clockSwDisplay: el<HTMLSpanElement>('clock-sw-display'),
+  clockSwState: el<HTMLSpanElement>('clock-sw-state'),
+  clockSwToggle: el<HTMLButtonElement>('clock-sw-toggle'),
+  clockSwToggleLabel: el<HTMLSpanElement>('clock-sw-toggle-label'),
+  clockSwLap: el<HTMLButtonElement>('clock-sw-lap'),
+  clockSwReset: el<HTMLButtonElement>('clock-sw-reset'),
+  clockLapsHead: el<HTMLDivElement>('clock-laps-head'),
+  clockLaps: el<HTMLOListElement>('clock-laps'),
+  clockLapsEmpty: el<HTMLParagraphElement>('clock-laps-empty'),
+  clockTimerDial: el<HTMLDivElement>('clock-timer-dial'),
+  clockTimerPercent: el<HTMLSpanElement>('clock-timer-percent'),
+  clockTimerDisplay: el<HTMLSpanElement>('clock-timer-display'),
+  clockTimerState: el<HTMLSpanElement>('clock-timer-state'),
+  clockTimerDone: el<HTMLDivElement>('clock-timer-done'),
+  clockPresets: el<HTMLDivElement>('clock-presets'),
+  clockTimerHours: el<HTMLInputElement>('clock-timer-hours'),
+  clockTimerMinutes: el<HTMLInputElement>('clock-timer-minutes'),
+  clockTimerSeconds: el<HTMLInputElement>('clock-timer-seconds'),
+  clockTimerToggle: el<HTMLButtonElement>('clock-timer-toggle'),
+  clockTimerToggleLabel: el<HTMLSpanElement>('clock-timer-toggle-label'),
+  clockTimerReset: el<HTMLButtonElement>('clock-timer-reset'),
+  clockTimerSound: el<HTMLInputElement>('clock-timer-sound'),
+  clockDurationInput: el<HTMLInputElement>('clock-duration-input'),
+  clockDurationUnit: el<HTMLSelectElement>('clock-duration-unit'),
+  clockDurationHms: el<HTMLSpanElement>('clock-duration-hms'),
+  clockDurationFull: el<HTMLSpanElement>('clock-duration-full'),
+  clockDurationHuman: el<HTMLSpanElement>('clock-duration-human'),
+  clockDurationCopy: el<HTMLButtonElement>('clock-duration-copy'),
+  clockDurationFullCopy: el<HTMLButtonElement>('clock-duration-full-copy'),
+  clockDurationError: el<HTMLParagraphElement>('clock-duration-error'),
+  clockEpochInput: el<HTMLInputElement>('clock-epoch-input'),
+  clockEpochUnit: el<HTMLSelectElement>('clock-epoch-unit'),
+  clockEpochNow: el<HTMLButtonElement>('clock-epoch-now'),
+  clockEpochLocal: el<HTMLSpanElement>('clock-epoch-local'),
+  clockEpochUtc: el<HTMLSpanElement>('clock-epoch-utc'),
+  clockEpochIso: el<HTMLSpanElement>('clock-epoch-iso'),
+  clockEpochRelative: el<HTMLSpanElement>('clock-epoch-relative'),
+  clockEpochCopyLocal: el<HTMLButtonElement>('clock-epoch-copy-local'),
+  clockEpochCopyUtc: el<HTMLButtonElement>('clock-epoch-copy-utc'),
+  clockEpochCopyIso: el<HTMLButtonElement>('clock-epoch-copy-iso'),
+  clockEpochZone: el<HTMLSpanElement>('clock-epoch-zone'),
+  clockEpochError: el<HTMLParagraphElement>('clock-epoch-error'),
+  clockCopyStatus: el<HTMLParagraphElement>('clock-copy-status'),
+  cacheCard: el<HTMLElement>('cache-card'),
+  cacheRefresh: el<HTMLButtonElement>('cache-refresh'),
+  cacheRefreshLabel: el<HTMLSpanElement>('cache-refresh-label'),
+  cacheTargetDot: el<HTMLSpanElement>('cache-target-dot'),
+  cacheTargetOrigin: el<HTMLSpanElement>('cache-target-origin'),
+  cacheTargetUrl: el<HTMLSpanElement>('cache-target-url'),
+  cacheTabs: el<HTMLDivElement>('cache-tabs'),
+  cachePanel: el<HTMLDivElement>('cache-panel'),
+  cacheScopeChip: el<HTMLSpanElement>('cache-scope-chip'),
+  cacheScopeSize: el<HTMLSpanElement>('cache-scope-size'),
+  cacheStage: el<HTMLDivElement>('cache-stage'),
+  cacheStatus: el<HTMLParagraphElement>('cache-status'),
   autoType: el<HTMLDivElement>('auto-type'),
   autoPreset: el<HTMLDivElement>('auto-preset'),
   genPresetInfo: el<HTMLElement>('gen-preset-info'),
@@ -591,6 +699,11 @@ function closeTopLayer(): boolean {
     return true
   }
   if (!ui.itToolsPage.hidden) {
+    if (cacheState.confirm) {
+      cacheState.confirm = null
+      renderCacheTools()
+      return true
+    }
     showItTools(false)
     return true
   }
@@ -4179,7 +4292,11 @@ function showItTools(open: boolean): void {
   ui.itToolsBack.hidden = !open
   document.body.classList.toggle('it-tools-open', open)
   syncPageInert()
-  if (open) ui.itToolsPage.scrollTop = 0
+  if (open) {
+    ui.itToolsPage.scrollTop = 0
+    // Always rescan: the active tab may have changed since IT Tools was last open.
+    void refreshCacheTools()
+  }
   const target = open ? ui.itToolsBack : ui.openItTools
   target.focus({ preventScroll: true })
   if (!open) window.scrollTo(0, itToolsScrollY)
@@ -4252,6 +4369,1184 @@ async function copyItText(
 function copyItString(): Promise<void> {
   return copyItText(ui.itRandomOutput.value, ui.itRandomCopy, ui.itRandomCopyLabel)
 }
+
+// Clock: one shared ticker runs only while the stopwatch or timer is running.
+// Elapsed/remaining values come from timestamps, so throttled ticks never cause drift.
+type ClockTab = 'stopwatch' | 'timer' | 'format'
+
+const clockNow = (): number => performance.now()
+const CLOCK_SW_TICK_MS = 31
+const CLOCK_TIMER_TICK_MS = 200
+
+const clockTabItems: { tab: ClockTab; button: HTMLButtonElement; panel: HTMLElement }[] = [
+  { tab: 'stopwatch', button: ui.clockTabStopwatch, panel: ui.clockPanelStopwatch },
+  { tab: 'timer', button: ui.clockTabTimer, panel: ui.clockPanelTimer },
+  { tab: 'format', button: ui.clockTabFormat, panel: ui.clockPanelFormat },
+]
+
+function clockRing(container: HTMLElement): SVGCircleElement {
+  const ring = container.querySelector<SVGCircleElement>('.clock-ring-fill')
+  if (!ring) throw new Error('Clock ring not found')
+  ring.style.strokeDasharray = String(CLOCK_RING_CIRCUMFERENCE)
+  return ring
+}
+
+const clockSwRing = clockRing(ui.clockSwDial)
+const clockTimerRing = clockRing(ui.clockTimerDial)
+
+let stopwatch = createStopwatch()
+let stopwatchLaps: Lap[] = []
+let clockTimer = createTimer(
+  timerMsFromFields(ui.clockTimerHours.value, ui.clockTimerMinutes.value, ui.clockTimerSeconds.value),
+)
+let clockTicker: number | null = null
+let clockTickerMs = 0
+let clockAudio: AudioContext | null = null
+
+function setClockText(node: Node, text: string): void {
+  if (node.textContent !== text) node.textContent = text
+}
+
+function setClockState(node: HTMLElement, state: TimerStatus, label: string): void {
+  if (node.dataset.state !== state) node.dataset.state = state
+  setClockText(node, label)
+}
+
+function setClockButton(button: HTMLButtonElement, label: HTMLElement, iconId: string, text: string): void {
+  setClockText(label, text)
+  const use = button.querySelector('use')
+  if (use && use.getAttribute('href') !== iconId) use.setAttribute('href', iconId)
+}
+
+function setClockRing(ring: SVGCircleElement, progress: number): void {
+  const offset = String(ringDashOffset(progress))
+  if (ring.style.strokeDashoffset !== offset) ring.style.strokeDashoffset = offset
+}
+
+function renderStopwatch(): void {
+  const elapsed = stopwatchElapsed(stopwatch, clockNow())
+  const state: TimerStatus = stopwatch.running ? 'running' : elapsed > 0 ? 'paused' : 'idle'
+  setClockText(ui.clockSwDisplay, formatStopwatch(elapsed))
+  ui.clockSwDial.dataset.state = state
+  setClockState(ui.clockSwState, state, state === 'running' ? 'Running' : state === 'paused' ? 'Paused' : 'Ready')
+  setClockButton(
+    ui.clockSwToggle,
+    ui.clockSwToggleLabel,
+    stopwatch.running ? '#i-pause' : '#i-play',
+    stopwatch.running ? 'Pause' : elapsed > 0 ? 'Resume' : 'Start',
+  )
+  ui.clockSwLap.disabled = !stopwatch.running
+  ui.clockSwReset.disabled = elapsed === 0 && stopwatchLaps.length === 0
+  setClockRing(clockSwRing, stopwatchSweep(elapsed))
+}
+
+function renderLaps(): void {
+  const rows = stopwatchLaps.map((lap) => {
+    const split = formatStopwatch(lap.splitMs)
+    const total = formatStopwatch(lap.totalMs)
+    const row = document.createElement('li')
+    row.className = 'clock-lap'
+    row.setAttribute('aria-label', `Lap ${lap.index}: split ${split}, total ${total}`)
+    const no = document.createElement('span')
+    no.className = 'clock-lap-no'
+    no.textContent = `#${lap.index}`
+    const splitCell = document.createElement('span')
+    splitCell.className = 'clock-lap-split'
+    splitCell.textContent = split
+    const totalCell = document.createElement('span')
+    totalCell.className = 'clock-lap-total'
+    totalCell.textContent = total
+    row.append(no, splitCell, totalCell)
+    return row
+  })
+  ui.clockLaps.replaceChildren(...rows)
+  ui.clockLapsHead.hidden = rows.length === 0
+  ui.clockLapsEmpty.hidden = rows.length > 0
+}
+
+function renderTimer(): void {
+  const now = clockNow()
+  const remaining = timerRemaining(clockTimer, now)
+  const remainingFraction = 1 - timerProgress(clockTimer, now)
+  const done = clockTimer.status === 'done'
+  setClockText(ui.clockTimerDisplay, formatCountdown(remaining))
+  setClockText(ui.clockTimerPercent, `${Math.ceil(remainingFraction * 100)}%`)
+  ui.clockTimerDial.dataset.state = clockTimer.status
+  setClockState(
+    ui.clockTimerState,
+    clockTimer.status,
+    clockTimer.status === 'running'
+      ? 'Running'
+      : clockTimer.status === 'paused'
+        ? 'Paused'
+        : done
+          ? "Time's up"
+          : 'Ready',
+  )
+  ui.clockCard.classList.toggle('is-done', done)
+  ui.clockTimerDone.hidden = !done
+  ui.clockTimerReset.disabled = clockTimer.status === 'idle'
+  setClockButton(
+    ui.clockTimerToggle,
+    ui.clockTimerToggleLabel,
+    clockTimer.status === 'running' ? '#i-pause' : '#i-play',
+    clockTimer.status === 'running' ? 'Pause' : clockTimer.status === 'paused' ? 'Resume' : done ? 'Restart' : 'Start',
+  )
+  ui.clockTimerToggle.disabled = clockTimer.status !== 'running' && clockTimer.durationMs <= 0
+  // Duration inputs stay locked while counting so a stray edit cannot drop a running timer.
+  const locked = clockTimer.status === 'running'
+  ui.clockTimerHours.disabled = locked
+  ui.clockTimerMinutes.disabled = locked
+  ui.clockTimerSeconds.disabled = locked
+  for (const button of ui.clockPresets.querySelectorAll('button')) button.disabled = locked
+  setClockRing(clockTimerRing, remainingFraction)
+  ui.clockTabTimerDot.hidden = !locked && !done
+  if (locked || done) ui.clockTabTimerDot.dataset.state = done ? 'done' : 'running'
+  const tabLabel = done ? 'Timer, time is up' : locked ? 'Timer, running' : 'Timer'
+  if (ui.clockTabTimer.getAttribute('aria-label') !== tabLabel) ui.clockTabTimer.setAttribute('aria-label', tabLabel)
+}
+
+function unlockClockAudio(): void {
+  try {
+    if (!clockAudio) clockAudio = new AudioContext()
+    if (clockAudio.state === 'suspended') void clockAudio.resume()
+  } catch {
+    clockAudio = null
+  }
+}
+
+function playClockBeep(): void {
+  const ctx = clockAudio
+  if (!ctx || ctx.state === 'closed') return
+  try {
+    const start = ctx.currentTime + 0.02
+    for (const [offset, frequency] of [[0, 880], [0.24, 1174.66]] as const) {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = 'sine'
+      osc.frequency.setValueAtTime(frequency, start + offset)
+      gain.gain.setValueAtTime(0.0001, start + offset)
+      gain.gain.exponentialRampToValueAtTime(0.22, start + offset + 0.02)
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + offset + 0.2)
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.start(start + offset)
+      osc.stop(start + offset + 0.22)
+    }
+  } catch {
+    // Audio is best-effort; the visual completion state still applies.
+  }
+}
+
+function tickClock(): void {
+  if (stopwatch.running) renderStopwatch()
+  if (clockTimer.status !== 'running') return
+  const next = syncTimer(clockTimer, clockNow())
+  if (next !== clockTimer) {
+    clockTimer = next
+    if (clockTimer.status === 'done' && ui.clockTimerSound.checked) playClockBeep()
+  }
+  renderTimer()
+  if (clockTimer.status !== 'running') syncClockTicker()
+}
+
+function syncClockTicker(): void {
+  const active = stopwatch.running || clockTimer.status === 'running'
+  if (!active) {
+    if (clockTicker !== null) {
+      window.clearInterval(clockTicker)
+      clockTicker = null
+      clockTickerMs = 0
+    }
+    return
+  }
+  const delay = stopwatch.running ? CLOCK_SW_TICK_MS : CLOCK_TIMER_TICK_MS
+  if (clockTicker !== null && clockTickerMs === delay) return
+  if (clockTicker !== null) window.clearInterval(clockTicker)
+  clockTickerMs = delay
+  clockTicker = window.setInterval(tickClock, delay)
+}
+
+function toggleStopwatch(): void {
+  stopwatch = stopwatch.running ? pauseStopwatch(stopwatch, clockNow()) : startStopwatch(stopwatch, clockNow())
+  renderStopwatch()
+  syncClockTicker()
+}
+
+function lapStopwatch(): void {
+  if (!stopwatch.running) return
+  stopwatchLaps = addLap(stopwatchLaps, stopwatchElapsed(stopwatch, clockNow()))
+  renderLaps()
+  renderStopwatch()
+}
+
+function resetStopwatch(): void {
+  stopwatch = createStopwatch()
+  stopwatchLaps = []
+  renderLaps()
+  renderStopwatch()
+  syncClockTicker()
+}
+
+function applyTimerFields(): void {
+  if (clockTimer.status === 'running') return
+  const durationMs = timerMsFromFields(ui.clockTimerHours.value, ui.clockTimerMinutes.value, ui.clockTimerSeconds.value)
+  if (durationMs === clockTimer.durationMs && clockTimer.status === 'idle') return
+  clockTimer = setTimerDuration(clockTimer, durationMs)
+  renderTimer()
+  syncClockTicker()
+}
+
+function normalizeTimerFields(): void {
+  ui.clockTimerHours.value = String(clampTimerField(ui.clockTimerHours.value, 99))
+  ui.clockTimerMinutes.value = String(clampTimerField(ui.clockTimerMinutes.value, 59))
+  ui.clockTimerSeconds.value = String(clampTimerField(ui.clockTimerSeconds.value, 59))
+}
+
+function setTimerPreset(minutes: number): void {
+  if (clockTimer.status === 'running') return
+  ui.clockTimerHours.value = String(Math.floor(minutes / 60))
+  ui.clockTimerMinutes.value = String(minutes % 60)
+  ui.clockTimerSeconds.value = '0'
+  applyTimerFields()
+}
+
+function toggleTimer(): void {
+  const now = clockNow()
+  if (clockTimer.status === 'running') {
+    clockTimer = pauseTimer(clockTimer, now)
+    if (clockTimer.status === 'done' && ui.clockTimerSound.checked) playClockBeep()
+  } else {
+    if (clockTimer.durationMs <= 0) return
+    if (ui.clockTimerSound.checked) unlockClockAudio()
+    clockTimer = startTimer(clockTimer, now)
+  }
+  renderTimer()
+  syncClockTicker()
+}
+
+function resetTimer(): void {
+  clockTimer = createTimer(clockTimer.durationMs)
+  renderTimer()
+  syncClockTicker()
+}
+
+function renderDurationFormat(): void {
+  const raw = ui.clockDurationInput.value.trim()
+  const ms = durationToMs(raw, ui.clockDurationUnit.value as DurationUnit)
+  const showError = raw !== '' && ms === null
+  ui.clockDurationError.hidden = !showError
+  ui.clockDurationInput.setAttribute('aria-invalid', String(showError))
+  setClockText(ui.clockDurationHms, ms === null ? '—' : formatHms(ms))
+  setClockText(ui.clockDurationFull, ms === null ? '—' : formatStopwatch(ms))
+  setClockText(ui.clockDurationHuman, ms === null ? '—' : formatHumanDuration(ms))
+  ui.clockDurationCopy.disabled = ms === null
+  ui.clockDurationFullCopy.disabled = ms === null
+}
+
+function renderEpoch(): void {
+  const raw = ui.clockEpochInput.value.trim()
+  const result = parseEpoch(raw, ui.clockEpochUnit.value as EpochUnit)
+  const showError = raw !== '' && result === null
+  ui.clockEpochError.hidden = !showError
+  ui.clockEpochInput.setAttribute('aria-invalid', String(showError))
+  setClockText(ui.clockEpochLocal, result ? formatLocalDateTime(result.date) : '—')
+  setClockText(ui.clockEpochUtc, result ? formatUtcDateTime(result.date) : '—')
+  setClockText(ui.clockEpochIso, result ? result.date.toISOString() : '—')
+  setClockText(ui.clockEpochRelative, result ? formatRelativeTime(result.ms, Date.now()) : '—')
+  ui.clockEpochCopyLocal.disabled = !result
+  ui.clockEpochCopyUtc.disabled = !result
+  ui.clockEpochCopyIso.disabled = !result
+  setClockText(ui.clockEpochZone, formatTimezoneOffset(new Date()) || 'UTC')
+}
+
+function fillEpochNow(): void {
+  const now = Date.now()
+  ui.clockEpochInput.value = ui.clockEpochUnit.value === 's' ? String(Math.floor(now / 1000)) : String(now)
+  renderEpoch()
+}
+
+async function copyClockText(text: string, button: HTMLButtonElement, what: string): Promise<void> {
+  if (!text || text === '—') return
+  try {
+    await navigator.clipboard.writeText(text)
+    button.classList.add('done')
+    ui.clockCopyStatus.textContent = `${what} copied`
+    window.setTimeout(() => {
+      button.classList.remove('done')
+      if (ui.clockCopyStatus.textContent === `${what} copied`) ui.clockCopyStatus.textContent = ''
+    }, 1500)
+  } catch {
+    // clipboard may be unavailable
+  }
+}
+
+function setClockTab(tab: ClockTab, focus = false): void {
+  for (const item of clockTabItems) {
+    const active = item.tab === tab
+    item.button.setAttribute('aria-selected', String(active))
+    item.button.tabIndex = active ? 0 : -1
+    item.panel.hidden = !active
+    if (active && focus) item.button.focus()
+  }
+  if (tab === 'format') {
+    // Refresh relative time and local zone each time the formatter is shown.
+    renderDurationFormat()
+    renderEpoch()
+  }
+}
+
+renderStopwatch()
+renderLaps()
+renderTimer()
+setClockTab('stopwatch')
+
+// Cache & Storage: scans the active tab's Cache API + Web Storage through scripting,
+// plus MEA Toolkit's own extension storage. Pure sizing/format helpers live in cache-tools.ts.
+
+type CacheScopeTab = 'cache' | 'local' | 'session' | 'extension'
+type ExtAreaName = 'local' | 'session'
+type CacheEntryScope = ExtAreaName | 'ext-local' | 'ext-session'
+type ExtAreaState = { available: boolean; entries: StorageEntry[]; totalBytes: number; error: string }
+type CacheConfirm =
+  | { kind: 'cache-all' }
+  | { kind: 'cache'; key: string }
+  | { kind: 'page-clear'; scope: ExtAreaName }
+  | { kind: 'page-item'; scope: ExtAreaName; key: string }
+  | { kind: 'ext-clear'; scope: ExtAreaName }
+  | { kind: 'ext-item'; scope: ExtAreaName; key: string }
+
+type ExtensionStorageArea = {
+  get: (keys: null) => Promise<Record<string, unknown>>
+  remove: (keys: string | string[]) => Promise<void>
+  clear: () => Promise<void>
+}
+
+// Self-contained page functions passed to browser.scripting.executeScript({ func }).
+// Type annotations are erased at build time; do not reference imports or outer variables.
+async function scanPageStorage(): Promise<PageStorageScan> {
+  const MAX_CACHE_ENTRIES = 200
+  const MAX_VALUE_CHARS = 500_000
+  const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error))
+  const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+
+  const result: PageStorageScan = {
+    url: location.href,
+    origin: location.origin,
+    secure: window.isSecureContext,
+    caches: { supported: false, error: '', caches: [] },
+    local: { supported: false, error: '', entries: [] },
+    session: { supported: false, error: '', entries: [] },
+  }
+
+  if (typeof caches === 'undefined') {
+    result.caches.error = window.isSecureContext
+      ? 'Cache Storage is not available in this page.'
+      : 'Cache Storage needs a secure context (HTTPS or localhost).'
+  } else {
+    result.caches.supported = true
+    try {
+      const names = (await caches.keys()).slice().sort(compare)
+      for (const name of names) {
+        const cache = await caches.open(name)
+        const requests = await cache.keys()
+        const entries: PageStorageScan['caches']['caches'][number]['entries'] = []
+        for (const request of requests.slice(0, MAX_CACHE_ENTRIES)) {
+          let size = 0
+          try {
+            const response = await cache.match(request)
+            const declared = response?.headers.get('content-length')
+            const bytes = declared ? Number(declared) : 0
+            if (Number.isFinite(bytes) && bytes > 0) size = bytes
+          } catch {
+            // Content-Length is optional; keep the entry without a size.
+          }
+          entries.push({ method: request.method || 'GET', url: request.url, size })
+        }
+        result.caches.caches.push({
+          name,
+          count: requests.length,
+          entries,
+          truncated: requests.length > MAX_CACHE_ENTRIES,
+        })
+      }
+    } catch (error) {
+      result.caches.error = errorText(error)
+    }
+  }
+
+  const scanArea = (area: 'local' | 'session'): PageStorageScan['local'] => {
+    const scanned: PageStorageScan['local'] = { supported: false, error: '', entries: [] }
+    try {
+      const store = area === 'local' ? window.localStorage : window.sessionStorage
+      scanned.supported = true
+      const keys: string[] = []
+      for (let index = 0; index < store.length; index++) {
+        const key = store.key(index)
+        if (key !== null) keys.push(key)
+      }
+      keys.sort(compare)
+      for (const key of keys) {
+        const raw = store.getItem(key) ?? ''
+        scanned.entries.push({
+          key,
+          value: raw.slice(0, MAX_VALUE_CHARS),
+          truncated: raw.length > MAX_VALUE_CHARS,
+        })
+      }
+    } catch (error) {
+      scanned.error = errorText(error)
+    }
+    return scanned
+  }
+  result.local = scanArea('local')
+  result.session = scanArea('session')
+  return result
+}
+
+async function deletePageCache(name: string): Promise<{ ok: boolean; deleted?: boolean; error?: string }> {
+  try {
+    if (typeof caches === 'undefined') return { ok: false, error: 'Cache Storage is unavailable on this page.' }
+    const deleted = await caches.delete(name)
+    return { ok: true, deleted }
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+async function clearPageCaches(): Promise<{ ok: boolean; deleted?: number; error?: string }> {
+  try {
+    if (typeof caches === 'undefined') return { ok: false, error: 'Cache Storage is unavailable on this page.' }
+    const names = await caches.keys()
+    const deleted = await Promise.all(names.map((name) => caches.delete(name)))
+    return { ok: true, deleted: deleted.filter(Boolean).length }
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+async function deletePageStorageItem(scope: 'local' | 'session', key: string): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const store = scope === 'local' ? window.localStorage : window.sessionStorage
+    store.removeItem(key)
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+async function clearPageStorage(scope: 'local' | 'session'): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const store = scope === 'local' ? window.localStorage : window.sessionStorage
+    store.clear()
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+const cacheTabItems: { tab: CacheScopeTab; button: HTMLButtonElement; count: HTMLSpanElement }[] = (
+  ['cache', 'local', 'session', 'extension'] as const
+).map((tab) => ({
+  tab,
+  button: el<HTMLButtonElement>(`cache-tab-${tab}`),
+  count: el<HTMLSpanElement>(`cache-tab-count-${tab}`),
+}))
+
+const cacheState = {
+  tab: 'cache' as CacheScopeTab,
+  loading: false,
+  scanned: false,
+  tabId: null as number | null,
+  pageUrl: '',
+  page: null as PageStorageScan | null,
+  pageError: '',
+  actionError: '',
+  confirm: null as CacheConfirm | null,
+  expanded: new Set<string>(),
+  scanSeq: 0,
+  ext: {
+    local: { available: true, entries: [], totalBytes: 0, error: '' } as ExtAreaState,
+    session: { available: false, entries: [], totalBytes: 0, error: '' } as ExtAreaState,
+  },
+}
+
+function cacheErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+function cachePageError(error: unknown): string {
+  const message = cacheErrorMessage(error)
+  if (/Cannot access|chrome:\/\/|cannot be scripted|extensions gallery|Web Store|Missing host permission|Permission/i.test(message)) {
+    return 'This page blocks script injection (browser-internal page, Web Store, PDF viewer, or missing host permission). Open a regular http(s) tab, then press Refresh.'
+  }
+  if (/No tab with id|tab.*closed|No active tab/i.test(message)) {
+    return 'The active tab is no longer available. Switch to a tab, then press Refresh.'
+  }
+  return `Could not read the active tab: ${message.slice(0, 180)}`
+}
+
+function cacheMutationError(error: unknown): string {
+  const message = cacheErrorMessage(error)
+  if (/Cannot access|chrome:\/\/|cannot be scripted|extensions gallery|Web Store|Missing host permission|Permission/i.test(message)) {
+    return 'This page blocks script injection or is no longer available. Reload the tab or switch to a regular http(s) page, then try again.'
+  }
+  if (/No tab with id|tab.*closed|No active tab/i.test(message)) {
+    return 'The active tab is no longer available. Press Refresh to rescan.'
+  }
+  return message.slice(0, 180)
+}
+
+function extensionStorageArea(name: ExtAreaName): ExtensionStorageArea | null {
+  if (name === 'local') return browser.storage.local as unknown as ExtensionStorageArea
+  const storage = browser.storage as unknown as { session?: ExtensionStorageArea }
+  return storage.session ?? null
+}
+
+async function loadExtensionArea(name: ExtAreaName): Promise<ExtAreaState> {
+  const area = extensionStorageArea(name)
+  if (!area) return { available: false, entries: [], totalBytes: 0, error: '' }
+  try {
+    const record = await area.get(null)
+    const entries = storageEntriesFromRecord(record ?? {})
+    return { available: true, entries, totalBytes: summarizeEntries(entries).totalBytes, error: '' }
+  } catch (error) {
+    return { available: true, entries: [], totalBytes: 0, error: cacheErrorMessage(error) }
+  }
+}
+
+function makeEl<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag)
+  if (className) node.className = className
+  if (text) node.textContent = text
+  return node
+}
+
+function cacheIcon(name: string, size = 13): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('width', String(size))
+  svg.setAttribute('height', String(size))
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('fill', 'none')
+  svg.setAttribute('stroke', 'currentColor')
+  svg.setAttribute('stroke-width', '2')
+  svg.setAttribute('stroke-linecap', 'round')
+  svg.setAttribute('stroke-linejoin', 'round')
+  svg.setAttribute('aria-hidden', 'true')
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use')
+  use.setAttribute('href', `#${name}`)
+  svg.append(use)
+  return svg
+}
+
+function setCacheText(node: Node, text: string): void {
+  if (node.textContent !== text) node.textContent = text
+}
+
+function cacheEntryId(scope: CacheEntryScope, key: string): string {
+  return `${scope}\u0000${key}`
+}
+
+function scopeTitle(scope: CacheEntryScope): string {
+  if (scope === 'local') return 'localStorage'
+  if (scope === 'session') return 'sessionStorage'
+  return scope === 'ext-local' ? 'storage.local' : 'storage.session'
+}
+
+function parseEntryScope(value: string | undefined): CacheEntryScope | null {
+  return value === 'local' || value === 'session' || value === 'ext-local' || value === 'ext-session' ? value : null
+}
+
+function extAreaName(scope: string | undefined): ExtAreaName | null {
+  if (scope === 'local' || scope === 'ext-local') return 'local'
+  if (scope === 'session' || scope === 'ext-session') return 'session'
+  return null
+}
+
+function sameConfirm(current: CacheConfirm | null, wanted: CacheConfirm): boolean {
+  if (!current || current.kind !== wanted.kind) return false
+  if ('scope' in wanted && (!('scope' in current) || current.scope !== wanted.scope)) return false
+  if ('key' in wanted && (!('key' in current) || current.key !== wanted.key)) return false
+  return true
+}
+
+function cacheBanner(kind: 'error' | 'warn' | 'info', text: string): HTMLElement {
+  const box = makeEl('div', `cache-banner is-${kind}`)
+  box.append(cacheIcon(kind === 'info' ? 'i-info' : 'i-alert', 13), makeEl('span', '', text))
+  return box
+}
+
+function cacheLoadingRow(): HTMLElement {
+  const row = makeEl('div', 'cache-loading')
+  const spinner = makeEl('span', 'cache-spinner')
+  spinner.setAttribute('aria-hidden', 'true')
+  row.append(spinner, makeEl('span', '', 'Scanning active tab and extension storage…'))
+  return row
+}
+
+function confirmRow(message: string, confirmLabel: string): HTMLElement {
+  const row = makeEl('div', 'cache-confirm')
+  row.append(makeEl('span', 'cache-confirm-text', message))
+  const actions = makeEl('div', 'cache-confirm-actions')
+  const confirm = makeEl('button', 'cache-btn is-danger-solid', confirmLabel)
+  confirm.type = 'button'
+  confirm.dataset.cacheAction = 'confirm'
+  const cancel = makeEl('button', 'cache-btn', 'Cancel')
+  cancel.type = 'button'
+  cancel.dataset.cacheAction = 'cancel'
+  actions.append(confirm, cancel)
+  row.append(actions)
+  return row
+}
+
+function cacheClearButton(label: string, action: string, scope?: string): HTMLButtonElement {
+  const button = makeEl('button', 'cache-btn is-danger')
+  button.type = 'button'
+  button.dataset.cacheAction = action
+  if (scope) button.dataset.scope = scope
+  button.append(cacheIcon('i-trash', 12), document.createTextNode(label))
+  return button
+}
+
+function cacheEntryText(scope: CacheEntryScope, key: string): string | null {
+  if (scope === 'local' || scope === 'session') {
+    const entry = cacheState.page?.[scope].entries.find((item) => item.key === key)
+    return entry ? entry.value : null
+  }
+  const name: ExtAreaName = scope === 'ext-local' ? 'local' : 'session'
+  const entry = cacheState.ext[name].entries.find((item) => item.key === key)
+  return entry ? entry.text : null
+}
+
+function buildValueCard(
+  entry: StorageEntry,
+  scope: CacheEntryScope,
+  confirmSpec: CacheConfirm,
+  truncated: boolean,
+): HTMLElement {
+  const id = cacheEntryId(scope, entry.key)
+  const expanded = cacheState.expanded.has(id)
+  const canExpand = needsExpansion(entry.text)
+  const label = entry.key === '' ? '(empty key)' : entry.key
+  const card = makeEl('div', 'cache-entry-card')
+  const head = makeEl('div', 'cache-entry-head')
+  const keyEl = makeEl('span', 'cache-entry-key', label)
+  keyEl.title = entry.key
+  const sizeEl = makeEl('span', 'cache-entry-size', formatByteSize(entry.size))
+  sizeEl.title = `${entry.size} bytes`
+  const del = makeEl('button', 'cache-icon-btn')
+  del.type = 'button'
+  del.title = `Delete ${label}`
+  del.setAttribute('aria-label', `Delete ${label}`)
+  del.dataset.cacheAction = 'ask-storage-delete'
+  del.dataset.scope = scope
+  del.dataset.key = entry.key
+  del.append(cacheIcon('i-trash', 13))
+  head.append(keyEl, sizeEl, del)
+  card.append(head)
+
+  if (expanded && canExpand) {
+    card.append(makeEl('pre', 'cache-value-full', entry.text))
+  } else {
+    const preview = makeEl('div', 'cache-value-preview', previewValue(entry.text))
+    if (!entry.text) preview.classList.add('is-empty')
+    card.append(preview)
+  }
+  if (truncated) card.append(makeEl('p', 'cache-hint', 'Value was cut off while reading (over 500,000 characters).'))
+
+  const tools = makeEl('div', 'cache-entry-tools')
+  if (canExpand) {
+    const toggle = makeEl('button', 'cache-mini-btn', expanded ? 'Hide full value' : 'Show full value')
+    toggle.type = 'button'
+    toggle.dataset.cacheAction = 'toggle-value'
+    toggle.dataset.scope = scope
+    toggle.dataset.key = entry.key
+    tools.append(toggle)
+  }
+  const copy = makeEl('button', 'cache-mini-btn', 'Copy')
+  copy.type = 'button'
+  copy.dataset.cacheAction = 'copy-value'
+  copy.dataset.scope = scope
+  copy.dataset.key = entry.key
+  tools.append(copy)
+  card.append(tools)
+
+  if (sameConfirm(cacheState.confirm, confirmSpec)) {
+    card.append(confirmRow(`Delete ${label} from ${scopeTitle(scope)}?`, 'Delete'))
+  }
+  return card
+}
+
+function buildCacheBlock(cache: PageStorageScan['caches']['caches'][number]): HTMLElement {
+  const block = makeEl('div', 'cache-block')
+  const head = makeEl('div', 'cache-block-head')
+  const titles = makeEl('div', 'cache-block-titles')
+  const label = cache.name === '' ? '(unnamed cache)' : cache.name
+  const name = makeEl('span', 'cache-name', label)
+  name.title = cache.name
+  const declared = summarizeEntries(cache.entries).totalBytes
+  const metaBits = [pluralize(cache.count, 'entry', 'entries')]
+  if (declared > 0) metaBits.push(`${formatByteSize(declared)} declared`)
+  if (cache.truncated) metaBits.push(`first ${cache.entries.length} shown`)
+  titles.append(name, makeEl('span', 'cache-meta', metaBits.join(' · ')))
+  const del = makeEl('button', 'cache-icon-btn')
+  del.type = 'button'
+  del.title = `Delete cache ${label}`
+  del.setAttribute('aria-label', `Delete cache ${label}`)
+  del.dataset.cacheAction = 'ask-cache-delete'
+  del.dataset.key = cache.name
+  del.append(cacheIcon('i-trash', 13))
+  head.append(titles, del)
+  block.append(head)
+  if (sameConfirm(cacheState.confirm, { kind: 'cache', key: cache.name })) {
+    block.append(confirmRow(`Delete cache ${label} and all its cached requests?`, 'Delete'))
+  }
+  if (!cache.entries.length) {
+    block.append(makeEl('p', 'cache-hint', 'No cached requests in this cache.'))
+    return block
+  }
+  const list = makeEl('ol', 'cache-entries')
+  for (const entry of cache.entries) {
+    const row = makeEl('li', 'cache-entry')
+    const methodText = (entry.method || 'GET').toUpperCase()
+    const method = makeEl('span', 'cache-method', methodText)
+    method.dataset.method = methodText
+    const url = makeEl('span', 'cache-url', entry.url)
+    url.title = entry.url
+    row.append(method, url)
+    if (entry.size > 0) row.append(makeEl('span', 'cache-entry-size', formatByteSize(entry.size)))
+    list.append(row)
+  }
+  block.append(list)
+  return block
+}
+
+function renderCacheStage(stage: HTMLElement): void {
+  if (cacheState.actionError) stage.append(cacheBanner('error', cacheState.actionError))
+  if (cacheState.pageError) {
+    stage.append(cacheBanner('warn', cacheState.pageError))
+    return
+  }
+  const page = cacheState.page
+  if (!page) {
+    stage.append(cacheBanner('info', 'Press Refresh to scan the active tab.'))
+    return
+  }
+  const result = page.caches
+  if (!result.supported) {
+    stage.append(cacheBanner('warn', result.error || 'Cache Storage is unavailable on this page.'))
+    return
+  }
+  if (result.error) {
+    stage.append(cacheBanner('error', `Cache Storage could not be read: ${result.error}`))
+    return
+  }
+  if (!result.caches.length) {
+    stage.append(cacheBanner('info', 'No Cache Storage caches for this origin.'))
+    return
+  }
+  if (sameConfirm(cacheState.confirm, { kind: 'cache-all' })) {
+    const origin = page.origin && page.origin !== 'null' ? page.origin : originOfUrl(page.url) || 'this origin'
+    stage.append(confirmRow(`Delete all ${pluralize(result.caches.length, 'cache')} for ${origin}?`, 'Clear all'))
+  } else {
+    const row = makeEl('div', 'cache-actions-row')
+    row.append(makeEl('span', 'cache-hint', 'Cache Storage for this origin'))
+    row.append(cacheClearButton('Clear all', 'ask-cache-clear'))
+    stage.append(row)
+  }
+  for (const cache of result.caches) stage.append(buildCacheBlock(cache))
+}
+
+function renderStorageStage(stage: HTMLElement, scope: ExtAreaName): void {
+  if (cacheState.actionError) stage.append(cacheBanner('error', cacheState.actionError))
+  if (cacheState.pageError) {
+    stage.append(cacheBanner('warn', cacheState.pageError))
+    return
+  }
+  const page = cacheState.page
+  if (!page) {
+    stage.append(cacheBanner('info', 'Press Refresh to scan the active tab.'))
+    return
+  }
+  const area = page[scope]
+  const storeName = scope === 'local' ? 'localStorage' : 'sessionStorage'
+  if (!area.supported) {
+    stage.append(cacheBanner('warn', area.error || `${storeName} is unavailable on this page.`))
+    return
+  }
+  if (area.error) {
+    stage.append(cacheBanner('error', `${storeName} could not be read: ${area.error}`))
+    return
+  }
+  const entries = storageEntriesFromPage(area.entries)
+  if (!entries.length) {
+    stage.append(cacheBanner('info', `${storeName} is empty for this origin.`))
+    return
+  }
+  if (sameConfirm(cacheState.confirm, { kind: 'page-clear', scope })) {
+    stage.append(confirmRow(`Clear all ${pluralize(entries.length, 'key')} from ${storeName} for this origin?`, 'Clear all'))
+  } else {
+    const row = makeEl('div', 'cache-actions-row')
+    row.append(makeEl('span', 'cache-hint', `${pluralize(entries.length, 'key')} in ${storeName}`))
+    row.append(cacheClearButton('Clear all', 'ask-storage-clear', scope))
+    stage.append(row)
+  }
+  const list = makeEl('div', 'cache-list')
+  entries.forEach((entry, index) => {
+    const truncated = area.entries[index]?.truncated === true
+    list.append(buildValueCard(entry, scope, { kind: 'page-item', scope, key: entry.key }, truncated))
+  })
+  stage.append(list)
+}
+
+function renderExtensionStage(stage: HTMLElement): void {
+  if (cacheState.actionError) stage.append(cacheBanner('error', cacheState.actionError))
+  stage.append(
+    cacheBanner(
+      'warn',
+      "This is MEA Toolkit's own extension storage (AI config and keys, chats, bookmarks, mail login, quick notes, capture state). Deleting it resets the toolkit, not the page.",
+    ),
+  )
+  for (const name of ['local', 'session'] as const) {
+    const area = cacheState.ext[name]
+    const storeName = name === 'local' ? 'storage.local' : 'storage.session'
+    const entryScope: CacheEntryScope = name === 'local' ? 'ext-local' : 'ext-session'
+    const block = makeEl('div', 'cache-block')
+    const head = makeEl('div', 'cache-block-head')
+    const titles = makeEl('div', 'cache-block-titles')
+    titles.append(makeEl('span', 'cache-name', storeName))
+    titles.append(
+      makeEl(
+        'span',
+        'cache-meta',
+        area.available ? `${pluralize(area.entries.length, 'key')} · ${formatByteSize(area.totalBytes)}` : 'Unavailable',
+      ),
+    )
+    head.append(titles)
+    block.append(head)
+
+    if (!area.available) {
+      block.append(makeEl('p', 'cache-hint', `${storeName} is not available in this browser.`))
+    } else if (area.error) {
+      block.append(cacheBanner('error', `${storeName} could not be read: ${area.error}`))
+    } else if (area.entries.length === 0) {
+      block.append(makeEl('p', 'cache-hint', 'No keys stored.'))
+    } else {
+      if (sameConfirm(cacheState.confirm, { kind: 'ext-clear', scope: name })) {
+        block.append(confirmRow(`Clear all ${pluralize(area.entries.length, 'key')} from ${storeName}?`, 'Clear all'))
+      } else {
+        const row = makeEl('div', 'cache-actions-row')
+        row.append(makeEl('span', 'cache-hint', `${pluralize(area.entries.length, 'key')} stored`))
+        row.append(cacheClearButton('Clear all', 'ask-storage-clear', entryScope))
+        block.append(row)
+      }
+      const list = makeEl('div', 'cache-list')
+      for (const entry of area.entries) {
+        list.append(buildValueCard(entry, entryScope, { kind: 'ext-item', scope: name, key: entry.key }, false))
+      }
+      block.append(list)
+    }
+    stage.append(block)
+  }
+}
+
+function cacheTabCount(tab: CacheScopeTab): string {
+  if (!cacheState.scanned) return '—'
+  if (tab === 'extension') {
+    if (!cacheState.ext.local.available && !cacheState.ext.session.available) return '—'
+    return String(cacheState.ext.local.entries.length + cacheState.ext.session.entries.length)
+  }
+  const page = cacheState.page
+  if (!page) return '—'
+  if (tab === 'cache') {
+    return page.caches.supported && !page.caches.error ? String(page.caches.caches.length) : '—'
+  }
+  const area = page[tab]
+  return area.supported && !area.error ? String(area.entries.length) : '—'
+}
+
+function cacheScopeSummary(tab: CacheScopeTab): { chip: string; size: string; sizeTitle: string } {
+  if (!cacheState.scanned) return { chip: cacheState.loading ? 'Scanning…' : 'Not scanned', size: '', sizeTitle: '' }
+  if (tab === 'extension') {
+    const local = cacheState.ext.local
+    const session = cacheState.ext.session
+    if (!local.available && !session.available) {
+      return { chip: 'Extension storage unavailable', size: '', sizeTitle: '' }
+    }
+    const summary = summarizeEntries([...local.entries, ...session.entries])
+    return {
+      chip: pluralize(summary.count, 'key'),
+      size: formatByteSize(summary.totalBytes),
+      sizeTitle: 'UTF-8 byte size of stored values',
+    }
+  }
+  const page = cacheState.page
+  if (!page) return { chip: 'Page unavailable', size: '', sizeTitle: '' }
+  if (tab === 'cache') {
+    const result = page.caches
+    if (!result.supported) return { chip: 'Cache Storage unavailable', size: '', sizeTitle: '' }
+    if (result.error) return { chip: 'Cache read failed', size: '', sizeTitle: '' }
+    const summary = summarizeCaches(result.caches)
+    return {
+      chip: `${pluralize(summary.cacheCount, 'cache')} · ${pluralize(summary.entryCount, 'request')}`,
+      size: summary.totalBytes > 0 ? `${formatByteSize(summary.totalBytes)} declared` : '',
+      sizeTitle: 'Sum of Content-Length response headers; response bodies are not downloaded',
+    }
+  }
+  const area = page[tab]
+  const storeName = tab === 'local' ? 'localStorage' : 'sessionStorage'
+  if (!area.supported || area.error) return { chip: `${storeName} unavailable`, size: '', sizeTitle: '' }
+  const summary = summarizeEntries(storageEntriesFromPage(area.entries))
+  return {
+    chip: pluralize(summary.count, 'key'),
+    size: formatByteSize(summary.totalBytes),
+    sizeTitle: 'UTF-8 byte size of stored values',
+  }
+}
+
+function renderCacheTarget(): void {
+  const url = cacheState.pageUrl
+  let origin = originOfUrl(url)
+  if (!origin && cacheState.page?.origin && cacheState.page.origin !== 'null') origin = cacheState.page.origin
+  if (!url) {
+    const label = cacheState.loading
+      ? 'Scanning…'
+      : cacheState.tabId == null
+        ? cacheState.scanned
+          ? 'No active tab'
+          : 'Not scanned'
+        : 'Restricted or untitled tab'
+    setCacheText(ui.cacheTargetOrigin, label)
+    ui.cacheTargetOrigin.title = ''
+    setCacheText(ui.cacheTargetUrl, '')
+    ui.cacheTargetUrl.title = ''
+  } else if (isRestrictedPageUrl(url)) {
+    setCacheText(ui.cacheTargetOrigin, origin ? `Restricted · ${origin}` : 'Restricted page')
+    ui.cacheTargetOrigin.title = url
+    setCacheText(ui.cacheTargetUrl, url)
+    ui.cacheTargetUrl.title = url
+  } else {
+    setCacheText(ui.cacheTargetOrigin, origin || 'Unknown origin')
+    ui.cacheTargetOrigin.title = origin
+    setCacheText(ui.cacheTargetUrl, url)
+    ui.cacheTargetUrl.title = url
+  }
+  const dotState = cacheState.loading ? 'loading' : cacheState.page ? 'ok' : cacheState.pageError ? 'warn' : 'idle'
+  ui.cacheTargetDot.dataset.state = dotState
+}
+
+function renderCacheTools(): void {
+  renderCacheTarget()
+  ui.cacheRefresh.disabled = cacheState.loading
+  ui.cacheRefresh.classList.toggle('loading', cacheState.loading)
+  setCacheText(ui.cacheRefreshLabel, cacheState.loading ? 'Scanning…' : 'Refresh')
+
+  for (const item of cacheTabItems) {
+    const selected = item.tab === cacheState.tab
+    item.button.setAttribute('aria-selected', String(selected))
+    item.button.tabIndex = selected ? 0 : -1
+    setCacheText(item.count, cacheTabCount(item.tab))
+  }
+  ui.cachePanel.setAttribute('aria-labelledby', `cache-tab-${cacheState.tab}`)
+
+  const summary = cacheScopeSummary(cacheState.tab)
+  setCacheText(ui.cacheScopeChip, summary.chip)
+  setCacheText(ui.cacheScopeSize, summary.size)
+  ui.cacheScopeSize.title = summary.sizeTitle
+  ui.cacheScopeSize.hidden = !summary.size
+
+  const stage = ui.cacheStage
+  if (cacheState.loading) {
+    stage.replaceChildren(cacheLoadingRow())
+    return
+  }
+  stage.replaceChildren()
+  if (cacheState.tab === 'cache') renderCacheStage(stage)
+  else if (cacheState.tab === 'local' || cacheState.tab === 'session') renderStorageStage(stage, cacheState.tab)
+  else renderExtensionStage(stage)
+}
+
+function setCacheTab(tab: CacheScopeTab, focus = false): void {
+  cacheState.tab = tab
+  cacheState.confirm = null
+  cacheState.actionError = ''
+  renderCacheTools()
+  if (focus) cacheTabItems.find((item) => item.tab === tab)?.button.focus()
+}
+
+async function refreshCacheTools(): Promise<void> {
+  const seq = ++cacheState.scanSeq
+  cacheState.loading = true
+  cacheState.confirm = null
+  cacheState.actionError = ''
+  cacheState.pageError = ''
+  renderCacheTools()
+
+  let tabId: number | null = null
+  let tabUrl = ''
+  try {
+    const [tab] = await browser.tabs.query({ active: true, currentWindow: true })
+    tabId = tab?.id ?? null
+    tabUrl = tab?.url ?? ''
+  } catch (error) {
+    if (seq !== cacheState.scanSeq) return
+    cacheState.loading = false
+    cacheState.scanned = true
+    cacheState.tabId = null
+    cacheState.pageUrl = ''
+    cacheState.page = null
+    cacheState.pageError = `Could not read the active tab: ${cacheErrorMessage(error)}`
+    renderCacheTools()
+    return
+  }
+  if (seq !== cacheState.scanSeq) return
+  cacheState.tabId = tabId
+  cacheState.pageUrl = tabUrl
+
+  const [localExt, sessionExt] = await Promise.all([loadExtensionArea('local'), loadExtensionArea('session')])
+  if (seq !== cacheState.scanSeq) return
+  cacheState.ext.local = localExt
+  cacheState.ext.session = sessionExt
+
+  cacheState.page = null
+  if (tabId == null) {
+    cacheState.pageError = 'No active tab found in this window.'
+  } else if (isRestrictedPageUrl(tabUrl)) {
+    cacheState.pageError = 'This browser-internal or restricted page cannot be inspected. Switch to a regular http(s) tab, then press Refresh.'
+  } else {
+    try {
+      const [result] = await browser.scripting.executeScript({ target: { tabId }, func: scanPageStorage })
+      if (seq !== cacheState.scanSeq) return
+      const value = result?.result as PageStorageScan | undefined
+      if (!value || typeof value !== 'object' || !value.caches || !value.local || !value.session) {
+        cacheState.pageError = 'The page did not return storage data. Press Refresh to try again.'
+      } else {
+        cacheState.page = value
+      }
+    } catch (error) {
+      if (seq !== cacheState.scanSeq) return
+      cacheState.pageError = cachePageError(error)
+    }
+  }
+  if (seq !== cacheState.scanSeq) return
+  cacheState.loading = false
+  cacheState.scanned = true
+  renderCacheTools()
+}
+
+async function confirmCacheAction(): Promise<void> {
+  const pending = cacheState.confirm
+  if (!pending) return
+  cacheState.confirm = null
+  cacheState.actionError = ''
+
+  if (pending.kind === 'cache-all' || pending.kind === 'cache') {
+    const tabId = cacheState.tabId
+    if (tabId == null) {
+      cacheState.actionError = 'No active tab to modify.'
+      renderCacheTools()
+      return
+    }
+    try {
+      if (pending.kind === 'cache') {
+        const [result] = await browser.scripting.executeScript({
+          target: { tabId },
+          func: deletePageCache,
+          args: [pending.key],
+        })
+        const out = result?.result as { ok?: boolean; error?: string } | undefined
+        if (!out?.ok) throw new Error(out?.error || 'The cache could not be deleted.')
+      } else {
+        const [result] = await browser.scripting.executeScript({ target: { tabId }, func: clearPageCaches })
+        const out = result?.result as { ok?: boolean; error?: string } | undefined
+        if (!out?.ok) throw new Error(out?.error || 'Caches could not be cleared.')
+      }
+    } catch (error) {
+      cacheState.actionError = `Cache change failed: ${cacheMutationError(error)}`
+      renderCacheTools()
+      return
+    }
+    await refreshCacheTools()
+    ui.cacheStatus.textContent = pending.kind === 'cache' ? 'Cache deleted.' : 'All caches cleared.'
+    return
+  }
+
+  if (pending.kind === 'page-clear' || pending.kind === 'page-item') {
+    const tabId = cacheState.tabId
+    if (tabId == null) {
+      cacheState.actionError = 'No active tab to modify.'
+      renderCacheTools()
+      return
+    }
+    const storeName = pending.scope === 'local' ? 'localStorage' : 'sessionStorage'
+    try {
+      if (pending.kind === 'page-clear') {
+        const [result] = await browser.scripting.executeScript({
+          target: { tabId },
+          func: clearPageStorage,
+          args: [pending.scope],
+        })
+        const out = result?.result as { ok?: boolean; error?: string } | undefined
+        if (!out?.ok) throw new Error(out?.error || `Could not clear ${storeName}.`)
+      } else {
+        const [result] = await browser.scripting.executeScript({
+          target: { tabId },
+          func: deletePageStorageItem,
+          args: [pending.scope, pending.key],
+        })
+        const out = result?.result as { ok?: boolean; error?: string } | undefined
+        if (!out?.ok) throw new Error(out?.error || `Could not delete the ${storeName} item.`)
+      }
+    } catch (error) {
+      cacheState.actionError = `Page storage change failed: ${cacheMutationError(error)}`
+      renderCacheTools()
+      return
+    }
+    await refreshCacheTools()
+    ui.cacheStatus.textContent = pending.kind === 'page-clear' ? `${storeName} cleared.` : 'Item deleted.'
+    return
+  }
+
+  const area = extensionStorageArea(pending.scope)
+  const storeName = pending.scope === 'local' ? 'storage.local' : 'storage.session'
+  if (!area) {
+    cacheState.actionError = `${storeName} is not available in this browser.`
+    renderCacheTools()
+    return
+  }
+  try {
+    if (pending.kind === 'ext-clear') await area.clear()
+    else await area.remove(pending.key)
+  } catch (error) {
+    cacheState.actionError = `Extension storage change failed: ${cacheErrorMessage(error)}`
+    renderCacheTools()
+    return
+  }
+  cacheState.ext[pending.scope] = await loadExtensionArea(pending.scope)
+  renderCacheTools()
+  ui.cacheStatus.textContent = pending.kind === 'ext-clear' ? `${storeName} cleared.` : 'Extension key deleted.'
+}
+
+async function copyCacheValue(button: HTMLButtonElement, scope: CacheEntryScope, key: string): Promise<void> {
+  const text = cacheEntryText(scope, key)
+  if (text == null) return
+  try {
+    await navigator.clipboard.writeText(text)
+    button.classList.add('done')
+    button.textContent = 'Copied'
+    ui.cacheStatus.textContent = 'Value copied to clipboard.'
+    window.setTimeout(() => {
+      if (!button.isConnected) return
+      button.classList.remove('done')
+      button.textContent = 'Copy'
+    }, 1200)
+  } catch {
+    cacheState.actionError = 'Clipboard is unavailable. Copy failed.'
+    renderCacheTools()
+  }
+}
+
+renderCacheTools()
 
 function removeShot(id: string): void {
   shots = shots.filter((shot) => shot.id !== id)
@@ -4846,6 +6141,135 @@ ui.itCounterInput.addEventListener('input', renderItCount)
 ui.itRandomGenerate.addEventListener('click', generateItString)
 ui.itRandomCopy.addEventListener('click', () => void copyItString())
 ui.itJsonOpenPage.addEventListener('click', () => void openJsonFormatterPage())
+ui.cacheRefresh.addEventListener('click', () => void refreshCacheTools())
+for (const item of cacheTabItems) {
+  item.button.addEventListener('click', () => setCacheTab(item.tab))
+}
+ui.cacheTabs.addEventListener('keydown', (event) => {
+  const current = cacheTabItems.findIndex((item) => item.button === document.activeElement)
+  if (current < 0) return
+  const last = cacheTabItems.length - 1
+  let next = -1
+  if (event.key === 'ArrowRight') next = current === last ? 0 : current + 1
+  else if (event.key === 'ArrowLeft') next = current === 0 ? last : current - 1
+  else if (event.key === 'Home') next = 0
+  else if (event.key === 'End') next = last
+  if (next < 0) return
+  event.preventDefault()
+  const target = cacheTabItems[next]
+  if (target) setCacheTab(target.tab, true)
+})
+ui.cacheStage.addEventListener('click', (event) => {
+  const target = event.target
+  if (!(target instanceof Element)) return
+  const button = target.closest<HTMLButtonElement>('button[data-cache-action]')
+  if (!button || button.disabled) return
+  const action = button.dataset.cacheAction ?? ''
+  const key = button.dataset.key
+  const scope = parseEntryScope(button.dataset.scope)
+  switch (action) {
+    case 'confirm':
+      void confirmCacheAction()
+      break
+    case 'cancel':
+      cacheState.confirm = null
+      renderCacheTools()
+      break
+    case 'ask-cache-clear':
+      cacheState.confirm = { kind: 'cache-all' }
+      cacheState.actionError = ''
+      renderCacheTools()
+      break
+    case 'ask-cache-delete':
+      if (key === undefined) return
+      cacheState.confirm = { kind: 'cache', key }
+      cacheState.actionError = ''
+      renderCacheTools()
+      break
+    case 'ask-storage-delete': {
+      if (!scope || key === undefined) return
+      cacheState.confirm =
+        scope === 'local' || scope === 'session'
+          ? { kind: 'page-item', scope, key }
+          : { kind: 'ext-item', scope: scope === 'ext-local' ? 'local' : 'session', key }
+      cacheState.actionError = ''
+      renderCacheTools()
+      break
+    }
+    case 'ask-storage-clear': {
+      const name = extAreaName(button.dataset.scope)
+      if (!name) return
+      cacheState.confirm =
+        scope === 'local' || scope === 'session'
+          ? { kind: 'page-clear', scope: scope }
+          : { kind: 'ext-clear', scope: name }
+      cacheState.actionError = ''
+      renderCacheTools()
+      break
+    }
+    case 'toggle-value': {
+      if (!scope || key === undefined) return
+      const id = cacheEntryId(scope, key)
+      if (cacheState.expanded.has(id)) cacheState.expanded.delete(id)
+      else cacheState.expanded.add(id)
+      renderCacheTools()
+      break
+    }
+    case 'copy-value': {
+      if (!scope || key === undefined) return
+      void copyCacheValue(button, scope, key)
+      break
+    }
+  }
+})
+for (const item of clockTabItems) {
+  item.button.addEventListener('click', () => setClockTab(item.tab))
+}
+ui.clockTabs.addEventListener('keydown', (event) => {
+  const current = clockTabItems.findIndex((item) => item.button === document.activeElement)
+  if (current < 0) return
+  const last = clockTabItems.length - 1
+  let next = -1
+  if (event.key === 'ArrowRight') next = current === last ? 0 : current + 1
+  else if (event.key === 'ArrowLeft') next = current === 0 ? last : current - 1
+  else if (event.key === 'Home') next = 0
+  else if (event.key === 'End') next = last
+  if (next < 0) return
+  event.preventDefault()
+  const target = clockTabItems[next]
+  if (target) setClockTab(target.tab, true)
+})
+ui.clockSwToggle.addEventListener('click', toggleStopwatch)
+ui.clockSwLap.addEventListener('click', lapStopwatch)
+ui.clockSwReset.addEventListener('click', resetStopwatch)
+ui.clockTimerToggle.addEventListener('click', toggleTimer)
+ui.clockTimerReset.addEventListener('click', resetTimer)
+for (const input of [ui.clockTimerHours, ui.clockTimerMinutes, ui.clockTimerSeconds]) {
+  input.addEventListener('input', applyTimerFields)
+  input.addEventListener('change', () => {
+    normalizeTimerFields()
+    applyTimerFields()
+  })
+}
+ui.clockPresets.addEventListener('click', (event) => {
+  if (!(event.target instanceof Element)) return
+  const button = event.target.closest<HTMLButtonElement>('[data-clock-preset]')
+  if (!button) return
+  setTimerPreset(Number(button.dataset.clockPreset))
+})
+ui.clockTimerSound.addEventListener('change', () => {
+  if (ui.clockTimerSound.checked) unlockClockAudio()
+})
+ui.clockDurationInput.addEventListener('input', renderDurationFormat)
+ui.clockDurationUnit.addEventListener('change', renderDurationFormat)
+ui.clockEpochInput.addEventListener('input', renderEpoch)
+ui.clockEpochUnit.addEventListener('change', renderEpoch)
+ui.clockEpochNow.addEventListener('click', fillEpochNow)
+ui.clockDurationCopy.addEventListener('click', () => void copyClockText(ui.clockDurationHms.textContent ?? '', ui.clockDurationCopy, 'Duration'))
+ui.clockDurationFullCopy.addEventListener('click', () => void copyClockText(ui.clockDurationFull.textContent ?? '', ui.clockDurationFullCopy, 'Stopwatch duration'))
+ui.clockEpochCopyLocal.addEventListener('click', () => void copyClockText(ui.clockEpochLocal.textContent ?? '', ui.clockEpochCopyLocal, 'Local time'))
+ui.clockEpochCopyUtc.addEventListener('click', () => void copyClockText(ui.clockEpochUtc.textContent ?? '', ui.clockEpochCopyUtc, 'UTC time'))
+ui.clockEpochCopyIso.addEventListener('click', () => void copyClockText(ui.clockEpochIso.textContent ?? '', ui.clockEpochCopyIso, 'ISO timestamp'))
 // Key events inside an embedded page stay in that document, so mirror Escape there.
 for (const frame of [ui.consoleFrame, ui.dokuFrame]) {
   frame.addEventListener('load', () => {
