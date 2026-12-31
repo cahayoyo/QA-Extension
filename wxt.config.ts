@@ -31,7 +31,7 @@ export default defineConfig({
   manifest: {
     name: 'MEA Toolkit',
     description: 'disini monrek disana monrek',
-    version: '1.7.3',
+    version: '1.7.4',
     permissions: [
       'storage',
       'unlimitedStorage',
