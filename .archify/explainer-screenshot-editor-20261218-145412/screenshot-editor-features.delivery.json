@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "916b8654-c1a5-48ea-9896-6e95d177b214",
+  "status": "current",
+  "command": "deliver",
+  "type": "explainer",
+  "input": "C:\\Users\\cahay\\Desktop\\IT\\[3]Developer\\QA-Extension\\.archify\\explainer-screenshot-editor-20261218-145412\\candidate.archify.md",
+  "output": "C:\\Users\\cahay\\Desktop\\IT\\[3]Developer\\QA-Extension\\reports\\screenshot-editor-features.html",
+  "specification": {
+    "sha256": "0b20b969acf852083d4b45a8b42b47f8101439fcabf86ad610c171a1330bb96c",
+    "bytes": 5719
+  },
+  "artifact": {
+    "sha256": "c3dded2b182d778d795b4b8ecd6613868dcf9b2831cd83bf0ec927f7b2bbaecf",
+    "bytes": 205359
+  },
+  "explainer": {
+    "preparedSha256": "7c012c300ec49d2ca8f3335ab029e604bc42efdd1f55db7ecc8d458e201a2e8f",
+    "dependencies": []
+  }
+}
