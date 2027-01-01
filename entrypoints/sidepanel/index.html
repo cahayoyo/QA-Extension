@@ -1025,11 +1025,24 @@
     </div>
 
     <div id="brand-jarvis" class="brand-group" hidden>
-    <details id="jarvis-ticket" class="ticket jarvis-ticket">
+    <details id="jarvis-ticket" class="ticket jarvis-ticket" aria-label="Jarvis Task">
       <summary aria-label="Jarvis Task">
-        <span class="summary-title">
-          <svg class="hdr-ico" aria-hidden="true"><use href="#i-layers" /></svg>
-          <span>Jarvis Task</span>
+        <span class="jarvis-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" focusable="false">
+            <defs>
+              <linearGradient id="jv-mark-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#fdba74" />
+                <stop offset=".52" stop-color="#f97316" />
+                <stop offset="1" stop-color="#c2410c" />
+              </linearGradient>
+            </defs>
+            <g fill="url(#jv-mark-grad)">
+              <circle cx="22" cy="3.3" r="2.1" />
+              <rect x="2.4" y="15" width="5.4" height="10.6" rx="2.7" />
+              <rect x="11" y="10.6" width="5.4" height="15" rx="2.7" />
+              <rect x="19.6" y="6" width="5.4" height="19.6" rx="2.7" />
+            </g>
+          </svg>
         </span>
         <span class="summary-side">
           <span id="jarvis-count" class="jarvis-count">
@@ -1039,145 +1052,636 @@
           <button id="jarvis-refresh" class="header-btn primary" type="button" aria-label="Get Data" title="Get Data">
             <svg class="jarvis-refresh-ico" aria-hidden="true"><use href="#i-refresh" /></svg>
             <span class="spinner" aria-hidden="true"></span>
-            <span>Get Data</span>
+            <span class="jarvis-refresh-text">Get Data</span>
           </button>
           <svg class="chev" aria-hidden="true"><use href="#i-chevron" /></svg>
         </span>
       </summary>
 
-      <div id="jarvis-status" class="jarvis-status" role="status"></div>
-      <div class="actions">
-        <button id="jarvis-open" class="primary" type="button" hidden>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <use href="#i-rocket" />
-          </svg>
-          Open Jarvis
-        </button>
-      </div>
+      <div class="jarvis-flow">
+        <div id="jarvis-status" class="jarvis-status" role="status" hidden></div>
+        <button id="jarvis-open" class="primary" type="button" hidden>Open Jarvis</button>
 
-      <div id="jarvis-user" class="jarvis-user" hidden>
-        <span id="jarvis-role" class="jarvis-role"></span>
-        <span id="jarvis-user-name" class="jarvis-user-name"></span>
-        <span id="jarvis-user-tag" class="jarvis-user-tag" hidden>
-          <svg class="jarvis-tag-ico" aria-hidden="true"><use href="#i-rocket" /></svg>
-          <span id="jarvis-user-tag-label"></span>
-        </span>
-      </div>
-
-      <div id="jarvis-progress" class="jarvis-progress" hidden>
-        <div class="jarvis-progress-head">
-          <span class="jarvis-progress-title">
-            <svg class="jarvis-progress-ico" aria-hidden="true"><use href="#i-chart" /></svg>
-            Progress
+        <div id="jarvis-user" class="jarvis-user" hidden>
+          <span id="jarvis-role" class="jarvis-role"></span>
+          <span id="jarvis-user-name" class="jarvis-user-name"></span>
+          <span id="jarvis-user-tag" class="jarvis-user-tag" hidden>
+            <svg class="jarvis-tag-ico" aria-hidden="true"><use href="#i-rocket" /></svg>
+            <span id="jarvis-user-tag-label"></span>
           </span>
-          <span id="jarvis-progress-label">0%</span>
         </div>
-        <div
-          id="jarvis-progress-track"
-          class="jarvis-progress-track"
-          role="progressbar"
-          aria-label="Progress task"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          aria-valuenow="0"
-        >
-          <div id="jarvis-progress-bar" class="jarvis-progress-bar"></div>
+
+        <div id="jarvis-progress" class="jarvis-progress" hidden>
+          <div class="jarvis-progress-head">
+            <span class="jarvis-progress-title">
+              <svg class="jarvis-progress-ico" aria-hidden="true"><use href="#i-chart" /></svg>
+              Progress
+            </span>
+            <span id="jarvis-progress-label">0%</span>
+          </div>
+          <div
+            id="jarvis-progress-track"
+            class="jarvis-progress-track"
+            role="progressbar"
+            aria-label="Progress task"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+          >
+            <div id="jarvis-progress-bar" class="jarvis-progress-bar"></div>
+          </div>
         </div>
-      </div>
 
-      <div id="jarvis-stats" class="jarvis-stats" hidden>
-        <div class="jarvis-stats-row">
-          <button class="jarvis-stat" type="button" data-tone="total" data-filter="total">
-            <svg class="jarvis-ico" aria-hidden="true"><use href="#i-layers" /></svg>
-            <strong data-stat="total">0</strong>
-            <span>Total Tasks</span>
+        <div id="jarvis-stats" class="jarvis-stats" hidden>
+          <!-- Hero: Total Tasks, spans both columns -->
+          <button class="jarvis-stat" type="button" data-tone="total" data-filter="total" aria-pressed="true" style="--i:0">
+            <span class="stat-edge" aria-hidden="true"></span>
+            <span class="hero-copy">
+              <strong data-stat="total">0</strong>
+              <span class="jarvis-stat-label">Total Tasks</span>
+            </span>
+            <span class="stat-art" aria-hidden="true">
+              <svg viewBox="0 0 120 78" focusable="false">
+                <defs>
+                  <linearGradient id="hs-tray-back" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#090d13" />
+                    <stop offset="1" stop-color="#161d27" />
+                  </linearGradient>
+                  <linearGradient id="hs-tray" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#4d596c" />
+                    <stop offset=".34" stop-color="#2c3544" />
+                    <stop offset="1" stop-color="#131922" />
+                  </linearGradient>
+                  <linearGradient id="hs-card-back" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#8a3515" />
+                    <stop offset=".55" stop-color="#472116" />
+                    <stop offset="1" stop-color="#21130f" />
+                  </linearGradient>
+                  <linearGradient id="hs-card-mid" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#5c3c2e" />
+                    <stop offset=".5" stop-color="#35241e" />
+                    <stop offset="1" stop-color="#1c1514" />
+                  </linearGradient>
+                  <linearGradient id="hs-paper" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#fff8ee" />
+                    <stop offset=".5" stop-color="#f4e2cd" />
+                    <stop offset="1" stop-color="#d5bca2" />
+                  </linearGradient>
+                  <linearGradient id="hs-band" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stop-color="#fdba74" />
+                    <stop offset=".45" stop-color="#f97316" />
+                    <stop offset="1" stop-color="#b8430b" />
+                  </linearGradient>
+                  <linearGradient id="hs-teal" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#99f6e4" />
+                    <stop offset=".5" stop-color="#2dd4bf" />
+                    <stop offset="1" stop-color="#0f766e" />
+                  </linearGradient>
+                  <linearGradient id="hs-amber" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#fde68a" />
+                    <stop offset=".5" stop-color="#f59e0b" />
+                    <stop offset="1" stop-color="#b45309" />
+                  </linearGradient>
+                  <linearGradient id="hs-blue" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#bfdbfe" />
+                    <stop offset=".5" stop-color="#60a5fa" />
+                    <stop offset="1" stop-color="#1d4ed8" />
+                  </linearGradient>
+                  <linearGradient id="hs-green" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#bbf7d0" />
+                    <stop offset=".45" stop-color="#4ade80" />
+                    <stop offset="1" stop-color="#15803d" />
+                  </linearGradient>
+                  <clipPath id="hs-paper-clip">
+                    <rect x="32" y="19" width="54" height="42" rx="7" />
+                  </clipPath>
+                </defs>
+
+                <ellipse cx="62" cy="70" rx="45" ry="6" fill="#000000" opacity=".36" />
+                <ellipse cx="62" cy="69" rx="29" ry="3.4" fill="#000000" opacity=".38" />
+
+                <!-- Tray cavity behind the cards -->
+                <rect x="21" y="55" width="78" height="15" rx="6" fill="url(#hs-tray-back)" stroke="rgba(255,255,255,.12)" stroke-width=".8" />
+                <ellipse cx="60" cy="58.5" rx="27" ry="3" fill="#05070a" opacity=".82" />
+
+                <!-- Back-left card -->
+                <g transform="rotate(-13 48 42)">
+                  <g class="hs-card--a">
+                    <rect x="25" y="22" width="43" height="36" rx="6" fill="url(#hs-card-back)" stroke="rgba(255,255,255,.26)" stroke-width=".9" />
+                    <rect x="31" y="27.6" width="15" height="3" rx="1.5" fill="rgba(253,186,116,.7)" />
+                    <rect x="31" y="35.2" width="29" height="2.2" rx="1.1" fill="rgba(255,255,255,.17)" />
+                    <rect x="31" y="40.2" width="21" height="2.2" rx="1.1" fill="rgba(255,255,255,.12)" />
+                    <circle cx="34" cy="49" r="3.6" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.2)" stroke-width=".7" />
+                  </g>
+                </g>
+
+                <!-- Back-right card -->
+                <g transform="rotate(12 73 42)">
+                  <g class="hs-card--b">
+                    <rect x="51" y="24" width="42" height="35" rx="6" fill="url(#hs-card-mid)" stroke="rgba(255,255,255,.22)" stroke-width=".9" />
+                    <rect x="57" y="29.4" width="13" height="3" rx="1.5" fill="rgba(203,213,225,.42)" />
+                    <rect x="57" y="36.8" width="27" height="2.2" rx="1.1" fill="rgba(255,255,255,.15)" />
+                    <rect x="57" y="41.8" width="18" height="2.2" rx="1.1" fill="rgba(255,255,255,.11)" />
+                  </g>
+                </g>
+
+                <!-- Colored status tabs peeking from the stack -->
+                <g transform="rotate(-7 93 29)">
+                  <rect x="84" y="25.4" width="18" height="7.2" rx="3.6" fill="url(#hs-teal)" stroke="rgba(255,255,255,.38)" stroke-width=".7" />
+                  <circle cx="97" cy="29" r="1.5" fill="#07100f" opacity=".62" />
+                </g>
+                <g transform="rotate(-1 94 38)">
+                  <rect x="85" y="34.4" width="18" height="7.2" rx="3.6" fill="url(#hs-amber)" stroke="rgba(255,255,255,.38)" stroke-width=".7" />
+                  <circle cx="98" cy="38" r="1.5" fill="#1a0f04" opacity=".55" />
+                </g>
+                <g transform="rotate(5 93 47)">
+                  <rect x="84" y="43.4" width="18" height="7.2" rx="3.6" fill="url(#hs-blue)" stroke="rgba(255,255,255,.38)" stroke-width=".7" />
+                  <circle cx="97" cy="47" r="1.5" fill="#081226" opacity=".6" />
+                </g>
+                <g transform="rotate(11 92 56)">
+                  <rect x="83" y="52.4" width="18" height="7.2" rx="3.6" fill="url(#hs-green)" stroke="rgba(255,255,255,.38)" stroke-width=".7" />
+                  <circle cx="96" cy="56" r="1.5" fill="#05170c" opacity=".62" />
+                </g>
+
+                <!-- Front card -->
+                <g transform="rotate(-3 60 40)">
+                  <g class="hs-card--front">
+                    <rect x="33.4" y="20.8" width="54" height="42" rx="7" fill="#000000" opacity=".34" />
+                    <rect x="32" y="19" width="54" height="42" rx="7" fill="url(#hs-paper)" stroke="rgba(255,255,255,.74)" stroke-width="1" />
+                    <g clip-path="url(#hs-paper-clip)">
+                      <rect x="32" y="19" width="54" height="12" fill="url(#hs-band)" />
+                      <path d="M34.5 21.8 H62" fill="none" stroke="rgba(255,255,255,.52)" stroke-width="1" stroke-linecap="round" />
+                      <path d="M32 31 H86" fill="none" stroke="rgba(85,28,7,.42)" stroke-width=".9" />
+                      <rect x="67.5" y="22.4" width="11" height="3.4" rx="1.7" fill="rgba(255,255,255,.4)" />
+                      <circle cx="82.2" cy="24.1" r="1.5" fill="rgba(255,255,255,.55)" />
+                    </g>
+                    <rect x="39" y="35.8" width="27" height="2.8" rx="1.4" fill="#7c543c" opacity=".74" />
+                    <rect x="39" y="41.2" width="18" height="2.2" rx="1.1" fill="#a17e66" opacity=".56" />
+                    <circle cx="42.6" cy="51" r="4.4" fill="url(#hs-green)" stroke="rgba(255,255,255,.72)" stroke-width=".8" />
+                    <path d="M40.4 51.1 L41.8 52.5 L44.9 49.2" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+                    <rect x="49" y="49.2" width="25" height="2.4" rx="1.2" fill="#8f6c55" opacity=".56" />
+                    <rect x="49" y="53.2" width="16" height="1.9" rx=".95" fill="#8f6c55" opacity=".4" />
+                  </g>
+                </g>
+
+                <!-- Tray front lip -->
+                <rect x="19" y="61.4" width="82" height="10.4" rx="4.6" fill="url(#hs-tray)" stroke="rgba(255,255,255,.2)" stroke-width=".8" />
+                <path d="M24.5 63.6 H95.5" fill="none" stroke="rgba(255,255,255,.34)" stroke-width="1" stroke-linecap="round" />
+                <rect x="53.5" y="65.4" width="15" height="2.2" rx="1.1" fill="#0a0e14" opacity=".72" />
+              </svg>
+            </span>
           </button>
-          <button class="jarvis-stat" type="button" data-tone="deploy" data-filter="deploy">
-            <svg class="jarvis-ico" aria-hidden="true"><use href="#i-upload" /></svg>
-            <strong data-stat="deploy">0</strong>
-            <span>Task to Deploy</span>
+
+          <!-- Task to Deploy (teal) -->
+          <button class="jarvis-stat" type="button" data-tone="deploy" data-filter="deploy" aria-pressed="false" style="--i:1">
+            <span class="stat-edge" aria-hidden="true"></span>
+            <span class="stat-top">
+              <strong data-stat="deploy">0</strong>
+              <span class="stat-art" aria-hidden="true">
+                <svg viewBox="0 0 72 64" focusable="false">
+                  <defs>
+                    <linearGradient id="dp-top" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0" stop-color="#b9d8d5" />
+                      <stop offset=".5" stop-color="#7eaaa6" />
+                      <stop offset="1" stop-color="#4a7d79" />
+                    </linearGradient>
+                    <linearGradient id="dp-left" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#1d716c" />
+                      <stop offset="1" stop-color="#0b3a39" />
+                    </linearGradient>
+                    <linearGradient id="dp-right" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#114b49" />
+                      <stop offset="1" stop-color="#082a2c" />
+                    </linearGradient>
+                    <linearGradient id="dp-tape" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0" stop-color="#fdba74" />
+                      <stop offset=".55" stop-color="#f97316" />
+                      <stop offset="1" stop-color="#b8430b" />
+                    </linearGradient>
+                    <linearGradient id="dp-body" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0" stop-color="#0d6b64" />
+                      <stop offset=".24" stop-color="#38cdbd" />
+                      <stop offset=".46" stop-color="#ccfbf1" />
+                      <stop offset=".64" stop-color="#2dd4bf" />
+                      <stop offset=".86" stop-color="#0f8b83" />
+                      <stop offset="1" stop-color="#0a4a46" />
+                    </linearGradient>
+                    <linearGradient id="dp-nose" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0" stop-color="#9a3412" />
+                      <stop offset=".28" stop-color="#fb923c" />
+                      <stop offset=".5" stop-color="#ffedd5" />
+                      <stop offset=".72" stop-color="#f97316" />
+                      <stop offset="1" stop-color="#8a2f0d" />
+                    </linearGradient>
+                    <linearGradient id="dp-fin" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#2dd4bf" />
+                      <stop offset="1" stop-color="#0e5a56" />
+                    </linearGradient>
+                    <linearGradient id="dp-band" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0" stop-color="#8a2f0d" />
+                      <stop offset=".34" stop-color="#f97316" />
+                      <stop offset=".55" stop-color="#fdba74" />
+                      <stop offset=".78" stop-color="#ea580c" />
+                      <stop offset="1" stop-color="#8a2f0d" />
+                    </linearGradient>
+                    <linearGradient id="dp-metal" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0" stop-color="#334155" />
+                      <stop offset=".45" stop-color="#cbd5e1" />
+                      <stop offset=".7" stop-color="#64748b" />
+                      <stop offset="1" stop-color="#1e293b" />
+                    </linearGradient>
+                    <linearGradient id="dp-flame" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#fff7ed" />
+                      <stop offset=".26" stop-color="#fde68a" />
+                      <stop offset=".56" stop-color="#fb923c" />
+                      <stop offset="1" stop-color="#dc2626" />
+                    </linearGradient>
+                    <linearGradient id="dp-nozzle" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#475569" />
+                      <stop offset="1" stop-color="#0f172a" />
+                    </linearGradient>
+                    <clipPath id="dp-body-clip">
+                      <path d="M36 5 C40.8 10.6 43.4 17 43.4 24.2 V33.8 C43.4 36.8 41 39 36 39 C31 39 28.6 36.8 28.6 33.8 V24.2 C28.6 17 31.2 10.6 36 5 Z" />
+                    </clipPath>
+                  </defs>
+
+                  <ellipse cx="36" cy="59.5" rx="23" ry="3.2" fill="#000000" opacity=".42" />
+
+                  <!-- Parcel launch pad -->
+                  <path d="M36 44.5 L58 50.4 L36 56.3 L14 50.4 Z" fill="url(#dp-top)" stroke="rgba(255,255,255,.42)" stroke-width=".8" stroke-linejoin="round" />
+                  <path d="M14 50.4 L36 56.3 V61.8 L14 55.9 Z" fill="url(#dp-left)" stroke="rgba(255,255,255,.17)" stroke-width=".8" stroke-linejoin="round" />
+                  <path d="M36 56.3 L58 50.4 V55.9 L36 61.8 Z" fill="url(#dp-right)" stroke="rgba(255,255,255,.14)" stroke-width=".8" stroke-linejoin="round" />
+                  <path d="M34.7 45 L37.3 45.7 V61.2 L34.7 60.5 Z" fill="url(#dp-tape)" stroke="rgba(255,255,255,.25)" stroke-width=".5" />
+                  <path d="M18 52.5 L27.2 55 L27.2 58.5 L18 56 Z" fill="rgba(236,254,255,.84)" stroke="rgba(255,255,255,.5)" stroke-width=".5" />
+                  <path d="M20 54.2 L25.2 55.6 M20 55.9 L24 57" fill="none" stroke="#0f5f5c" stroke-width=".7" stroke-linecap="round" opacity=".7" />
+                  <path d="M49.6 53.8 L54.4 52.4 M49.6 56.2 L53 55.2" fill="none" stroke="rgba(255,255,255,.34)" stroke-width=".8" stroke-linecap="round" />
+
+                  <g class="dp-rocket">
+                    <!-- Thruster flame -->
+                    <g class="dp-flame">
+                      <path d="M32.7 39.2 C31.8 42.6 33.4 45.6 36 48.8 C38.6 45.6 40.2 42.6 39.3 39.2 Z" fill="url(#dp-flame)" stroke="rgba(255,247,237,.35)" stroke-width=".5" />
+                      <path d="M34.3 39.2 C34 41.8 34.6 43.6 36 45.6 C37.4 43.6 38 41.8 37.7 39.2 Z" fill="#fff7ed" opacity=".9" />
+                    </g>
+                    <rect x="32.4" y="36.6" width="7.2" height="3.6" rx="1.4" fill="url(#dp-nozzle)" stroke="rgba(255,255,255,.24)" stroke-width=".6" />
+                    <!-- Fins -->
+                    <path d="M29.4 26.6 C25.4 29.4 23.8 33.2 24 38.6 L29.4 35.6 Z" fill="url(#dp-fin)" stroke="rgba(255,255,255,.3)" stroke-width=".7" stroke-linejoin="round" />
+                    <path d="M42.6 26.6 C46.6 29.4 48.2 33.2 48 38.6 L42.6 35.6 Z" fill="url(#dp-fin)" stroke="rgba(255,255,255,.3)" stroke-width=".7" stroke-linejoin="round" />
+                    <path d="M25.6 36.8 C25.6 33.6 26.4 31 28 28.8" fill="none" stroke="rgba(255,255,255,.5)" stroke-width=".9" stroke-linecap="round" />
+                    <path d="M46.4 36.8 C46.4 33.6 45.6 31 44 28.8" fill="none" stroke="rgba(255,255,255,.36)" stroke-width=".9" stroke-linecap="round" />
+                    <!-- Body -->
+                    <path d="M36 5 C40.8 10.6 43.4 17 43.4 24.2 V33.8 C43.4 36.8 41 39 36 39 C31 39 28.6 36.8 28.6 33.8 V24.2 C28.6 17 31.2 10.6 36 5 Z" fill="url(#dp-body)" stroke="rgba(255,255,255,.36)" stroke-width=".8" />
+                    <g clip-path="url(#dp-body-clip)">
+                      <rect x="26" y="4" width="20" height="12.2" fill="url(#dp-nose)" />
+                      <path d="M26 16.2 H46" fill="none" stroke="rgba(75,25,6,.55)" stroke-width=".8" />
+                      <path d="M26 17.2 H46" fill="none" stroke="rgba(255,255,255,.16)" stroke-width=".7" />
+                      <rect x="28" y="29.6" width="16" height="3.8" fill="url(#dp-band)" />
+                      <path d="M28 29.9 H44" fill="none" stroke="rgba(255,255,255,.3)" stroke-width=".6" />
+                    </g>
+                    <!-- Porthole -->
+                    <circle cx="36" cy="23" r="5.2" fill="url(#dp-metal)" stroke="rgba(255,255,255,.45)" stroke-width=".7" />
+                    <circle cx="36" cy="23" r="3.8" fill="#071a1f" stroke="rgba(0,0,0,.5)" stroke-width=".7" />
+                    <path d="M33.6 21.2 C34.3 20.2 35.2 19.7 36.3 19.6" fill="none" stroke="rgba(255,255,255,.82)" stroke-width=".9" stroke-linecap="round" />
+                    <path d="M34.6 25.3 C35.2 25.8 35.9 26.1 36.7 26.1" fill="none" stroke="rgba(94,234,212,.6)" stroke-width=".7" stroke-linecap="round" />
+                    <!-- Cylinder gloss -->
+                    <path d="M31.6 17.8 C30.8 21.2 30.5 25.4 30.6 29" fill="none" stroke="rgba(255,255,255,.62)" stroke-width="1.2" stroke-linecap="round" />
+                    <path d="M34.3 7.6 C33.4 9.7 32.7 11.6 32.3 13.6" fill="none" stroke="rgba(255,255,255,.72)" stroke-width=".85" stroke-linecap="round" />
+                  </g>
+                </svg>
+              </span>
+            </span>
+            <span class="jarvis-stat-label">Task to Deploy</span>
+          </button>
+
+          <!-- Waiting (amber) -->
+          <button class="jarvis-stat" type="button" data-tone="waiting" data-filter="waiting" aria-pressed="false" style="--i:2">
+            <span class="stat-edge" aria-hidden="true"></span>
+            <span class="stat-top">
+              <strong data-stat="waiting">0</strong>
+              <span class="stat-art" aria-hidden="true">
+                <svg viewBox="0 0 72 64" focusable="false">
+                  <defs>
+                    <linearGradient id="wt-cap" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#fef3c7" />
+                      <stop offset=".28" stop-color="#fbbf24" />
+                      <stop offset=".64" stop-color="#d97706" />
+                      <stop offset="1" stop-color="#78350f" />
+                    </linearGradient>
+                    <linearGradient id="wt-rod" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0" stop-color="#6b2f0b" />
+                      <stop offset=".45" stop-color="#fcd34d" />
+                      <stop offset=".66" stop-color="#d97706" />
+                      <stop offset="1" stop-color="#5b2409" />
+                    </linearGradient>
+                    <linearGradient id="wt-glass" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#ffffff" stop-opacity=".34" />
+                      <stop offset=".44" stop-color="#bae6fd" stop-opacity=".14" />
+                      <stop offset="1" stop-color="#ffffff" stop-opacity=".05" />
+                    </linearGradient>
+                    <linearGradient id="wt-sand" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#fef3c7" />
+                      <stop offset=".35" stop-color="#fcd34d" />
+                      <stop offset=".72" stop-color="#f59e0b" />
+                      <stop offset="1" stop-color="#b45309" />
+                    </linearGradient>
+                    <linearGradient id="wt-sand-top" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#fde68a" />
+                      <stop offset=".55" stop-color="#f59e0b" />
+                      <stop offset="1" stop-color="#92400e" />
+                    </linearGradient>
+                  </defs>
+
+                  <ellipse cx="36" cy="59" rx="19" ry="3" fill="#000000" opacity=".42" />
+
+                  <g class="wt-hourglass">
+                    <!-- Brass side rods -->
+                    <rect x="18.2" y="10.2" width="2.8" height="44" rx="1.4" fill="url(#wt-rod)" />
+                    <rect x="51" y="10.2" width="2.8" height="44" rx="1.4" fill="url(#wt-rod)" />
+                    <path d="M19.1 12.4 V51.6" fill="none" stroke="rgba(255,255,255,.45)" stroke-width=".6" stroke-linecap="round" />
+                    <path d="M51.9 12.4 V51.6" fill="none" stroke="rgba(255,255,255,.28)" stroke-width=".6" stroke-linecap="round" />
+
+                    <!-- Glass bulbs -->
+                    <path d="M24.2 14.6 C24.2 20.4 30.6 23.4 34.1 29.2 L34.7 32.6 H37.3 L37.9 29.2 C41.4 23.4 47.8 20.4 47.8 14.6 Z" fill="url(#wt-glass)" stroke="rgba(226,238,248,.66)" stroke-width=".9" stroke-linejoin="round" />
+                    <path d="M34.7 31.4 L34.1 34.8 C30.6 40.6 24.2 43.6 24.2 49.4 H47.8 C47.8 43.6 41.4 40.6 37.9 34.8 L37.3 31.4 Z" fill="url(#wt-glass)" stroke="rgba(226,238,248,.66)" stroke-width=".9" stroke-linejoin="round" />
+
+                    <!-- Top sand -->
+                    <path d="M29.6 27 C32.5 25.2 39.5 25.2 42.4 27 C40.8 29.2 38.2 30.3 37.2 32.4 H34.8 C33.8 30.3 31.2 29.2 29.6 27 Z" fill="url(#wt-sand-top)" opacity=".97" />
+                    <path d="M31.8 26.5 C33.6 25.8 38.4 25.8 40.2 26.5" fill="none" stroke="rgba(255,255,255,.58)" stroke-width=".8" stroke-linecap="round" />
+
+                    <!-- Falling stream and grains -->
+                    <path class="wt-stream" d="M36 32.2 V45.2" fill="none" stroke="#fde68a" stroke-width="1.2" stroke-linecap="round" opacity=".55" />
+                    <circle class="wt-grain wt-grain--1" cx="36" cy="33.6" r=".95" fill="#fef3c7" />
+                    <circle class="wt-grain wt-grain--2" cx="36" cy="36.2" r=".8" fill="#fcd34d" />
+                    <circle class="wt-grain wt-grain--3" cx="36" cy="38.8" r=".85" fill="#fde68a" />
+
+                    <!-- Bottom sand mound -->
+                    <path d="M25.8 49.2 C28.8 46.5 32 44.9 36 44.9 C40 44.9 43.2 46.5 46.2 49.2 Z" fill="url(#wt-sand)" />
+                    <path d="M29.4 47.2 C31.4 45.6 33.6 45.1 36 45.1 C38.4 45.1 40.6 45.6 42.6 47.2" fill="none" stroke="rgba(255,255,255,.4)" stroke-width=".7" stroke-linecap="round" />
+                    <path d="M38.2 47.4 C40.6 47.9 43 48.9 45.2 50.1" fill="none" stroke="rgba(120,53,15,.4)" stroke-width=".8" stroke-linecap="round" />
+
+                    <!-- Glass highlights + neck collar -->
+                    <path d="M27.4 17.4 C27.6 20.2 30.4 22.2 33.2 25.8" fill="none" stroke="rgba(255,255,255,.62)" stroke-width="1.1" stroke-linecap="round" />
+                    <path d="M27.4 46.6 C29 43.8 31.4 41.8 33.6 39.2" fill="none" stroke="rgba(255,255,255,.36)" stroke-width=".9" stroke-linecap="round" />
+                    <path d="M45.4 17.8 C45 20 43 21.8 41.2 23.8" fill="none" stroke="rgba(255,255,255,.22)" stroke-width=".8" stroke-linecap="round" />
+                    <rect x="33.4" y="30.8" width="5.2" height="2.2" rx="1.1" fill="rgba(255,255,255,.28)" stroke="rgba(255,255,255,.55)" stroke-width=".6" />
+
+                    <!-- Brass caps -->
+                    <rect x="15" y="7.6" width="42" height="7" rx="3.5" fill="url(#wt-cap)" stroke="rgba(255,255,255,.42)" stroke-width=".8" />
+                    <path d="M19 9.6 H47" fill="none" stroke="rgba(255,255,255,.55)" stroke-width=".9" stroke-linecap="round" />
+                    <circle cx="21" cy="11.2" r="1" fill="#5b2b0a" opacity=".5" />
+                    <circle cx="51" cy="11.2" r="1" fill="#5b2b0a" opacity=".5" />
+
+                    <rect x="15" y="49.2" width="42" height="7.2" rx="3.6" fill="url(#wt-cap)" stroke="rgba(255,255,255,.4)" stroke-width=".8" />
+                    <path d="M19 50.8 H47" fill="none" stroke="rgba(255,255,255,.52)" stroke-width=".9" stroke-linecap="round" />
+                    <path d="M18.6 55.2 H52.4" fill="none" stroke="rgba(60,20,4,.55)" stroke-width="1" stroke-linecap="round" opacity=".55" />
+                    <circle cx="21" cy="52.8" r="1" fill="#5b2b0a" opacity=".5" />
+                    <circle cx="51" cy="52.8" r="1" fill="#5b2b0a" opacity=".5" />
+                  </g>
+                </svg>
+              </span>
+            </span>
+            <span class="jarvis-stat-label">Waiting</span>
+          </button>
+
+          <!-- Ongoing (blue) -->
+          <button class="jarvis-stat" type="button" data-tone="ongoing" data-filter="ongoing" aria-pressed="false" style="--i:3">
+            <span class="stat-edge" aria-hidden="true"></span>
+            <span class="stat-top">
+              <strong data-stat="ongoing">0</strong>
+              <span class="stat-art" aria-hidden="true">
+                <svg viewBox="0 0 72 64" focusable="false">
+                  <defs>
+                    <linearGradient id="og-edge" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#1e3a8a" />
+                      <stop offset="1" stop-color="#070d1a" />
+                    </linearGradient>
+                    <linearGradient id="og-bezel" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#93c5fd" />
+                      <stop offset=".26" stop-color="#3b82f6" />
+                      <stop offset=".62" stop-color="#1d4ed8" />
+                      <stop offset="1" stop-color="#101c3a" />
+                    </linearGradient>
+                    <linearGradient id="og-face" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#17284d" />
+                      <stop offset=".5" stop-color="#0c172c" />
+                      <stop offset="1" stop-color="#070d18" />
+                    </linearGradient>
+                    <linearGradient id="og-play" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#bfdbfe" />
+                      <stop offset=".34" stop-color="#60a5fa" />
+                      <stop offset=".7" stop-color="#2563eb" />
+                      <stop offset="1" stop-color="#1e3a8a" />
+                    </linearGradient>
+                    <linearGradient id="og-arc" x1="16" y1="12" x2="52" y2="50" gradientUnits="userSpaceOnUse">
+                      <stop offset="0" stop-color="#dbeafe" />
+                      <stop offset=".55" stop-color="#93c5fd" />
+                      <stop offset="1" stop-color="#3b82f6" />
+                    </linearGradient>
+                  </defs>
+
+                  <ellipse cx="36" cy="59.2" rx="22" ry="3.2" fill="#000000" opacity=".42" />
+
+                  <!-- 3D side wall, then the brushed blue bezel face -->
+                  <circle cx="36" cy="33.2" r="25.2" fill="url(#og-edge)" />
+                  <circle cx="36" cy="31.4" r="25" fill="url(#og-bezel)" stroke="rgba(255,255,255,.42)" stroke-width="1" />
+                  <path d="M14.6 25.4 C17.2 15.2 26.2 7.4 37.6 7.05" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.2" stroke-linecap="round" />
+                  <path d="M12.4 39.4 C16.2 48 24.8 54.2 35 55.2" fill="none" stroke="rgba(5,10,25,.45)" stroke-width="1.4" stroke-linecap="round" />
+
+                  <!-- Rotating tick ring + sweep arc -->
+                  <g class="og-ring">
+                    <circle cx="36" cy="31.4" r="21.6" fill="none" stroke="rgba(219,234,254,.62)" stroke-width="2.4" stroke-dasharray="2.3 9.01" stroke-linecap="round" />
+                    <circle cx="36" cy="31.4" r="21.6" fill="none" stroke="url(#og-arc)" stroke-width="3" stroke-dasharray="28 107.72" stroke-linecap="round" />
+                  </g>
+
+                  <!-- Recessed dial face -->
+                  <circle cx="36" cy="31.4" r="17.2" fill="url(#og-face)" stroke="rgba(255,255,255,.18)" stroke-width="1" />
+                  <circle cx="36" cy="31.4" r="16.2" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="1" />
+                  <path d="M21.8 24 C24.6 18.6 29.8 15.6 35.6 15.5" fill="none" stroke="rgba(255,255,255,.22)" stroke-width=".8" stroke-linecap="round" />
+
+                  <!-- Play dial -->
+                  <g class="og-play">
+                    <circle cx="36" cy="32.6" r="11.4" fill="#0a1c44" />
+                    <circle cx="36" cy="31.4" r="11.4" fill="url(#og-play)" stroke="rgba(255,255,255,.55)" stroke-width=".9" />
+                    <path d="M27.6 28 C29.2 24.4 32.6 22.1 36.3 21.9" fill="none" stroke="rgba(255,255,255,.56)" stroke-width="1.4" stroke-linecap="round" />
+                    <circle cx="29.7" cy="25.1" r=".85" fill="#ffffff" opacity=".72" />
+                    <path d="M33.2 26.8 L42.4 32.2 L33.2 37.6 Z" fill="rgba(7,17,42,.45)" stroke="rgba(7,17,42,.45)" stroke-width="1.6" stroke-linejoin="round" />
+                    <path d="M33.2 25.3 L42.4 31.4 L33.2 37.5 Z" fill="#f8fbff" stroke="#f8fbff" stroke-width="1.8" stroke-linejoin="round" />
+                  </g>
+                </svg>
+              </span>
+            </span>
+            <span class="jarvis-stat-label">Ongoing</span>
+          </button>
+
+          <!-- Done (green) -->
+          <button class="jarvis-stat" type="button" data-tone="done" data-filter="done" aria-pressed="false" style="--i:4">
+            <span class="stat-edge" aria-hidden="true"></span>
+            <span class="stat-top">
+              <strong data-stat="done">0</strong>
+              <span class="stat-art" aria-hidden="true">
+                <svg viewBox="0 0 72 64" focusable="false">
+                  <defs>
+                    <linearGradient id="dn-paper" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#f7fff9" />
+                      <stop offset=".46" stop-color="#d7f8e5" />
+                      <stop offset="1" stop-color="#a7edc6" />
+                    </linearGradient>
+                    <linearGradient id="dn-clip" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#f1f5f9" />
+                      <stop offset=".5" stop-color="#94a3b8" />
+                      <stop offset="1" stop-color="#475569" />
+                    </linearGradient>
+                    <linearGradient id="dn-box" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#86efac" />
+                      <stop offset="1" stop-color="#15803d" />
+                    </linearGradient>
+                    <linearGradient id="dn-side" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#15803d" />
+                      <stop offset="1" stop-color="#052e16" />
+                    </linearGradient>
+                    <linearGradient id="dn-stamp" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#bbf7d0" />
+                      <stop offset=".3" stop-color="#4ade80" />
+                      <stop offset=".68" stop-color="#16a34a" />
+                      <stop offset="1" stop-color="#166534" />
+                    </linearGradient>
+                    <linearGradient id="dn-handle" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0" stop-color="#14532d" />
+                      <stop offset=".44" stop-color="#22c55e" />
+                      <stop offset=".64" stop-color="#86efac" />
+                      <stop offset="1" stop-color="#166534" />
+                    </linearGradient>
+                    <linearGradient id="dn-knob" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#d1fae5" />
+                      <stop offset=".34" stop-color="#4ade80" />
+                      <stop offset=".74" stop-color="#16a34a" />
+                      <stop offset="1" stop-color="#14532d" />
+                    </linearGradient>
+                  </defs>
+
+                  <ellipse cx="36" cy="59.4" rx="23" ry="3.2" fill="#000000" opacity=".42" />
+
+                  <!-- Checklist clipboard -->
+                  <g transform="rotate(-6 29 35)">
+                    <rect x="15.6" y="12.8" width="32" height="42" rx="5" fill="#000000" opacity=".34" />
+                    <rect x="14" y="11" width="32" height="42" rx="5" fill="url(#dn-paper)" stroke="rgba(255,255,255,.82)" stroke-width=".9" />
+                    <rect x="15.6" y="12.6" width="28.8" height="38.8" rx="3.8" fill="none" stroke="rgba(20,83,45,.15)" stroke-width=".7" />
+                    <path d="M18.4 14.6 H30.4" fill="none" stroke="rgba(255,255,255,.8)" stroke-width=".9" stroke-linecap="round" />
+
+                    <!-- Metal clip -->
+                    <rect x="24" y="7.8" width="12" height="7" rx="2.6" fill="url(#dn-clip)" stroke="rgba(255,255,255,.55)" stroke-width=".7" />
+                    <path d="M26.4 9.6 H33.2" fill="none" stroke="rgba(255,255,255,.7)" stroke-width=".8" stroke-linecap="round" />
+                    <circle cx="30" cy="11.6" r="1.2" fill="#1e293b" opacity=".55" />
+
+                    <!-- Header -->
+                    <rect x="19" y="18.2" width="15.5" height="2.6" rx="1.3" fill="#15803d" opacity=".82" />
+                    <rect x="36" y="18.2" width="5" height="2.6" rx="1.3" fill="#16a34a" opacity=".32" />
+
+                    <!-- Row 1 -->
+                    <rect x="19" y="25.2" width="5.4" height="5.4" rx="1.6" fill="url(#dn-box)" stroke="rgba(255,255,255,.5)" stroke-width=".5" />
+                    <path d="M20.3 28 L22 29.7 L24 26.9" fill="none" stroke="#ffffff" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" />
+                    <rect x="27.4" y="26.8" width="13.4" height="2.2" rx="1.1" fill="#14532d" opacity=".46" />
+
+                    <!-- Row 2 -->
+                    <rect x="19" y="32.6" width="5.4" height="5.4" rx="1.6" fill="url(#dn-box)" stroke="rgba(255,255,255,.5)" stroke-width=".5" />
+                    <path d="M20.3 35.4 L22 37.1 L24 34.3" fill="none" stroke="#ffffff" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" />
+                    <rect x="27.4" y="34.2" width="10.4" height="2.2" rx="1.1" fill="#14532d" opacity=".46" />
+
+                    <!-- Row 3 (still open) -->
+                    <rect x="19" y="40" width="5.4" height="5.4" rx="1.6" fill="rgba(20,83,45,.08)" stroke="#15803d" stroke-width=".8" opacity=".55" />
+                    <rect x="27.4" y="41.6" width="12" height="2.2" rx="1.1" fill="#14532d" opacity=".34" />
+                  </g>
+
+                  <!-- Check stamp -->
+                  <g transform="rotate(8 48 43)">
+                    <ellipse cx="48.6" cy="49.2" rx="14" ry="5.6" fill="#000000" opacity=".32" />
+                    <g class="dn-stamp">
+                      <!-- Handle stem and knob -->
+                      <rect x="45.1" y="24" width="5.8" height="11" rx="2.9" fill="url(#dn-handle)" stroke="rgba(255,255,255,.26)" stroke-width=".6" />
+                      <path d="M46.6 26 V32.2" fill="none" stroke="rgba(255,255,255,.58)" stroke-width=".8" stroke-linecap="round" />
+                      <ellipse cx="48" cy="21.6" rx="9.2" ry="5.8" fill="url(#dn-knob)" stroke="rgba(255,255,255,.45)" stroke-width=".8" />
+                      <path d="M41.6 19.8 C43.4 17.2 48.8 16.2 52.6 17.6" fill="none" stroke="rgba(255,255,255,.66)" stroke-width="1" stroke-linecap="round" />
+                      <ellipse cx="48" cy="25.2" rx="7.6" ry="2.3" fill="#052e16" opacity=".42" />
+
+                      <!-- Stamp face -->
+                      <circle cx="48" cy="44.2" r="13.2" fill="url(#dn-side)" />
+                      <circle cx="48" cy="42.2" r="13.2" fill="url(#dn-stamp)" stroke="rgba(255,255,255,.55)" stroke-width="1" />
+                      <path d="M37.4 38.2 C39.8 32.7 45.6 29.4 51.1 29.55" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.2" stroke-linecap="round" />
+                      <circle cx="48" cy="42.2" r="11.5" fill="none" stroke="rgba(255,255,255,.2)" stroke-width=".7" />
+                      <circle cx="48" cy="42.2" r="10.9" fill="none" stroke="rgba(6,58,30,.4)" stroke-width=".9" stroke-dasharray="1.3 2.1" />
+                      <path d="M42.8 43.2 L46.6 47 L54 38.3" fill="none" stroke="rgba(5,46,22,.35)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                      <path d="M42.8 42.4 L46.6 46.2 L54 37.5" fill="none" stroke="#f8fffb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                    </g>
+                  </g>
+                </svg>
+              </span>
+            </span>
+            <span class="jarvis-stat-label">Done</span>
           </button>
         </div>
-        <div class="jarvis-stats-row">
-          <button class="jarvis-stat" type="button" data-tone="waiting" data-filter="waiting">
-            <svg class="jarvis-ico" aria-hidden="true"><use href="#i-clock" /></svg>
-            <strong data-stat="waiting">0</strong>
-            <span>Waiting</span>
+
+        <div id="jarvis-subfilters" class="jarvis-subfilters" role="group" aria-label="Filter by status" hidden>
+          <button class="pill jarvis-pill" type="button" data-status="to_do" aria-pressed="false">
+            <svg class="jarvis-pico" aria-hidden="true"><use href="#i-circle" /></svg>
+            To Do
           </button>
-          <button class="jarvis-stat" type="button" data-tone="ongoing" data-filter="ongoing">
-            <svg class="jarvis-ico" aria-hidden="true"><use href="#i-play" /></svg>
-            <strong data-stat="ongoing">0</strong>
-            <span>Ongoing</span>
+          <button class="pill jarvis-pill" type="button" data-status="code_review" aria-pressed="false">
+            <svg class="jarvis-pico" aria-hidden="true"><use href="#i-code" /></svg>
+            Code Review
           </button>
-          <button class="jarvis-stat" type="button" data-tone="done" data-filter="done">
-            <svg class="jarvis-ico" aria-hidden="true"><use href="#i-check" /></svg>
-            <strong data-stat="done">0</strong>
-            <span>Done</span>
+          <button class="pill jarvis-pill" type="button" data-status="ready_qa" aria-pressed="false">
+            <svg class="jarvis-pico" aria-hidden="true"><use href="#i-flask" /></svg>
+            Ready QA
+          </button>
+          <button class="pill jarvis-pill" type="button" data-status="waiting_for_acceptance" aria-pressed="false">
+            <svg class="jarvis-pico" aria-hidden="true"><use href="#i-clock" /></svg>
+            WFA
+          </button>
+          <button class="pill jarvis-pill" type="button" data-status="in_progress" aria-pressed="false">
+            <svg class="jarvis-pico" aria-hidden="true"><use href="#i-play" /></svg>
+            In Progress
+          </button>
+          <button class="pill jarvis-pill" type="button" data-status="qa_testing" aria-pressed="false">
+            <svg class="jarvis-pico" aria-hidden="true"><use href="#i-search" /></svg>
+            QA Testing
+          </button>
+          <button class="pill jarvis-pill" type="button" data-status="waiting_for_deployment" aria-pressed="false">
+            <svg class="jarvis-pico" aria-hidden="true"><use href="#i-upload" /></svg>
+            WFD
+          </button>
+          <button class="pill jarvis-pill" type="button" data-status="done" aria-pressed="false">
+            <svg class="jarvis-pico" aria-hidden="true"><use href="#i-check" /></svg>
+            Done
+          </button>
+          <button class="pill jarvis-pill" type="button" data-status="closed" aria-pressed="false">
+            <svg class="jarvis-pico" aria-hidden="true"><use href="#i-check" /></svg>
+            Closed
           </button>
         </div>
-      </div>
 
-      <div id="jarvis-subfilters" class="jarvis-subfilters" hidden>
-        <button class="pill jarvis-pill" type="button" data-status="to_do" aria-pressed="false">
-          <svg class="jarvis-pico" aria-hidden="true"><use href="#i-circle" /></svg>
-          To Do
-        </button>
-        <button class="pill jarvis-pill" type="button" data-status="code_review" aria-pressed="false">
-          <svg class="jarvis-pico" aria-hidden="true"><use href="#i-code" /></svg>
-          Code Review
-        </button>
-        <button class="pill jarvis-pill" type="button" data-status="ready_qa" aria-pressed="false">
-          <svg class="jarvis-pico" aria-hidden="true"><use href="#i-flask" /></svg>
-          Ready QA
-        </button>
-        <button class="pill jarvis-pill" type="button" data-status="waiting_for_acceptance" aria-pressed="false">
-          <svg class="jarvis-pico" aria-hidden="true"><use href="#i-clock" /></svg>
-          WFA
-        </button>
-        <button class="pill jarvis-pill" type="button" data-status="in_progress" aria-pressed="false">
-          <svg class="jarvis-pico" aria-hidden="true"><use href="#i-play" /></svg>
-          In Progress
-        </button>
-        <button class="pill jarvis-pill" type="button" data-status="qa_testing" aria-pressed="false">
-          <svg class="jarvis-pico" aria-hidden="true"><use href="#i-search" /></svg>
-          QA Testing
-        </button>
-        <button class="pill jarvis-pill" type="button" data-status="waiting_for_deployment" aria-pressed="false">
-          <svg class="jarvis-pico" aria-hidden="true"><use href="#i-upload" /></svg>
-          WFD
-        </button>
-        <button class="pill jarvis-pill" type="button" data-status="done" aria-pressed="false">
-          <svg class="jarvis-pico" aria-hidden="true"><use href="#i-check" /></svg>
-          Done
-        </button>
-        <button class="pill jarvis-pill" type="button" data-status="closed" aria-pressed="false">
-          <svg class="jarvis-pico" aria-hidden="true"><use href="#i-check" /></svg>
-          Closed
+        <label id="jarvis-search-wrap" class="jarvis-search-wrap" hidden>
+          <svg class="jarvis-search-ico" aria-hidden="true"><use href="#i-search" /></svg>
+          <input
+            id="jarvis-search"
+            class="jarvis-search"
+            type="search"
+            placeholder="Search key or ticket title"
+            aria-label="Search Jarvis tasks"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </label>
+
+        <div id="jarvis-empty" class="jarvis-empty" role="status" hidden>
+          <svg class="jarvis-empty-ico" aria-hidden="true"><use href="#i-info" /></svg>
+          <span id="jarvis-empty-text"></span>
+        </div>
+
+        <div id="jarvis-list" class="jarvis-list"></div>
+        <button id="jarvis-load-all" class="jarvis-load-all" type="button" aria-expanded="false" hidden>
+          <svg class="jarvis-load-all-ico" aria-hidden="true"><use href="#i-chevron" /></svg>
+          <span id="jarvis-load-all-label">Load All Tasks</span>
         </button>
       </div>
-
-      <label id="jarvis-search-wrap" class="jarvis-search-wrap" hidden>
-        <svg class="jarvis-search-ico" aria-hidden="true"><use href="#i-search" /></svg>
-        <input
-          id="jarvis-search"
-          class="jarvis-search"
-          type="search"
-          placeholder="Search key or ticket title"
-          aria-label="Search Jarvis tasks"
-          autocomplete="off"
-        />
-      </label>
-
-      <div id="jarvis-empty" class="jarvis-empty" hidden>
-        <svg class="jarvis-empty-ico" aria-hidden="true"><use href="#i-info" /></svg>
-        <span id="jarvis-empty-text"></span>
-      </div>
-
-      <div id="jarvis-list" class="jarvis-list"></div>
-      <button id="jarvis-load-all" class="jarvis-load-all" type="button" hidden>
-        <svg class="jarvis-load-all-ico" aria-hidden="true"><use href="#i-chevron" /></svg>
-        Load All Tasks
-      </button>
     </details>
 
     <details id="jarvis-form" class="ticket">
@@ -2928,18 +3432,48 @@
     </section>
 
     <section id="it-tools-page" class="it-tools-page" aria-label="IT Tools" hidden>
-      <div class="it-tools-head">
-        <span class="it-tools-title">
-          <svg aria-hidden="true"><use href="#i-code" /></svg>
-          IT Tools
-        </span>
-      </div>
-
-      <section id="clock-card" class="it-card clock-card" aria-label="Clock">
-        <h2 class="it-card-title">
-          <svg class="gen-ico" aria-hidden="true"><use href="#i-clock" /></svg>
-          Clock
-        </h2>
+      <div class="it-bento">
+      <section id="clock-card" class="it-card it-card--clock clock-card" aria-label="Clock" style="--i:0">
+        <div class="it-card-head">
+          <h2 class="it-card-title">
+            <svg class="gen-ico" aria-hidden="true"><use href="#i-clock" /></svg>
+            Clock
+          </h2>
+          <span class="it-art it-art--clock" aria-hidden="true">
+            <svg viewBox="0 0 64 48" fill="none" focusable="false">
+              <defs>
+                <linearGradient id="itArtClockRim" x1="12" y1="8" x2="52" y2="46" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#efe9ff" />
+                  <stop offset=".48" stop-color="#a78bfa" />
+                  <stop offset="1" stop-color="#4c3a9e" />
+                </linearGradient>
+                <linearGradient id="itArtClockFace" x1="17" y1="12" x2="47" y2="42" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#262c4e" />
+                  <stop offset="1" stop-color="#0a0f1e" />
+                </linearGradient>
+                <linearGradient id="itArtClockHand" x1="32" y1="27" x2="41" y2="19" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#fde68a" />
+                  <stop offset="1" stop-color="#f59e0b" />
+                </linearGradient>
+              </defs>
+              <rect x="28" y="2.5" width="8" height="5.5" rx="2" fill="url(#itArtClockRim)" />
+              <rect x="30.2" y="4" width="3.6" height="2" rx="1" fill="rgba(10,15,30,.4)" />
+              <rect x="46" y="12" width="7" height="4" rx="1.8" transform="rotate(35 46 12)" fill="#7c5cf0" />
+              <circle cx="32" cy="27" r="18.5" fill="url(#itArtClockRim)" />
+              <circle cx="32" cy="27" r="15" fill="url(#itArtClockFace)" stroke="rgba(255,255,255,.16)" />
+              <path d="M32 14.5v3M44.5 27h-3M32 39.5v-3M19.5 27h3" stroke="#c4b5fd" stroke-width="1.4" stroke-linecap="round" opacity=".8" />
+              <path d="M41 18l-2 2M41 36l-2-2M23 18l2 2M23 36l2-2" stroke="#8b7fd0" stroke-width="1.2" stroke-linecap="round" opacity=".7" />
+              <g class="it-clock-sweep">
+                <circle cx="32" cy="27" r="12.5" stroke="rgba(196,181,253,.55)" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="22 57" />
+              </g>
+              <g class="it-clock-hand">
+                <path d="M32 27 40.5 19" stroke="url(#itArtClockHand)" stroke-width="2.6" stroke-linecap="round" />
+              </g>
+              <circle cx="32" cy="27" r="2.4" fill="#f8fafc" stroke="#a78bfa" stroke-width="1.2" />
+              <path d="M21.5 20c2.8-4.4 7.4-7 12.6-7.4" stroke="rgba(255,255,255,.34)" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </span>
+        </div>
 
         <div id="clock-tabs" class="clock-tabs" role="tablist" aria-label="Clock mode">
           <button id="clock-tab-stopwatch" class="clock-tab" type="button" role="tab" aria-selected="true" aria-controls="clock-panel-stopwatch">
@@ -3170,37 +3704,132 @@
         </div>
       </section>
 
-      <section class="it-card">
-        <h2 class="it-card-title">
-          <svg class="gen-ico" aria-hidden="true"><use href="#i-type" /></svg>
-          String Counter
-        </h2>
+      <section class="it-card it-card--counter" style="--i:1">
+        <div class="it-card-head">
+          <h2 class="it-card-title">
+            <svg class="gen-ico" aria-hidden="true"><use href="#i-type" /></svg>
+            String Counter
+          </h2>
+          <span class="it-art it-art--abacus" aria-hidden="true">
+            <svg viewBox="0 0 64 48" fill="none" focusable="false">
+              <defs>
+                <linearGradient id="itArtAbaFrame" x1="6" y1="6" x2="58" y2="42" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#e0f2fe" />
+                  <stop offset=".5" stop-color="#38bdf8" />
+                  <stop offset="1" stop-color="#155e75" />
+                </linearGradient>
+                <linearGradient id="itArtAbaBody" x1="10" y1="8" x2="54" y2="42" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#12243a" />
+                  <stop offset="1" stop-color="#070d18" />
+                </linearGradient>
+                <linearGradient id="itArtAbaViolet" x1="12" y1="12" x2="24" y2="25" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#e9e3ff" />
+                  <stop offset="1" stop-color="#7c5cf0" />
+                </linearGradient>
+                <linearGradient id="itArtAbaCyan" x1="25" y1="12" x2="37" y2="25" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#d9f6ff" />
+                  <stop offset="1" stop-color="#0ea5e9" />
+                </linearGradient>
+                <linearGradient id="itArtAbaAmber" x1="40" y1="12" x2="52" y2="25" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#fef3c7" />
+                  <stop offset="1" stop-color="#d97706" />
+                </linearGradient>
+              </defs>
+              <rect x="5" y="6" width="54" height="36" rx="8" fill="url(#itArtAbaBody)" stroke="url(#itArtAbaFrame)" stroke-width="2.4" />
+              <path d="M11 18h42M11 30h42" stroke="rgba(255,255,255,.14)" stroke-width="1.4" />
+              <g class="it-aba-row it-aba-row--1">
+                <rect x="12" y="12.5" width="11" height="11" rx="4.5" fill="url(#itArtAbaViolet)" stroke="rgba(255,255,255,.28)" />
+                <rect x="25" y="12.5" width="11" height="11" rx="4.5" fill="url(#itArtAbaCyan)" stroke="rgba(255,255,255,.26)" />
+                <rect x="41" y="12.5" width="10" height="11" rx="4.5" fill="url(#itArtAbaAmber)" stroke="rgba(255,255,255,.24)" />
+                <path d="M15 15.4h5M28 15.4h5M44 15.4h4" stroke="rgba(255,255,255,.5)" stroke-width="1.2" stroke-linecap="round" />
+              </g>
+              <g class="it-aba-row it-aba-row--2">
+                <rect x="16" y="24.5" width="10" height="11" rx="4.5" fill="url(#itArtAbaAmber)" stroke="rgba(255,255,255,.24)" />
+                <rect x="32" y="24.5" width="11" height="11" rx="4.5" fill="url(#itArtAbaViolet)" stroke="rgba(255,255,255,.28)" />
+                <rect x="46" y="24.5" width="8" height="11" rx="4" fill="url(#itArtAbaCyan)" stroke="rgba(255,255,255,.26)" />
+                <path d="M19 27.4h4M35 27.4h5M48.5 27.4h3" stroke="rgba(255,255,255,.5)" stroke-width="1.2" stroke-linecap="round" />
+              </g>
+              <path d="M9.5 10.5c2.4-2.4 5.8-3.6 9.5-3.6" stroke="rgba(255,255,255,.34)" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </span>
+        </div>
         <textarea id="it-counter-input" rows="5" placeholder="Type or paste text..." aria-label="Text to count"></textarea>
         <div class="it-stats">
-          <div class="it-stat">
+          <div class="it-stat" style="--i:0">
+            <span class="it-stat-ico" aria-hidden="true">
+              <svg viewBox="0 0 12 12" fill="none" focusable="false"><path d="M4.4 2.2 3 9.8M8.6 2.2 7.2 9.8M1.8 5h8.4M1.4 7.4h8.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" /></svg>
+            </span>
             <span id="it-stat-chars" class="it-stat-value">0</span>
             <span class="it-stat-label">Characters</span>
           </div>
-          <div class="it-stat">
+          <div class="it-stat" style="--i:1">
+            <span class="it-stat-ico" aria-hidden="true">
+              <svg viewBox="0 0 12 12" fill="none" focusable="false"><path d="M4.2 2.5 1.8 6l2.4 3.5M7.8 2.5 10.2 6 7.8 9.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </span>
             <span id="it-stat-chars-no-spaces" class="it-stat-value">0</span>
             <span class="it-stat-label">No spaces</span>
           </div>
-          <div class="it-stat">
+          <div class="it-stat" style="--i:2">
+            <span class="it-stat-ico" aria-hidden="true">
+              <svg viewBox="0 0 12 12" fill="none" focusable="false"><path d="M1.4 3 2.9 9l2.1-5 2.1 5L8.6 3M9.6 3v6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </span>
             <span id="it-stat-words" class="it-stat-value">0</span>
             <span class="it-stat-label">Words</span>
           </div>
-          <div class="it-stat">
+          <div class="it-stat" style="--i:3">
+            <span class="it-stat-ico" aria-hidden="true">
+              <svg viewBox="0 0 12 12" fill="none" focusable="false"><path d="M2 3h8M2 6h8M2 9h5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" /></svg>
+            </span>
             <span id="it-stat-lines" class="it-stat-value">0</span>
             <span class="it-stat-label">Lines</span>
           </div>
         </div>
       </section>
 
-      <section class="it-card">
-        <h2 class="it-card-title">
-          <svg class="gen-ico" aria-hidden="true"><use href="#i-shuffle" /></svg>
-          Random String
-        </h2>
+      <section class="it-card it-card--random" style="--i:2">
+        <div class="it-card-head">
+          <h2 class="it-card-title">
+            <svg class="gen-ico" aria-hidden="true"><use href="#i-shuffle" /></svg>
+            Random String
+          </h2>
+          <span class="it-art it-art--dice" aria-hidden="true">
+            <svg viewBox="0 0 64 48" fill="none" focusable="false">
+              <defs>
+                <linearGradient id="itArtDieA" x1="9" y1="10" x2="33" y2="38" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#fef3c7" />
+                  <stop offset=".5" stop-color="#fbbf24" />
+                  <stop offset="1" stop-color="#b45309" />
+                </linearGradient>
+                <linearGradient id="itArtDieB" x1="31" y1="5" x2="57" y2="34" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#ffedd5" />
+                  <stop offset=".5" stop-color="#fb923c" />
+                  <stop offset="1" stop-color="#9a3412" />
+                </linearGradient>
+              </defs>
+              <path d="M9 41c8 3.4 26 4.6 46 .4" stroke="rgba(0,0,0,.42)" stroke-width="2.4" stroke-linecap="round" />
+              <g class="it-die it-die--a">
+                <rect x="8" y="12" width="24" height="24" rx="7" fill="url(#itArtDieA)" stroke="rgba(255,255,255,.36)" stroke-width="1.4" />
+                <path d="M10.5 29.5c1.6 3.4 5 5.4 9.5 5.6 3 .1 5.6-.5 7.5-1.6" stroke="rgba(120,53,15,.45)" stroke-width="1.6" stroke-linecap="round" />
+                <circle cx="15" cy="18" r="2" fill="#3b2308" />
+                <circle cx="25" cy="18" r="2" fill="#3b2308" />
+                <circle cx="20" cy="24" r="2" fill="#3b2308" />
+                <circle cx="15" cy="30" r="2" fill="#3b2308" />
+                <circle cx="25" cy="30" r="2" fill="#3b2308" />
+                <path d="M12.5 15.5c1.6-1.6 3.6-2.4 6-2.6" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-linecap="round" />
+              </g>
+              <g class="it-die it-die--b">
+                <rect x="31" y="6.5" width="24.5" height="24.5" rx="7" fill="url(#itArtDieB)" stroke="rgba(255,255,255,.34)" stroke-width="1.4" />
+                <path d="M33.5 24.5c1.6 3.2 4.8 5 9.4 5.2 2.8.1 5.4-.5 7.4-1.6" stroke="rgba(124,45,18,.42)" stroke-width="1.6" stroke-linecap="round" />
+                <circle cx="38" cy="13.5" r="1.9" fill="#431407" />
+                <circle cx="48.5" cy="13.5" r="1.9" fill="#431407" />
+                <circle cx="38" cy="24" r="1.9" fill="#431407" />
+                <circle cx="48.5" cy="24" r="1.9" fill="#431407" />
+                <path d="M35.5 10.5c1.5-1.5 3.4-2.2 5.6-2.4" stroke="rgba(255,255,255,.55)" stroke-width="1.4" stroke-linecap="round" />
+              </g>
+              <path d="M34 40.5c3.6-3 8-5.4 13-7" stroke="rgba(252,211,77,.55)" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1.5 3.5" />
+            </svg>
+          </span>
+        </div>
         <label class="gen-field">
           <span class="gen-label">Length</span>
           <input id="it-random-length" type="number" min="1" max="256" step="1" value="16" />
@@ -3246,11 +3875,45 @@
         </div>
       </section>
 
-      <section class="it-card">
-        <h2 class="it-card-title">
-          <svg class="gen-ico" aria-hidden="true"><use href="#i-code" /></svg>
-          JSON Formatter
-        </h2>
+      <section class="it-card it-card--json" style="--i:3">
+        <div class="it-card-head">
+          <h2 class="it-card-title">
+            <svg class="gen-ico" aria-hidden="true"><use href="#i-code" /></svg>
+            JSON Formatter
+          </h2>
+          <span class="it-art it-art--json" aria-hidden="true">
+            <svg viewBox="0 0 64 48" fill="none" focusable="false">
+              <defs>
+                <linearGradient id="itArtJsonBody" x1="10" y1="6" x2="54" y2="42" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#122a26" />
+                  <stop offset="1" stop-color="#070f10" />
+                </linearGradient>
+                <linearGradient id="itArtJsonEdge" x1="8" y1="5" x2="56" y2="43" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#d1fae5" />
+                  <stop offset=".5" stop-color="#34d399" />
+                  <stop offset="1" stop-color="#0f766e" />
+                </linearGradient>
+              </defs>
+              <rect x="8" y="5" width="48" height="38" rx="7" fill="url(#itArtJsonBody)" stroke="url(#itArtJsonEdge)" stroke-width="1.8" />
+              <path d="M8.5 14.5h47" stroke="rgba(255,255,255,.12)" stroke-width="1.2" />
+              <circle cx="14" cy="9.8" r="1.6" fill="#6ee7b7" />
+              <circle cx="19.4" cy="9.8" r="1.6" fill="#fbbf24" />
+              <circle cx="24.8" cy="9.8" r="1.6" fill="#a78bfa" />
+              <path d="M20 21.5c-2.2 0-3.2 1-3.2 2.7v1.3c0 1.5-1 2.2-2.4 2.3 1.4.1 2.4.8 2.4 2.3v1.3c0 1.7 1 2.7 3.2 2.7" stroke="#a78bfa" stroke-width="1.7" stroke-linecap="round" />
+              <path d="M44 21.5c2.2 0 3.2 1 3.2 2.7v1.3c0 1.5 1 2.2 2.4 2.3-1.4.1-2.4.8-2.4 2.3v1.3c0 1.7-1 2.7-3.2 2.7" stroke="#a78bfa" stroke-width="1.7" stroke-linecap="round" />
+              <g class="it-json-line it-json-line--1">
+                <rect x="24" y="21.5" width="13" height="3" rx="1.5" fill="#7dd3fc" />
+              </g>
+              <g class="it-json-line it-json-line--2">
+                <rect x="24" y="27.5" width="8" height="3" rx="1.5" fill="#fcd34d" />
+              </g>
+              <g class="it-json-line it-json-line--3">
+                <rect x="24" y="33.5" width="14" height="3" rx="1.5" fill="#6ee7b7" />
+              </g>
+              <rect class="it-json-caret" x="40" y="27.2" width="1.8" height="3.6" rx=".9" fill="#d1fae5" />
+            </svg>
+          </span>
+        </div>
         <div class="actions">
           <button id="it-json-open-page" class="primary" type="button" title="Buka JSON Formatter" aria-label="Buka JSON Formatter">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -3260,6 +3923,7 @@
           </button>
         </div>
       </section>
+      </div>
     </section>
 
         <section id="performance-page" class="performance-page" aria-label="Performance" hidden>

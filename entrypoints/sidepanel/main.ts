@@ -2457,10 +2457,11 @@ function jarvisCopyButton(task: JarvisTaskItem): HTMLButtonElement {
   return button
 }
 
-function jarvisRow(task: JarvisTaskItem): HTMLDivElement {
+function jarvisRow(task: JarvisTaskItem, index = 0): HTMLDivElement {
   const card = document.createElement('div')
   card.className = 'jarvis-task'
   card.dataset.status = task.statusCode
+  card.style.setProperty('--i', String(Math.min(index, 9)))
   if (jarvisFilter === 'deploy' && jarvisRegressed[task.key] === true) {
     card.classList.add('is-regressed')
   }
@@ -2473,6 +2474,10 @@ function jarvisRow(task: JarvisTaskItem): HTMLDivElement {
   link.target = '_blank'
   link.rel = 'noreferrer'
   link.setAttribute('aria-label', `${task.key} ${task.title}`)
+
+  const accent = document.createElement('span')
+  accent.className = 'jarvis-accent'
+  accent.setAttribute('aria-hidden', 'true')
 
   const body = document.createElement('div')
   body.className = 'jarvis-body'
@@ -2533,13 +2538,31 @@ function jarvisRow(task: JarvisTaskItem): HTMLDivElement {
   }
   const arrow = document.createElement('span')
   arrow.className = 'jarvis-chev'
-  arrow.textContent = '>'
+  arrow.setAttribute('aria-hidden', 'true')
+  const arrowSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  arrowSvg.setAttribute('viewBox', '0 0 24 24')
+  arrowSvg.setAttribute('focusable', 'false')
+  const arrowPath = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+  arrowPath.setAttribute('d', 'm9 18 6-6-6-6')
+  arrowSvg.append(arrowPath)
+  arrow.append(arrowSvg)
 
-  card.append(link, body, rail, arrow)
+  card.append(link, accent, body, rail, arrow)
   return card
 }
 
+const jarvisMotion = wireGlassMotion({
+  root: ui.jarvisTicket,
+  cardSelector: '.jarvis-stat, .jarvis-task',
+  pulseSelector: '.jarvis-stat, .jarvis-task, #jarvis-refresh, #jarvis-load-all, #jarvis-open, .jarvis-copy, .jarvis-pill',
+  dealMs: 1400,
+})
+let jarvisDealt = false
+
 function renderJarvis(): void {
+  // Re-rendering the exact same rows (filter/search/load all) must be instant:
+  // drop any running deal-in so freshly created cards never restart at opacity 0.
+  jarvisMotion.cancel()
   ui.jarvisRefresh.disabled = jarvisLoading
   ui.jarvisRefresh.classList.toggle('loading', jarvisLoading)
   ui.jarvisOpen.hidden =
@@ -2648,7 +2671,11 @@ function renderJarvis(): void {
   }
 
   ui.jarvisList.replaceChildren()
-  for (const task of shown) ui.jarvisList.append(jarvisRow(task))
+  shown.forEach((task, index) => ui.jarvisList.append(jarvisRow(task, index)))
+  if (jarvis && !jarvisDealt) {
+    jarvisDealt = true
+    jarvisMotion.playDealIn()
+  }
 }
 
 async function loadJarvisTasks(force = false): Promise<void> {
@@ -4544,6 +4571,133 @@ function renderItCount(): void {
   ui.itStatLines.textContent = String(stats.lines)
 }
 
+// IT Tools tactile motion: white spotlight (--mx/--my), gentle 3D tilt on cards
+// (2.4deg) and stat tiles (5deg), button press pulse, and staggered deal-in.
+// Tilt pauses over form controls and while an input inside the card has focus.
+function wireItToolsMotion(root: HTMLElement): { playDealIn: () => void; cancel: () => void } {
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)')
+  const pulseTimers = new WeakMap<HTMLElement, number>()
+  let activeTilt: HTMLElement | null = null
+  let dealTimer = 0
+
+  const resetTilt = (node: HTMLElement | null): void => {
+    if (!node) return
+    node.classList.remove('is-tilting')
+    node.style.setProperty('--rx', '0deg')
+    node.style.setProperty('--ry', '0deg')
+  }
+
+  const setSpotlight = (node: HTMLElement, event: PointerEvent): void => {
+    const rect = node.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return
+    const x = Math.min(rect.width, Math.max(0, event.clientX - rect.left))
+    const y = Math.min(rect.height, Math.max(0, event.clientY - rect.top))
+    node.style.setProperty('--mx', `${x.toFixed(1)}px`)
+    node.style.setProperty('--my', `${y.toFixed(1)}px`)
+  }
+
+  const onPointerMove = (event: PointerEvent): void => {
+    if (event.pointerType === 'touch') return
+    const target = event.target instanceof Element ? event.target : null
+    const card = target?.closest<HTMLElement>('.it-card') ?? null
+    if (!target || !card || !root.contains(card)) {
+      resetTilt(activeTilt)
+      activeTilt = null
+      return
+    }
+    setSpotlight(card, event)
+    const stat = target.closest<HTMLElement>('.it-stat')
+    const tiltTarget = stat && card.contains(stat) ? stat : card
+    if (tiltTarget === stat) setSpotlight(stat, event)
+    if (activeTilt && activeTilt !== tiltTarget) resetTilt(activeTilt)
+    activeTilt = tiltTarget
+    const overField = target.closest('input, textarea, select, option, button, label') != null
+    const editing = card.querySelector('input:focus, textarea:focus, select:focus') != null
+    if (!finePointer.matches || reduceMotion.matches || overField || editing) {
+      resetTilt(tiltTarget)
+      return
+    }
+    const rect = tiltTarget.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) {
+      resetTilt(tiltTarget)
+      return
+    }
+    const x = Math.min(rect.width, Math.max(0, event.clientX - rect.left))
+    const y = Math.min(rect.height, Math.max(0, event.clientY - rect.top))
+    const px = Math.max(-0.5, Math.min(0.5, x / rect.width - 0.5))
+    const py = Math.max(-0.5, Math.min(0.5, y / rect.height - 0.5))
+    // Half-range rotation: 2.4deg on cards, 5deg on stat tiles.
+    const limit = tiltTarget === stat ? 10 : 4.8
+    tiltTarget.style.setProperty('--ry', `${(px * limit).toFixed(2)}deg`)
+    tiltTarget.style.setProperty('--rx', `${(-py * limit).toFixed(2)}deg`)
+    tiltTarget.classList.add('is-tilting')
+  }
+
+  const onPointerLeave = (): void => {
+    resetTilt(activeTilt)
+    activeTilt = null
+  }
+
+  const onClick = (event: MouseEvent): void => {
+    if (reduceMotion.matches) return
+    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button') : null
+    if (!button || !root.contains(button) || button.disabled) return
+    button.classList.remove('is-launched')
+    void button.offsetWidth
+    button.classList.add('is-launched')
+    const previous = pulseTimers.get(button)
+    if (previous) window.clearTimeout(previous)
+    pulseTimers.set(
+      button,
+      window.setTimeout(() => button.classList.remove('is-launched'), 720),
+    )
+  }
+
+  const onFocusIn = (event: FocusEvent): void => {
+    if (!(event.target instanceof Element)) return
+    if (!event.target.matches('input, textarea, select')) return
+    resetTilt(activeTilt)
+    activeTilt = null
+  }
+
+  root.addEventListener('pointermove', onPointerMove)
+  root.addEventListener('pointerleave', onPointerLeave)
+  root.addEventListener('pointercancel', onPointerLeave)
+  root.addEventListener('click', onClick)
+  root.addEventListener('focusin', onFocusIn)
+
+  const cancelDealIn = (): void => {
+    if (dealTimer) {
+      window.clearTimeout(dealTimer)
+      dealTimer = 0
+    }
+    root.classList.remove('is-dealing')
+  }
+
+  const playDealIn = (): void => {
+    cancelDealIn()
+    if (reduceMotion.matches) return
+    void root.offsetWidth
+    root.classList.add('is-dealing')
+    dealTimer = window.setTimeout(() => {
+      root.classList.remove('is-dealing')
+      dealTimer = 0
+    }, 1500)
+  }
+
+  return {
+    playDealIn,
+    cancel() {
+      cancelDealIn()
+      resetTilt(activeTilt)
+      activeTilt = null
+    },
+  }
+}
+
+const itToolsMotion = wireItToolsMotion(ui.itToolsPage)
+
 function showItTools(open: boolean): void {
   if (open) {
     itToolsScrollY = window.scrollY
@@ -4555,7 +4709,12 @@ function showItTools(open: boolean): void {
   ui.itToolsBack.hidden = !open
   document.body.classList.toggle('it-tools-open', open)
   syncPageInert()
-  if (open) ui.itToolsPage.scrollTop = 0
+  if (open) {
+    ui.itToolsPage.scrollTop = 0
+    itToolsMotion.playDealIn()
+  } else {
+    itToolsMotion.cancel()
+  }
   const target = open ? ui.itToolsBack : ui.openItTools
   target.focus({ preventScroll: true })
   if (!open) window.scrollTo(0, itToolsScrollY)
@@ -6409,6 +6568,9 @@ ui.jarvisRefresh.addEventListener('click', (event) => {
   jarvisRequested = true
   void loadJarvisTasks(true)
 })
+ui.jarvisTicket.addEventListener('toggle', () => {
+  if (ui.jarvisTicket.open) jarvisMotion.playDealIn()
+})
 ui.jarvisStats.addEventListener('click', (event) => {
   const target = event.target
   if (!(target instanceof Element)) return
@@ -6509,7 +6671,10 @@ ui.compareShots.addEventListener('click', () => void compareRecentShots())
 ui.record.addEventListener('click', () => void toggleVideo())
 ui.brandTabLinkreator.addEventListener('click', () => setBrand('linkreator'))
 ui.brandTabTiksmart.addEventListener('click', () => setBrand('tiksmart'))
-ui.brandTabJarvis.addEventListener('click', () => setBrand('jarvis'))
+ui.brandTabJarvis.addEventListener('click', () => {
+  setBrand('jarvis')
+  jarvisMotion.playDealIn()
+})
 ui.openAi.addEventListener('click', () => showAi(true))
 ui.aiBack.addEventListener('click', () => showAi(false))
 ui.aiNew.addEventListener('click', newAiChat)

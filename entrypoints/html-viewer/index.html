@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <header class="topbar">
+    <header class="topbar g-tile" style="--i: 0">
       <div class="brand">
         <img src="../../assets/logo-mea-dark.png" alt="MEA Digital Marketing" />
         <span class="divider" aria-hidden="true"></span>
@@ -17,14 +17,14 @@
         </div>
       </div>
       <div class="topbar-actions">
-        <span class="local-badge" title="HTML stays in this browser">
+        <span class="local-badge g-tile" title="HTML stays in this browser" style="--i: 1">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
             <path d="M12 3 5 6v5c0 4.5 2.9 7.9 7 10 4.1-2.1 7-5.5 7-10V6z" />
             <path d="m9 12 2 2 4-4" />
           </svg>
-          Local only
+          <span class="badge-label">Local only</span>
         </span>
-        <button id="toggle-theme" class="btn topbar-btn" type="button" title="Switch to light theme" aria-label="Switch to light theme">
+        <button id="toggle-theme" class="btn topbar-btn g-tile" type="button" title="Switch to light theme" aria-label="Switch to light theme" style="--i: 2">
           <svg id="theme-sun" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
             <circle cx="12" cy="12" r="4" />
             <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
@@ -32,23 +32,164 @@
           <svg id="theme-moon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" hidden>
             <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" />
           </svg>
-          <span id="theme-label">Light theme</span>
+          <span id="theme-label" class="theme-label">Light theme</span>
         </button>
       </div>
     </header>
 
     <main class="workspace">
-      <section class="pane editor-pane" aria-label="HTML editor">
+      <section class="pane editor-pane g-tile" aria-label="HTML editor" style="--i: 1">
         <div class="pane-head">
-          <span class="pane-title">HTML</span>
+          <div class="pane-ident">
+            <span class="pane-art pane-art--editor" aria-hidden="true">
+              <svg viewBox="0 0 60 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="hvEdBack" x1="24" y1="3" x2="24" y2="30" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#3a4a86" />
+                    <stop offset="1" stop-color="#182344" />
+                  </linearGradient>
+                  <linearGradient id="hvEdFront" x1="34" y1="9" x2="34" y2="38" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#1d294c" />
+                    <stop offset="1" stop-color="#0a1022" />
+                  </linearGradient>
+                  <linearGradient id="hvEdBar" x1="34" y1="9" x2="34" y2="17" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#7183cb" />
+                    <stop offset="1" stop-color="#3a4a86" />
+                  </linearGradient>
+                  <linearGradient id="hvEdTag" x1="46" y1="23" x2="49" y2="32" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#c0adff" />
+                    <stop offset="1" stop-color="#6a4ce0" />
+                  </linearGradient>
+                  <clipPath id="hvEdClip">
+                    <rect x="12" y="9" width="44" height="29" rx="4.5" />
+                  </clipPath>
+                  <clipPath id="hvEdBody">
+                    <rect x="12" y="17" width="44" height="21" />
+                  </clipPath>
+                </defs>
+                <ellipse cx="30" cy="39" rx="24" ry="2.6" fill="#000000" opacity=".32" />
+                <rect x="5" y="3" width="38" height="26" rx="4" fill="url(#hvEdBack)" stroke="#ffffff" stroke-opacity=".28" />
+                <rect x="5.5" y="3.5" width="37" height="8" rx="3.5" fill="#ffffff" opacity=".12" />
+                <circle cx="9.5" cy="7.5" r="1.3" fill="#ffffff" opacity=".5" />
+                <rect x="19" y="6" width="15" height="2.6" rx="1.3" fill="#ffffff" opacity=".22" />
+                <rect x="12" y="9" width="44" height="29" rx="4.5" fill="url(#hvEdFront)" stroke="#ffffff" stroke-opacity=".4" stroke-width="1.1" />
+                <g clip-path="url(#hvEdClip)">
+                  <rect x="12" y="9" width="44" height="8" fill="url(#hvEdBar)" />
+                  <rect x="12" y="9" width="44" height="3.5" fill="#ffffff" opacity=".16" />
+                  <circle cx="16.6" cy="13" r="1.4" fill="#ff7d74" />
+                  <circle cx="20.7" cy="13" r="1.4" fill="#fbbf24" />
+                  <circle cx="24.8" cy="13" r="1.4" fill="#4ade80" />
+                  <circle cx="16" cy="12.4" r=".5" fill="#ffffff" opacity=".6" />
+                  <circle cx="20.1" cy="12.4" r=".5" fill="#ffffff" opacity=".6" />
+                  <circle cx="24.2" cy="12.4" r=".5" fill="#ffffff" opacity=".6" />
+                  <rect x="29" y="11.6" width="17" height="2.8" rx="1.4" fill="#0a1022" opacity=".42" stroke="#ffffff" stroke-opacity=".18" stroke-width=".6" />
+                  <g clip-path="url(#hvEdBody)">
+                    <rect x="12" y="17" width="6.5" height="21" fill="#ffffff" opacity=".05" />
+                    <g class="hv-code-scroll">
+                      <rect x="14.2" y="20.2" width="1.8" height="2.2" rx=".6" fill="#ffffff" opacity=".3" />
+                      <rect x="18" y="20.1" width="7" height="2.4" rx="1.2" fill="#7dd3fc" />
+                      <rect x="26.5" y="20.1" width="8" height="2.4" rx="1.2" fill="#fbbf24" opacity=".9" />
+                      <rect x="36" y="20.1" width="10" height="2.4" rx="1.2" fill="#86efac" opacity=".9" />
+                      <rect x="14.2" y="24.6" width="1.8" height="2.2" rx=".6" fill="#ffffff" opacity=".26" />
+                      <rect x="18" y="24.5" width="5" height="2.4" rx="1.2" fill="#7dd3fc" />
+                      <rect x="24" y="24.5" width="2" height="2.4" rx="1" fill="#94a3b8" />
+                      <rect x="27.5" y="24.5" width="9" height="2.4" rx="1.2" fill="#fbbf24" opacity=".9" />
+                      <rect x="38" y="24.5" width="7" height="2.4" rx="1.2" fill="#86efac" opacity=".9" />
+                      <rect x="14.2" y="29" width="1.8" height="2.2" rx=".6" fill="#ffffff" opacity=".22" />
+                      <rect x="21" y="28.9" width="14" height="2.4" rx="1.2" fill="#ffffff" opacity=".3" />
+                      <rect x="36.5" y="28.9" width="2.4" height="2.4" rx="1" fill="#94a3b8" />
+                      <rect x="14.2" y="33.4" width="1.8" height="2.2" rx=".6" fill="#ffffff" opacity=".22" />
+                      <rect x="18" y="33.3" width="8" height="2.4" rx="1.2" fill="#7dd3fc" />
+                      <rect x="27.5" y="33.3" width="7" height="2.4" rx="1.2" fill="#fbbf24" opacity=".9" />
+                      <rect x="36" y="33.3" width="5" height="2.4" rx="1.2" fill="#86efac" opacity=".9" />
+                      <rect x="14.2" y="37.8" width="1.8" height="2.2" rx=".6" fill="#ffffff" opacity=".2" />
+                      <rect x="18" y="37.7" width="6" height="2.4" rx="1.2" fill="#c4b5fd" opacity=".85" />
+                      <rect x="25.5" y="37.7" width="11" height="2.4" rx="1.2" fill="#ffffff" opacity=".28" />
+                      <rect x="14.2" y="42.2" width="1.8" height="2.2" rx=".6" fill="#ffffff" opacity=".18" />
+                      <rect x="18" y="42.1" width="9" height="2.4" rx="1.2" fill="#7dd3fc" opacity=".8" />
+                      <rect x="28.5" y="42.1" width="7" height="2.4" rx="1.2" fill="#86efac" opacity=".75" />
+                    </g>
+                    <g class="hv-caret">
+                      <rect x="44.2" y="33" width="1.7" height="3.4" rx=".85" fill="#ffffff" />
+                    </g>
+                  </g>
+                  <path d="M12 13.5C12 11 14 9 16.5 9h35C54 9 56 11 56 13.5V17H12v-3.5Z" fill="#ffffff" opacity=".05" />
+                </g>
+                <rect x="12.5" y="9.5" width="43" height="28" rx="4" stroke="#ffffff" stroke-opacity=".16" stroke-width=".8" />
+                <g class="hv-tag">
+                  <path d="M42.6 27.3 46.9 23l3.7 3.7-3.9 3.8-4.6 1 1-4.2Z" fill="url(#hvEdTag)" stroke="#ffffff" stroke-opacity=".55" stroke-width=".8" />
+                  <circle cx="47" cy="26.2" r=".95" fill="#ffffff" opacity=".9" />
+                  <path d="M45.4 28.1 48.1 25.4" stroke="#ffffff" stroke-opacity=".45" stroke-width=".7" stroke-linecap="round" />
+                </g>
+                <g class="hv-spark hv-spark--1">
+                  <path d="M55 5.4 56 8.3l2.9 1-2.9 1L55 13.2l-1-2.9-2.9-1 2.9-1L55 5.4Z" fill="#ffffff" opacity=".85" />
+                </g>
+                <g class="hv-spark hv-spark--2">
+                  <path d="M5.2 29.6 5.9 31.5l1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7.7-1.9Z" fill="#ffffff" opacity=".55" />
+                </g>
+              </svg>
+            </span>
+            <span class="pane-title">HTML</span>
+          </div>
           <div class="toolbar" role="toolbar" aria-label="HTML actions">
-            <button id="preview-page" class="tool primary" type="button" title="Preview (Full page) — Alt+1">Preview page</button>
-            <button id="highlight-page" class="tool" type="button" title="Highlight (Full page) — Alt+2">Highlight page</button>
-            <button id="format" class="tool" type="button" title="Format HTML (4-space indent) — Alt+3">Format</button>
-            <button id="sample" class="tool" type="button" title="Load sample HTML — Alt+4">Sample</button>
-            <button id="clear" class="tool" type="button" title="Clear editor — Alt+5">Clear</button>
-            <button id="import" class="tool" type="button" title="Import HTML file — Alt+6">Import</button>
-            <button id="export" class="tool" type="button" title="Export HTML file — Alt+7">Export</button>
+            <button id="preview-page" class="tool primary g-tile" type="button" title="Preview (Full page) — Alt+1" style="--i: 3">
+              <svg class="tool-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M9.5 2.5h4v4" />
+                <path d="M13.5 2.5 7.5 8.5" />
+                <path d="M11.5 9v3.2a1.3 1.3 0 0 1-1.3 1.3H3.8a1.3 1.3 0 0 1-1.3-1.3V5.8a1.3 1.3 0 0 1 1.3-1.3H7" />
+              </svg>
+              <span class="tool-label">Preview page</span>
+            </button>
+            <button id="highlight-page" class="tool g-tile" type="button" title="Highlight (Full page) — Alt+2" style="--i: 4">
+              <svg class="tool-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M2.6 13.4 3.8 10 10.4 3.4a1.5 1.5 0 0 1 2.1 0l.1.1a1.5 1.5 0 0 1 0 2.1L6 12.2l-3.4 1.2Z" />
+                <path d="M9.2 4.6 11.4 6.8" />
+                <path d="M2.6 13.4h3.8" />
+              </svg>
+              <span class="tool-label">Highlight page</span>
+            </button>
+            <button id="format" class="tool g-tile" type="button" title="Format HTML (4-space indent) — Alt+3" style="--i: 5">
+              <svg class="tool-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M2.5 3.5h11" />
+                <path d="M5 6.5h8.5" />
+                <path d="M5 9.5h8.5" />
+                <path d="M2.5 12.5h11" />
+              </svg>
+              <span class="tool-label">Format</span>
+            </button>
+            <button id="sample" class="tool g-tile" type="button" title="Load sample HTML — Alt+4" style="--i: 6">
+              <svg class="tool-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M4 1.8h5.2L12.5 5v9.2H4z" />
+                <path d="M9 1.8V5h3.3" />
+                <path d="M6.2 8.6h4.2M6.2 11.2h3" />
+              </svg>
+              <span class="tool-label">Sample</span>
+            </button>
+            <button id="clear" class="tool g-tile" type="button" title="Clear editor — Alt+5" style="--i: 7">
+              <svg class="tool-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M2.8 4.4h10.4" />
+                <path d="M6.2 4.4V2.9h3.6v1.5" />
+                <path d="M4.2 4.4 4.8 12.6a1 1 0 0 0 1 .9h4.4a1 1 0 0 0 1-.9l.6-8.2" />
+                <path d="M6.7 7v3.6M9.3 7v3.6" />
+              </svg>
+              <span class="tool-label">Clear</span>
+            </button>
+            <button id="import" class="tool g-tile" type="button" title="Import HTML file — Alt+6" style="--i: 8">
+              <svg class="tool-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M8 2v7.6" />
+                <path d="M5 6.8 8 9.8l3-3" />
+                <path d="M2.8 12.6h10.4" />
+              </svg>
+              <span class="tool-label">Import</span>
+            </button>
+            <button id="export" class="tool g-tile" type="button" title="Export HTML file — Alt+7" style="--i: 9">
+              <svg class="tool-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M8 9.8V2.2" />
+                <path d="M5 5 8 2l3 3" />
+                <path d="M2.8 12.6h10.4" />
+              </svg>
+              <span class="tool-label">Export</span>
+            </button>
           </div>
         </div>
         <div id="editor" class="editor">
@@ -68,15 +209,99 @@
           </div>
         </div>
         <footer class="pane-foot">
-          <span id="stats">0 lines · 0 chars</span>
+          <span id="stats" class="stat-chip">0 lines · 0 chars</span>
           <span id="status" class="status" role="status" aria-live="polite"></span>
         </footer>
       </section>
 
-      <section class="pane preview-pane" aria-label="Live preview">
+      <section class="pane preview-pane g-tile" aria-label="Live preview" style="--i: 2">
         <div class="pane-head">
-          <span class="pane-title">Live preview</span>
-          <span class="pane-hint">Sandboxed · updates as you type</span>
+          <div class="pane-ident">
+            <span class="pane-art pane-art--browser" aria-hidden="true">
+              <svg viewBox="0 0 60 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="hvBrBack" x1="34" y1="3" x2="34" y2="32" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#3a4a86" />
+                    <stop offset="1" stop-color="#182344" />
+                  </linearGradient>
+                  <linearGradient id="hvBrFront" x1="29" y1="7" x2="29" y2="38" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#fbfdff" />
+                    <stop offset="1" stop-color="#dbe3f6" />
+                  </linearGradient>
+                  <linearGradient id="hvBrChrome" x1="29" y1="7" x2="29" y2="15" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#e9eefc" />
+                    <stop offset="1" stop-color="#c6d1ee" />
+                  </linearGradient>
+                  <linearGradient id="hvBrHero" x1="20" y1="20" x2="20" y2="29.5" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#8fa9f8" />
+                    <stop offset="1" stop-color="#6b4fe0" />
+                  </linearGradient>
+                  <linearGradient id="hvBrBeam" x1="29" y1="15" x2="29" y2="26" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#ffffff" stop-opacity="0" />
+                    <stop offset=".72" stop-color="#ffffff" stop-opacity=".16" />
+                    <stop offset="1" stop-color="#ffffff" stop-opacity=".55" />
+                  </linearGradient>
+                  <clipPath id="hvBrClip">
+                    <rect x="7" y="7" width="44" height="31" rx="4.5" />
+                  </clipPath>
+                </defs>
+                <ellipse cx="30" cy="39" rx="24" ry="2.6" fill="#000000" opacity=".32" />
+                <rect x="13" y="3" width="42" height="29" rx="4" fill="url(#hvBrBack)" stroke="#ffffff" stroke-opacity=".26" />
+                <rect x="13.5" y="3.5" width="41" height="8" rx="3.5" fill="#ffffff" opacity=".1" />
+                <circle cx="18" cy="7.5" r="1.2" fill="#ffffff" opacity=".45" />
+                <circle cx="21.8" cy="7.5" r="1.2" fill="#ffffff" opacity=".45" />
+                <rect x="27" y="6.2" width="19" height="2.6" rx="1.3" fill="#ffffff" opacity=".2" />
+                <rect x="7" y="7" width="44" height="31" rx="4.5" fill="url(#hvBrFront)" stroke="#ffffff" stroke-opacity=".9" stroke-width="1.1" />
+                <g clip-path="url(#hvBrClip)">
+                  <rect x="7" y="7" width="44" height="8" fill="url(#hvBrChrome)" />
+                  <rect x="7" y="7" width="44" height="3" fill="#ffffff" opacity=".55" />
+                  <circle cx="11.6" cy="11" r="1.4" fill="#ff7d74" />
+                  <circle cx="15.7" cy="11" r="1.4" fill="#fbbf24" />
+                  <circle cx="19.8" cy="11" r="1.4" fill="#4ade80" />
+                  <circle cx="11.1" cy="10.5" r=".5" fill="#ffffff" opacity=".65" />
+                  <circle cx="15.2" cy="10.5" r=".5" fill="#ffffff" opacity=".65" />
+                  <circle cx="19.3" cy="10.5" r=".5" fill="#ffffff" opacity=".65" />
+                  <rect x="24" y="9.6" width="23" height="2.8" rx="1.4" fill="#ffffff" opacity=".72" stroke="#8fa0c8" stroke-opacity=".55" stroke-width=".5" />
+                  <rect x="10" y="17.8" width="38" height="17.4" rx="2.5" fill="#ffffff" opacity=".78" stroke="#9fb0d4" stroke-opacity=".32" stroke-width=".5" />
+                  <rect x="12.4" y="19.8" width="15" height="9.7" rx="2" fill="url(#hvBrHero)" />
+                  <circle cx="16.2" cy="23" r="1.5" fill="#ffffff" opacity=".65" />
+                  <path d="M12.9 28.4 16.8 25.2 19.7 27.4 22.8 24.6 26.6 28.4V28.6a.9.9 0 0 1-.9.9h-11.9a.9.9 0 0 1-.9-.9v-.2Z" fill="#ffffff" opacity=".42" />
+                  <rect x="30" y="20" width="15" height="2.4" rx="1.2" fill="#33416c" opacity=".72" />
+                  <rect x="30" y="24.2" width="13" height="1.8" rx=".9" fill="#33416c" opacity=".36" />
+                  <rect x="30" y="27.4" width="14" height="1.8" rx=".9" fill="#33416c" opacity=".28" />
+                  <rect x="12.4" y="31.4" width="10.4" height="2.3" rx="1.15" fill="#7657f0" opacity=".9" />
+                  <rect x="24" y="31.4" width="8" height="2.3" rx="1.15" fill="#c3cdea" />
+                  <g class="hv-scan">
+                    <rect x="7" y="15" width="44" height="11" fill="url(#hvBrBeam)" />
+                    <rect x="7" y="25.4" width="44" height="1.3" fill="#ffffff" opacity=".92" />
+                  </g>
+                </g>
+                <rect x="7.5" y="7.5" width="43" height="30" rx="4" stroke="#ffffff" stroke-opacity=".5" stroke-width=".8" />
+                <rect x="7" y="7" width="44" height="31" rx="4.5" stroke="#7f90b8" stroke-opacity=".42" stroke-width=".9" />
+                <g class="hv-refresh">
+                  <circle cx="51" cy="33" r="6.2" fill="#131c36" stroke="#ffffff" stroke-opacity=".45" stroke-width=".9" />
+                  <g class="hv-refresh-spin">
+                    <path d="M48.3 34.2a2.9 2.9 0 1 1 .6 1.9" stroke="#b7a4ff" stroke-width="1.5" stroke-linecap="round" />
+                    <path d="M48.5 35.6v2.3l2.2-.7Z" fill="#b7a4ff" />
+                  </g>
+                </g>
+                <g class="hv-spark hv-spark--1">
+                  <path d="M54.6 5.6 55.6 8.4l2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1 1-2.8Z" fill="#ffffff" opacity=".85" />
+                </g>
+                <g class="hv-spark hv-spark--3">
+                  <path d="M4.8 28.8 5.5 30.7l1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7.7-1.9Z" fill="#ffffff" opacity=".55" />
+                </g>
+              </svg>
+            </span>
+            <div class="pane-heading">
+              <span class="pane-title">Live preview</span>
+              <span class="pane-hint">Sandboxed · updates as you type</span>
+            </div>
+          </div>
+          <div class="preview-chrome" aria-hidden="true">
+            <span class="chrome-dots"><i></i><i></i><i></i></span>
+            <span class="chrome-url">sandbox.html</span>
+          </div>
         </div>
         <div class="preview-wrap">
           <iframe

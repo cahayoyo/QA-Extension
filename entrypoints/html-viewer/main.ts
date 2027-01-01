@@ -1,4 +1,5 @@
 import { browser } from 'wxt/browser'
+import { wireViewerMotion } from './motion'
 import {
   HTML_VIEWER_DOC_MESSAGE,
   HTML_VIEWER_PAGE_KEY,
@@ -42,6 +43,13 @@ const ui = {
   themeMoon: el<HTMLElement>('theme-moon'),
 }
 
+const motion = wireViewerMotion({
+  root: document.body,
+  cardSelector: '.g-tile',
+  tiltSelector: '.tool, .topbar-btn',
+  pulseSelector: '.tool, .topbar-btn',
+})
+
 type Theme = 'dark' | 'light'
 const THEME_KEY = 'qa:html-viewer-theme'
 
@@ -63,6 +71,7 @@ function toggleTheme(): void {
   const theme: Theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'
   applyTheme(theme)
   localStorage.setItem(THEME_KEY, theme)
+  motion.playDealIn()
 }
 
 function showStatus(message: string, state: 'ok' | 'error' = 'ok'): void {
@@ -241,3 +250,4 @@ ui.themeToggle.addEventListener('click', toggleTheme)
 applyTheme(localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark')
 ui.code.value = htmlSample
 renderEditor(true)
+motion.playDealIn()

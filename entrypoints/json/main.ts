@@ -1,5 +1,6 @@
 import { formatJson, minifyJson } from '../sidepanel/it-tools'
 import { tokenizeJson } from '../../utils/json-highlight'
+import { wireJsonMotion } from './motion'
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id)
@@ -24,6 +25,13 @@ const ui = {
   searchPrev: el<HTMLButtonElement>('json-search-prev'),
   searchNext: el<HTMLButtonElement>('json-search-next'),
 }
+
+const motion = wireJsonMotion({
+  root: document.body,
+  cardSelector: '.g-tile',
+  tiltSelector: '.tool, .local-badge',
+  pulseSelector: '.tool, .local-badge',
+})
 
 const KEY_COLOR_COUNT = 12
 
@@ -254,3 +262,4 @@ ui.searchNext.addEventListener('click', () => stepMatch(1))
 
 syncStats()
 ui.input.focus()
+motion.playDealIn()

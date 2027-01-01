@@ -25,6 +25,7 @@ import {
   shotLayout,
 } from '../../utils/shot-edit'
 import { clampZoom, fitZoom, nextZoom } from '../../utils/editor-tools'
+import { wireGlassMotion, type GlassMotionController } from './motion'
 
 type SlotKey = 'a' | 'b'
 type ViewMode = 'side' | 'slider' | 'onion' | 'diff'
@@ -65,7 +66,20 @@ type StageEls = {
 
 const SIDE_GAP = 16
 const PLACEHOLDER_SVG =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8.5" cy="10" r="1.5" /><path d="m21 15-4.5-4.5L7 20" /></svg>'
+  '<svg class="ph-art" viewBox="0 0 72 48" aria-hidden="true" focusable="false">' +
+  '<rect class="ph-bg" width="72" height="48" />' +
+  '<rect class="ph-frame" x="8" y="7" width="56" height="36" rx="7" />' +
+  '<path class="ph-bar" d="M8 15a8 8 0 0 1 8-8h40a8 8 0 0 1 8 8v4H8z" />' +
+  '<circle class="ph-dot ph-dot-1" cx="15" cy="13.5" r="1.6" />' +
+  '<circle class="ph-dot ph-dot-2" cx="20.5" cy="13.5" r="1.6" />' +
+  '<circle class="ph-dot ph-dot-3" cx="26" cy="13.5" r="1.6" />' +
+  '<rect class="ph-screen" x="11.5" y="19" width="49" height="21" rx="4" />' +
+  '<circle class="ph-sun" cx="20" cy="25.5" r="3" />' +
+  '<path class="ph-hill-1" d="M12 40l11-11 8 6.5 8-8 13 12.5z" />' +
+  '<path class="ph-hill-2" d="M43 40l8-7 9 7z" />' +
+  '<path class="ph-shine" d="M11.5 19h49v7c-16 5-33 5-49 0z" />' +
+  '<path class="ph-rim" d="M9 15.2h54" />' +
+  '</svg>'
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id)
@@ -166,6 +180,7 @@ let focusedSlot: SlotKey | null = null
 let pendingSlot: SlotKey = 'a'
 let thresholdTimer: number | null = null
 let statusTimer: number | null = null
+let motion: GlassMotionController | null = null
 
 function showStatus(message: string, kind: 'ok' | 'error' = 'ok'): void {
   if (statusTimer !== null) window.clearTimeout(statusTimer)
@@ -857,6 +872,7 @@ function renderAll(): void {
   renderToolbar()
   renderStage()
   renderResult()
+  motion?.playDealIn()
 }
 
 function exportBase(name: string | undefined, fallback: string): string {
@@ -1243,5 +1259,11 @@ const resizeObserver = new ResizeObserver(() => {
 })
 resizeObserver.observe(ui.stageScroll)
 
+motion = wireGlassMotion({
+  root: document.body,
+  cardSelector: '.slot, .card',
+  tiltSelector: '.slot, .card',
+  pulseSelector: 'button',
+})
 renderAll()
 void loadHandoff()
