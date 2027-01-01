@@ -20,26 +20,143 @@
 }
 
 .root {
+  --glass-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --glass-tint-a: rgba(28, 35, 62, 0.84);
+  --glass-tint-b: rgba(8, 12, 24, 0.92);
+  --glass-edge-a: rgba(255, 255, 255, 0.26);
+  --glass-edge-b: rgba(255, 255, 255, 0.05);
+  --glass-edge-c: rgba(148, 163, 255, 0.3);
+  --glass-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 14px 26px -18px rgba(0, 0, 0, 0.95);
+  --glass-shadow-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 20px 32px -18px rgba(0, 0, 0, 0.95);
   position: fixed;
   inset: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
   grid-template-rows: auto minmax(0, 1fr);
-  background: #0b0e15;
+  overflow: hidden;
+  background: linear-gradient(165deg, #0c1120 0%, #070a13 52%, #090c16 100%);
 }
 
+/* ---------- Dark frosted glass tile ---------- */
+.g-tile {
+  --mx: 50%;
+  --my: 30%;
+  --rx: 0deg;
+  --ry: 0deg;
+  --tile-radius: 14px;
+  position: relative;
+  min-width: 0;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: var(--tile-radius);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 44%) padding-box,
+    linear-gradient(150deg, var(--glass-tint-a) 0%, var(--glass-tint-b) 64%) padding-box,
+    linear-gradient(145deg, var(--glass-edge-a) 0%, var(--glass-edge-b) 42%, var(--glass-edge-c) 100%) border-box;
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition:
+    transform 0.28s var(--glass-ease),
+    box-shadow 0.28s ease,
+    filter 0.2s ease,
+    opacity 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* White cursor spotlight, driven by --mx / --my (px). */
+.g-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(180px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.13), transparent 64%);
+  transition: opacity 0.28s ease;
+}
+
+/* White sheen sweep on hover. */
+.g-tile::after {
+  content: "";
+  position: absolute;
+  top: -40%;
+  bottom: -40%;
+  left: -60%;
+  z-index: 2;
+  width: 42%;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.17), transparent);
+  transform: translateX(0) skewX(-18deg);
+}
+
+.g-tile > * {
+  position: relative;
+  z-index: 3;
+}
+
+.g-tile.is-tilting {
+  z-index: 2;
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(-2px) scale(1.012);
+  transition: transform 0.07s linear, box-shadow 0.28s ease;
+}
+
+.g-tile:active {
+  filter: brightness(0.985);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .g-tile:hover {
+    box-shadow: var(--glass-shadow-hover);
+  }
+
+  .g-tile:hover::before {
+    opacity: 1;
+  }
+
+  .g-tile:hover::after {
+    animation: dpSheenSweep 0.95s var(--glass-ease);
+  }
+}
+
+.root.is-dealing .g-tile:not(.device-title) {
+  animation: dpDeal 0.56s var(--glass-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 38ms + 40ms);
+}
+
+button.is-launched,
+.root .g-tile.is-launched {
+  animation: dpBtnPulse 0.62s var(--glass-ease);
+}
+
+/* ---------- Topbar ---------- */
 .topbar {
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: "logo center close";
   align-items: center;
   gap: 16px;
   padding: 12px 16px;
-  border-bottom: 1px solid #252d43;
-  background: #0a0d16;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, rgba(18, 24, 43, 0.82) 0%, rgba(8, 11, 20, 0.88) 100%);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  backdrop-filter: blur(18px) saturate(130%);
 }
 
 .mea-logo {
+  grid-area: logo;
   justify-self: start;
   height: 26px;
   width: auto;
@@ -47,29 +164,105 @@
 }
 
 .topbar-center {
+  grid-area: center;
   justify-self: center;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
+  min-width: 0;
 }
 
-.badge {
+.topbar-text {
+  min-width: 0;
+}
+
+.badge.g-tile {
+  --tile-radius: 12px;
   flex: none;
   display: grid;
   place-items: center;
   width: 42px;
   height: 42px;
-  border-radius: 12px;
-  background: linear-gradient(160deg, #6a48ea, #4326b8);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
-    0 8px 18px rgba(63, 34, 190, 0.35);
-  color: #ffffff;
+  padding: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 46%) padding-box,
+    linear-gradient(160deg, rgba(76, 56, 170, 0.85) 0%, rgba(26, 18, 66, 0.92) 62%, rgba(10, 10, 22, 0.95) 100%) padding-box,
+    linear-gradient(145deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.06) 42%, rgba(160, 140, 255, 0.45) 100%) border-box;
 }
 
-.badge svg {
-  width: 22px;
-  height: 22px;
+.mini-phone {
+  position: relative;
+  display: block;
+  width: 18px;
+  height: 29px;
+  border-radius: 5.5px;
+  background: linear-gradient(150deg, #64647a 0%, #262632 32%, #101016 64%, #3a3a48 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.6),
+    0 3px 6px rgba(0, 0, 0, 0.55);
+  animation: dpFloat 4.4s ease-in-out infinite alternate;
+}
+
+.mp-screen {
+  position: absolute;
+  inset: 2px;
+  display: block;
+  overflow: hidden;
+  border-radius: 3.8px;
+  background: linear-gradient(160deg, #8a6cf8 0%, #4a2cb8 48%, #1c1540 100%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55);
+}
+
+.mp-notch {
+  position: absolute;
+  top: 1px;
+  left: 50%;
+  width: 6px;
+  height: 1.8px;
+  border-radius: 1px;
+  background: #05060c;
+  transform: translateX(-50%);
+}
+
+.mp-line {
+  position: absolute;
+  top: 7px;
+  left: 2.5px;
+  width: 8px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.78);
+  animation: dpLinePulse 5s ease-in-out infinite alternate;
+}
+
+.mp-line--2 {
+  top: 10.5px;
+  width: 5.5px;
+  opacity: 0.6;
+  animation-delay: -2s;
+}
+
+.mp-chip {
+  position: absolute;
+  bottom: 3px;
+  left: 2.5px;
+  right: 2.5px;
+  height: 5px;
+  border-radius: 1.5px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.12));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.mp-glint {
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: translateX(-140%) skewX(-18deg);
+  animation: dpGlint 3.4s ease-in-out infinite;
 }
 
 .topbar h2 {
@@ -77,14 +270,67 @@
   font-size: 18px;
   font-weight: 700;
   line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .topbar p {
   margin: 2px 0 0;
   font-size: 13px;
-  color: #98a2b8;
+  line-height: 1.4;
+  color: #9aa5bd;
+  overflow-wrap: anywhere;
 }
 
+button {
+  font: inherit;
+  color: #eef2fa;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.root button:focus-visible,
+.root input:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 2px;
+}
+
+.close.g-tile {
+  --tile-radius: 12px;
+  grid-area: close;
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  font-size: 15px;
+  line-height: 1;
+  color: #b6c0d6;
+}
+
+.close-x {
+  display: block;
+  line-height: 1;
+  animation: dpCloseBreathe 6s ease-in-out infinite alternate;
+  transition: transform 0.25s var(--glass-ease), color 0.2s ease;
+}
+
+.close.g-tile:hover:not(:disabled) {
+  color: #ffffff;
+}
+
+.close.g-tile:hover:not(:disabled) .close-x {
+  transform: rotate(90deg) scale(1.06);
+}
+
+/* ---------- Stage ---------- */
 .stage {
   position: relative;
   min-width: 0;
@@ -93,304 +339,80 @@
   place-items: center;
   overflow: hidden;
   background:
-    radial-gradient(55% 45% at 50% 45%, rgba(76, 43, 224, 0.22), rgba(76, 43, 224, 0) 70%),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 32px),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 32px),
-    #0b0e15;
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 32px),
+    linear-gradient(160deg, #0d1222 0%, #080b15 55%, #0a0d18 100%);
+}
+
+/* Corner reticles behind the captured device, no glow. */
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(196, 181, 253, 0.32), rgba(196, 181, 253, 0.32)) left top / 18px 1px no-repeat,
+    linear-gradient(rgba(196, 181, 253, 0.32), rgba(196, 181, 253, 0.32)) left top / 1px 18px no-repeat,
+    linear-gradient(rgba(196, 181, 253, 0.32), rgba(196, 181, 253, 0.32)) right top / 18px 1px no-repeat,
+    linear-gradient(rgba(196, 181, 253, 0.32), rgba(196, 181, 253, 0.32)) right top / 1px 18px no-repeat,
+    linear-gradient(rgba(196, 181, 253, 0.32), rgba(196, 181, 253, 0.32)) left bottom / 18px 1px no-repeat,
+    linear-gradient(rgba(196, 181, 253, 0.32), rgba(196, 181, 253, 0.32)) left bottom / 1px 18px no-repeat,
+    linear-gradient(rgba(196, 181, 253, 0.32), rgba(196, 181, 253, 0.32)) right bottom / 18px 1px no-repeat,
+    linear-gradient(rgba(196, 181, 253, 0.32), rgba(196, 181, 253, 0.32)) right bottom / 1px 18px no-repeat;
+  animation: dpReticle 6s ease-in-out infinite alternate;
 }
 
 .device {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 12px;
 }
 
 /* Kept with the phone in screenshots: which device and which viewport. */
-.device-title {
+.device-title.g-tile {
+  --tile-radius: 999px;
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: baseline;
-  gap: 10px;
-  padding: 5px 12px;
-  border: 1px solid #2a3350;
-  border-radius: 999px;
-  background: rgba(8, 11, 19, 0.85);
+  gap: 2px 10px;
+  max-width: 100%;
+  padding: 6px 14px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 46%) padding-box,
+    linear-gradient(150deg, rgba(20, 26, 48, 0.9) 0%, rgba(8, 11, 20, 0.94) 68%) padding-box,
+    linear-gradient(145deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.05) 45%, rgba(148, 163, 255, 0.3) 100%) border-box;
   font-size: 16px;
   line-height: 1.3;
-  white-space: nowrap;
+  text-align: center;
+  white-space: normal;
 }
 
 .device-name {
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .device-size {
   color: #98a2b8;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-/* Lives in the rail, below the preset controls: the capture covers the title and
-   the phone only, so the buttons never end up in the evidence. */
-.shot-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 4px;
-  padding-top: 12px;
-  border-top: 1px solid #252d43;
-}
-
-.shot-bar button {
-  flex: 1;
-  justify-content: center;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #ffffff;
-}
-
-.shot-bar .icon {
-  width: 15px;
-  height: 15px;
-  flex: none;
-}
-
-.shot-bar .shot {
-  border-color: #7c5cf0;
-  background: linear-gradient(180deg, #7c5cf0, #4527bd);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 6px 16px rgba(79, 48, 210, 0.32);
-}
-
-.shot-bar .shot:hover:not(:disabled) {
-  border-color: #a48cff;
-  background: linear-gradient(180deg, #8d70f7, #5332d6);
-}
-
-.shot-bar .rec {
-  border-color: #ef4444;
-  background: linear-gradient(180deg, #f05a5a, #b91c1c);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 6px 16px rgba(185, 28, 28, 0.3);
-}
-
-.shot-bar .rec:hover:not(:disabled) {
-  border-color: #fca5a5;
-  background: linear-gradient(180deg, #f87171, #c81e1e);
-}
-
-.rec .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25);
-}
-
-.recording .rec {
-  border-color: #fecaca;
-  background: linear-gradient(180deg, #ef4444, #991b1b);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 0 0 1px rgba(254, 202, 202, 0.35),
-    0 6px 20px rgba(239, 68, 68, 0.45);
-}
-
-.recording .rec .dot {
-  animation: blink 1s ease-in-out infinite;
-}
-
-.rec-time {
-  padding-right: 10px;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  color: #fca5a5;
-}
-
-@keyframes blink {
-  50% {
-    opacity: 0.3;
-  }
-}
-
-/* Same card as the panel's previews, sized for the rail. */
-.clip-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border: 1px solid #4b4090;
-  border-radius: 14px;
-  background: #0e0c1c;
-}
-
-.clip-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.clip-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.clip-title svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  color: #a78bfa;
-}
-
-.clip-meta {
-  font-size: 11px;
-  color: #98a2b8;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.clip-stage {
-  position: relative;
-}
-
-.clip-shot {
-  display: block;
-  width: 100%;
-  max-height: 300px;
-  object-fit: contain;
-  border: 1px solid #2c3550;
-  border-radius: 9px;
-  background: #000000;
-}
-
-/* Icon-only copy on the image: the check confirms the clipboard write. */
-.clip-copy {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border-radius: 8px;
-  border-color: rgba(255, 255, 255, 0.18);
-  background: rgba(8, 11, 19, 0.82);
-  color: #dbe3f4;
-}
-
-.clip-copy svg {
-  width: 15px;
-  height: 15px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.clip-copy .ico-check {
-  display: none;
-}
-
-.clip-copy.done {
-  border-color: rgba(34, 197, 94, 0.55);
-  color: #22c55e;
-}
-
-.clip-copy.done .ico-copy {
-  display: none;
-}
-
-.clip-copy.done .ico-check {
-  display: block;
-}
-
-.clip-video,
-.clip-player {
-  display: block;
-  width: 100%;
-  height: 200px;
-  border: 1px solid #2c3550;
-  border-radius: 9px;
-  background: #000000;
-}
-
-.clip-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
-.clip-actions button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 6px 8px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.clip-actions svg {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  color: #ffffff;
-}
-
-.clip-actions .clip-remove {
-  color: #ffffff;
-  border-color: #ef4444;
-  background: linear-gradient(180deg, #f05a5a, #b91c1c);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 6px 16px rgba(185, 28, 28, 0.3);
-}
-
-.clip-actions .clip-remove:hover:not(:disabled) {
-  border-color: #fca5a5;
-  background: linear-gradient(180deg, #f87171, #c81e1e);
-}
-
-.shot-card .clip-download {
-  grid-column: 1 / -1;
-}
-
-/* Switching device moves the captured area, so the preset controls wait while
-   recording. The shot bar stays usable: it holds Stop. */
-.recording .rail > :not(.shot-bar) {
-  opacity: 0.45;
-  pointer-events: none;
-}
-
+/* ---------- Phone frame ---------- */
 .phone {
   position: relative;
   flex: none;
   padding: 16px;
-  background: linear-gradient(150deg, #4c4c58, #1c1c24 30%, #0f0f14 68%, #3b3b46);
+  background: linear-gradient(150deg, #565666 0%, #23232e 24%, #101017 58%, #2c2c38 82%, #4a4a58 100%);
   box-shadow:
     0 34px 70px rgba(0, 0, 0, 0.6),
     0 4px 10px rgba(0, 0, 0, 0.45),
@@ -468,127 +490,179 @@ iframe {
   height: 8%;
 }
 
+/* ---------- Rail ---------- */
 .rail {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
   min-height: 0;
   padding: 14px;
+  overflow-x: hidden;
   overflow-y: auto;
-  border-left: 1px solid #252d43;
-  background: #0a0d16;
+  border-left: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, rgba(18, 24, 43, 0.72) 0%, rgba(8, 11, 20, 0.84) 100%);
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.04);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  backdrop-filter: blur(18px) saturate(130%);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
 }
 
-button {
-  font: inherit;
-  color: #eef2fa;
-  background: #141a2b;
-  border: 1px solid #252d43;
-  border-radius: 8px;
-  padding: 5px 10px;
-  cursor: pointer;
+.rail > * {
+  flex: 0 0 auto;
+  min-width: 0;
 }
 
-button:hover:not(:disabled) {
-  border-color: #3a4567;
-  background: #182034;
-}
-
-button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-button.primary {
-  background: linear-gradient(180deg, #6d4de8, #5537cc);
-  border-color: #7c5cf0;
-}
-
-.close {
-  flex: none;
-  justify-self: end;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  font-size: 15px;
-  line-height: 1;
-  color: #98a2b8;
-}
-
-.close:hover:not(:disabled) {
-  color: #ffffff;
-}
-
-.size-row {
+.size-row.g-tile {
+  --tile-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
+  padding: 6px 8px 6px 12px;
 }
 
 .size {
   font-size: 12px;
-  color: #98a2b8;
+  color: #a7b0c6;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.size-row button {
-  padding: 4px 10px;
+.rotate.g-tile {
+  --tile-radius: 10px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
   font-size: 12px;
+  font-weight: 600;
+  color: #e6ebf7;
+  white-space: nowrap;
+}
+
+.rot-ico {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  transform-origin: center;
+  animation: dpRotateRock 4.6s ease-in-out infinite alternate;
 }
 
 .list {
   display: flex;
   flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.list section {
+  display: flex;
+  flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .group-title {
-  margin: 8px 0 2px;
+  margin: 4px 0 0;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #6d7891;
+  color: #7c88a3;
 }
 
-.group-title:first-child {
+.list section:first-child .group-title {
   margin-top: 0;
 }
 
-.preset {
+.preset.g-tile {
+  --tile-radius: 12px;
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 7px 9px;
+  padding: 8px 10px;
   text-align: left;
-  background: #0d1220;
 }
 
 .preset.active {
-  border-color: #8a71ff;
-  background: rgba(138, 113, 255, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(138, 113, 255, 0.35);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 50%) padding-box,
+    linear-gradient(150deg, rgba(138, 113, 255, 0.3) 0%, rgba(40, 30, 88, 0.55) 55%, rgba(10, 12, 24, 0.9) 100%) padding-box,
+    linear-gradient(140deg, rgba(216, 204, 255, 0.85) 0%, rgba(138, 113, 255, 0.55) 45%, rgba(108, 92, 220, 0.25) 100%) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 12px 22px -16px rgba(0, 0, 0, 0.95);
 }
 
 .mini {
+  position: relative;
   flex: none;
-  width: 15px;
-  height: 25px;
-  border: 1.5px solid currentColor;
-  border-radius: 4px;
-  opacity: 0.75;
+  display: block;
+  width: 18px;
+  height: 28px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: linear-gradient(150deg, #64647a 0%, #262632 34%, #101016 68%, #3a3a48 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.6),
+    0 3px 6px rgba(0, 0, 0, 0.55);
+  animation: dpMiniBob 4.8s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i, 0) * -0.33s);
+}
+
+.mini-screen {
+  position: absolute;
+  inset: 2px;
+  display: block;
+  overflow: hidden;
+  border-radius: 3.5px;
+  background: linear-gradient(160deg, #4a4664 0%, #222034 55%, #11101c 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.preset.active .mini-screen {
+  background: linear-gradient(160deg, #8a6cf8 0%, #4a2cb8 50%, #1c1540 100%);
+}
+
+.mini-notch {
+  position: absolute;
+  top: 1.5px;
+  left: 50%;
+  width: 6px;
+  height: 2px;
+  border-radius: 1px;
+  background: #05060c;
+  transform: translateX(-50%);
+}
+
+.mini-glint {
+  position: absolute;
+  top: -25%;
+  bottom: -25%;
+  left: 0;
+  width: 55%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+  transform: translateX(-140%) skewX(-18deg);
+  animation: dpGlint 3.6s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -0.45s);
 }
 
 .preset-name {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: 13px;
   font-weight: 600;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .preset-size {
@@ -596,46 +670,65 @@ button.primary {
   font-size: 11.5px;
   color: #98a2b8;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .custom-row {
   display: flex;
   align-items: stretch;
-  gap: 4px;
+  gap: 6px;
+  min-width: 0;
 }
 
 .custom-row .preset {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
-.remove {
+.remove.g-tile {
+  --tile-radius: 12px;
   flex: none;
-  width: 28px;
+  display: grid;
+  place-items: center;
+  width: 34px;
   padding: 0;
-  color: #98a2b8;
+  color: #a7b0c6;
   font-size: 16px;
   line-height: 1;
 }
 
-.remove:hover:not(:disabled) {
-  color: #f87171;
-  border-color: rgba(248, 113, 113, 0.5);
+.remove-x {
+  display: block;
+  line-height: 1;
+  transition: transform 0.25s var(--glass-ease), color 0.2s ease;
 }
 
-.custom {
+.remove.g-tile:hover:not(:disabled) {
+  color: #fecaca;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 50%) padding-box,
+    linear-gradient(160deg, rgba(120, 30, 36, 0.82) 0%, rgba(38, 12, 16, 0.94) 70%) padding-box,
+    linear-gradient(145deg, rgba(255, 220, 220, 0.4) 0%, rgba(248, 113, 113, 0.3) 100%) border-box;
+}
+
+.remove.g-tile:hover:not(:disabled) .remove-x {
+  transform: rotate(90deg) scale(1.08);
+}
+
+/* ---------- Custom preset form ---------- */
+.custom.g-tile {
+  --tile-radius: 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px;
-  border: 1px solid #2f3a57;
-  border-radius: 10px;
-  background: #0d1220;
+  padding: 12px;
 }
 
 .custom label {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -646,28 +739,33 @@ button.primary {
 .custom .row {
   display: flex;
   gap: 8px;
+  min-width: 0;
 }
 
 .custom .row label {
   flex: 1;
+  min-width: 0;
 }
 
 .custom input {
   width: 100%;
-  padding: 6px 8px;
+  min-width: 0;
+  padding: 7px 9px;
   font: inherit;
   font-size: 13px;
   letter-spacing: normal;
   text-transform: none;
   color: #eef2fa;
-  background: #080c16;
-  border: 1px solid #252d43;
-  border-radius: 7px;
+  background: rgba(4, 7, 14, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 9px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .custom input:focus {
-  outline: none;
-  border-color: #8a71ff;
+  outline: 2px solid rgba(196, 181, 253, 0.85);
+  outline-offset: 1px;
+  border-color: rgba(196, 181, 253, 0.5);
 }
 
 .custom .actions {
@@ -676,20 +774,631 @@ button.primary {
 
 .custom .actions button {
   flex: none;
+  padding: 7px 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.c-cancel {
+  color: #c7cfe0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.c-cancel:hover:not(:disabled) {
+  color: #ffffff;
+  filter: brightness(1.1);
+}
+
+button.primary {
+  color: #ffffff;
+  background: linear-gradient(180deg, #8a6ff7 0%, #5536c9 100%);
+  border: 1px solid rgba(196, 181, 253, 0.75);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 8px 16px -10px rgba(0, 0, 0, 0.95);
+}
+
+button.primary:hover:not(:disabled) {
+  filter: brightness(1.08);
 }
 
 .form-error {
   margin: 0;
   font-size: 12px;
-  color: #f87171;
+  color: #fca5a5;
 }
 
-.new {
-  border-style: dashed;
+.new.g-tile {
+  --tile-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #c7cfe0;
+  border: 1px dashed rgba(167, 151, 255, 0.42);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 55%) padding-box,
+    linear-gradient(160deg, rgba(26, 33, 56, 0.72) 0%, rgba(10, 14, 26, 0.8) 100%) padding-box;
+  background-clip: padding-box;
+}
+
+.new.g-tile:hover:not(:disabled) {
+  color: #ffffff;
+}
+
+.new-plus {
+  display: inline-block;
+  font-size: 16px;
+  line-height: 1;
+  color: #b7a6ff;
+  animation: dpPlusPulse 2.8s ease-in-out infinite;
+}
+
+/* ---------- Shot bar ---------- */
+.shot-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.shot-bar button {
+  flex: 1 1 112px;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.shot-bar .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.shot.g-tile {
+  --tile-radius: 12px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 48%) padding-box,
+    linear-gradient(180deg, #8064f4 0%, #4c2fc0 100%) padding-box,
+    linear-gradient(145deg, rgba(255, 255, 255, 0.5) 0%, rgba(190, 170, 255, 0.32) 45%, rgba(124, 92, 240, 0.4) 100%) border-box;
+}
+
+.shot.g-tile:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.cam-lens {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dpLens 2.8s ease-in-out infinite alternate;
+}
+
+.rec.g-tile {
+  --tile-radius: 12px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 48%) padding-box,
+    linear-gradient(180deg, #ef5a5a 0%, #a91b1b 100%) padding-box,
+    linear-gradient(145deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 190, 190, 0.32) 45%, rgba(239, 68, 68, 0.4) 100%) border-box;
+}
+
+.rec.g-tile:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.rec .dot {
+  position: relative;
+  flex: none;
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff, #ffdcdc);
+  box-shadow: inset 0 -1px 1px rgba(0, 0, 0, 0.25);
+}
+
+.rec .dot::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  pointer-events: none;
+  animation: dpRecRing 2.4s ease-out infinite;
+}
+
+.recording .rec.g-tile {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 46%) padding-box,
+    linear-gradient(180deg, #d93a3a 0%, #7f1414 100%) padding-box,
+    linear-gradient(145deg, rgba(255, 220, 220, 0.9) 0%, rgba(248, 113, 113, 0.55) 50%, rgba(185, 28, 28, 0.3) 100%) border-box;
+}
+
+.recording .rec .dot {
+  animation: dpBlink 1.5s ease-in-out infinite;
+}
+
+.recording .rec .dot::after {
+  animation-duration: 1s;
+}
+
+.rec-time {
+  flex: none;
+  padding-right: 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #fca5a5;
+  white-space: nowrap;
+}
+
+/* ---------- Clip preview cards ---------- */
+.clip-card.g-tile {
+  --tile-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+
+.clip-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.clip-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+}
+
+.clip-title svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: #a78bfa;
+}
+
+.shot-card .clip-title svg {
+  animation: dpCopyShift 4s ease-in-out infinite alternate;
+}
+
+.record-card .clip-title svg {
+  animation: dpCamDrift 4.4s ease-in-out infinite alternate;
+}
+
+.clip-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 11px;
   color: #98a2b8;
-  background: transparent;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 
+.clip-stage {
+  position: relative;
+}
+
+.clip-shot {
+  display: block;
+  width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  background: #000000;
+  box-shadow: 0 8px 16px -12px rgba(0, 0, 0, 0.9);
+}
+
+/* Icon-only copy on the image: the check confirms the clipboard write. */
+.clip-copy.g-tile {
+  --tile-radius: 10px;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: #dbe3f4;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 50%) padding-box,
+    linear-gradient(150deg, rgba(24, 30, 54, 0.9) 0%, rgba(8, 11, 20, 0.92) 70%) padding-box,
+    linear-gradient(145deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.06) 45%, rgba(160, 175, 255, 0.3) 100%) border-box;
+}
+
+.clip-copy svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.clip-copy .ico-copy {
+  animation: dpCopySheets 3s ease-in-out infinite alternate;
+}
+
+.clip-copy .ico-check {
+  display: none;
+}
+
+.clip-copy.g-tile.done {
+  color: #34d399;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 50%) padding-box,
+    linear-gradient(150deg, rgba(14, 56, 40, 0.88) 0%, rgba(6, 22, 16, 0.94) 70%) padding-box,
+    linear-gradient(145deg, rgba(220, 255, 238, 0.5) 0%, rgba(52, 211, 153, 0.4) 100%) border-box;
+}
+
+.clip-copy.done .ico-copy {
+  display: none;
+}
+
+.clip-copy.done .ico-check {
+  display: block;
+  animation: dpCheckPop 0.3s var(--glass-ease);
+}
+
+.clip-video,
+.clip-player {
+  display: block;
+  width: 100%;
+  height: 200px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  background: #000000;
+}
+
+.clip-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.clip-actions button {
+  --tile-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 9px 8px;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.clip-actions svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: #ffffff;
+}
+
+.clip-actions .clip-edit {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 46%) padding-box,
+    linear-gradient(180deg, #7c63ef 0%, #4d32b8 100%) padding-box,
+    linear-gradient(145deg, rgba(255, 255, 255, 0.45) 0%, rgba(190, 170, 255, 0.28) 45%, rgba(124, 92, 240, 0.38) 100%) border-box;
+}
+
+.clip-actions .clip-download {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 46%) padding-box,
+    linear-gradient(180deg, rgba(66, 88, 143, 0.92) 0%, rgba(24, 34, 62, 0.96) 100%) padding-box,
+    linear-gradient(145deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.06) 45%, rgba(147, 197, 253, 0.34) 100%) border-box;
+}
+
+.clip-actions .clip-remove {
+  color: #ffffff;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 46%) padding-box,
+    linear-gradient(180deg, #e04a4a 0%, #9d1818 100%) padding-box,
+    linear-gradient(145deg, rgba(255, 235, 235, 0.46) 0%, rgba(255, 170, 170, 0.26) 45%, rgba(239, 68, 68, 0.38) 100%) border-box;
+}
+
+.clip-actions .g-tile:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.clip-actions .clip-edit svg {
+  animation: dpPencil 3.2s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i, 0) * -0.18s);
+}
+
+.clip-actions .clip-download svg {
+  animation: dpDownload 2.4s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i, 0) * -0.21s);
+}
+
+.clip-actions .clip-remove svg {
+  animation: dpTrash 4s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i, 0) * -0.16s);
+}
+
+.shot-card .clip-download {
+  grid-column: 1 / -1;
+}
+
+/* Switching device moves the captured area, so the preset controls wait while
+   recording. The shot bar stays usable: it holds Stop. */
+.recording .rail > :not(.shot-bar) {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* ---------- Ambient illustration motion (transform/opacity/filter only) ---------- */
+@keyframes dpDeal {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.95);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes dpSheenSweep {
+  0% {
+    opacity: 0;
+    transform: translateX(0) skewX(-18deg);
+  }
+  16% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(560%) skewX(-18deg);
+  }
+}
+
+@keyframes dpBtnPulse {
+  0% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  38% {
+    transform: scale(0.955);
+    filter: brightness(1.14);
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes dpBlink {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.72);
+  }
+}
+
+@keyframes dpRecRing {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.62);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+@keyframes dpFloat {
+  from {
+    transform: translateY(-1px);
+  }
+  to {
+    transform: translateY(1px);
+  }
+}
+
+@keyframes dpGlint {
+  0% {
+    opacity: 0;
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  22% {
+    opacity: 0.9;
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: translateX(280%) skewX(-18deg);
+  }
+}
+
+@keyframes dpLinePulse {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0.95;
+  }
+}
+
+@keyframes dpCloseBreathe {
+  from {
+    opacity: 0.7;
+    filter: brightness(0.94);
+  }
+  to {
+    opacity: 1;
+    filter: brightness(1.1);
+  }
+}
+
+@keyframes dpRotateRock {
+  from {
+    transform: rotate(-14deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+
+@keyframes dpPlusPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 1;
+  }
+}
+
+@keyframes dpLens {
+  from {
+    opacity: 0.72;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes dpMiniBob {
+  from {
+    transform: translateY(-0.8px);
+  }
+  to {
+    transform: translateY(0.7px);
+  }
+}
+
+@keyframes dpReticle {
+  from {
+    opacity: 0.45;
+    transform: scale(0.992);
+  }
+  to {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+}
+
+@keyframes dpCopyShift {
+  from {
+    transform: translateX(-1px);
+  }
+  to {
+    transform: translateX(1px);
+  }
+}
+
+@keyframes dpCamDrift {
+  from {
+    transform: translateY(-1px);
+  }
+  to {
+    transform: translateY(1px);
+  }
+}
+
+@keyframes dpCopySheets {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(1.2px, -1.2px);
+  }
+}
+
+@keyframes dpCheckPop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes dpPencil {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes dpDownload {
+  from {
+    transform: translateY(-1.2px);
+  }
+  to {
+    transform: translateY(1.2px);
+  }
+}
+
+@keyframes dpTrash {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+
+/* ---------- Compact drawer ---------- */
 @media (max-width: 860px) {
   .root {
     grid-template-columns: minmax(0, 1fr);
@@ -699,6 +1408,99 @@ button.primary {
   .rail {
     max-height: 44vh;
     border-left: 0;
-    border-top: 1px solid #252d43;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+}
+
+@media (max-width: 600px) {
+  .topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "logo close"
+      "center center";
+    gap: 8px 12px;
+    padding: 10px 12px;
+  }
+
+  .mea-logo {
+    height: 22px;
+  }
+
+  .topbar-center {
+    justify-self: start;
+    gap: 10px;
+  }
+
+  .badge.g-tile {
+    width: 38px;
+    height: 38px;
+  }
+
+  .topbar h2 {
+    font-size: 16px;
+  }
+
+  .topbar p {
+    font-size: 12px;
+  }
+
+  .rail {
+    gap: 8px;
+    padding: 10px 10px 12px;
+  }
+
+  .shot-bar button {
+    flex-basis: 104px;
+    padding: 9px 10px;
+  }
+
+  .clip-actions {
+    gap: 6px;
+  }
+}
+
+@media (max-width: 380px) {
+  .preset.g-tile {
+    padding: 7px 8px;
+    gap: 8px;
+  }
+
+  .mini {
+    width: 16px;
+    height: 25px;
+  }
+
+  .clip-actions button {
+    font-size: 11.5px;
+    gap: 5px;
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .root *,
+  .root *::before,
+  .root *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .g-tile,
+  .g-tile.is-tilting,
+  .g-tile:hover {
+    transform: none !important;
+  }
+
+  .g-tile::after {
+    display: none;
+  }
+
+  .g-tile::before {
+    opacity: 0 !important;
+  }
+
+  .rec .dot::after {
+    display: none;
   }
 }

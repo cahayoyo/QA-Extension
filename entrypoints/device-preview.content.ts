@@ -1,6 +1,7 @@
 import { browser } from 'wxt/browser'
 import overlayCss from '../assets/device-preview.css?raw'
 import meaLogo from '../assets/logo-mea-dark.png?inline'
+import { wireGlassMotion, type GlassMotionController } from './sidepanel/glass-motion'
 import {
   CUSTOM_DEVICES_KEY,
   DEVICE_PRESETS,
@@ -61,22 +62,29 @@ const MARKUP = `
     <header class="topbar">
       <img class="mea-logo" src="${meaLogo}" alt="MEA Digital Marketing" />
       <div class="topbar-center">
-        <span class="badge" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
-            <rect x="7" y="3" width="10" height="18" rx="2.6" />
-            <path d="M11 18h2" />
-          </svg>
+        <span class="badge g-tile" aria-hidden="true" style="--i:0">
+          <span class="mini-phone">
+            <span class="mp-screen">
+              <span class="mp-notch"></span>
+              <span class="mp-line"></span>
+              <span class="mp-line mp-line--2"></span>
+              <span class="mp-chip"></span>
+              <span class="mp-glint"></span>
+            </span>
+          </span>
         </span>
         <div class="topbar-text">
           <h2>Device Preview</h2>
           <p>Test and view your page on different device sizes</p>
         </div>
       </div>
-      <button class="close" type="button" aria-label="Close device preview">✕</button>
+      <button class="close g-tile" type="button" aria-label="Close device preview" style="--i:1">
+        <span class="close-x" aria-hidden="true">✕</span>
+      </button>
     </header>
     <section class="stage" aria-label="Device preview">
       <div class="device">
-        <div class="device-title">
+        <div class="device-title g-tile">
           <span class="device-name"></span>
           <span class="device-size"></span>
         </div>
@@ -92,12 +100,18 @@ const MARKUP = `
       </div>
     </section>
     <aside class="rail" aria-label="Device presets">
-      <div class="size-row">
+      <div class="size-row g-tile" style="--i:2">
         <span class="size"></span>
-        <button class="rotate" type="button">Rotate</button>
+        <button class="rotate g-tile" type="button">
+          <svg class="rot-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 11a8 8 0 1 0-2.3 6.3" />
+            <path d="M20 4v7h-7" />
+          </svg>
+          <span>Rotate</span>
+        </button>
       </div>
       <div class="list"></div>
-      <form class="custom" hidden>
+      <form class="custom g-tile" hidden style="--i:30">
         <label>Name<input class="c-name" type="text" maxlength="40" placeholder="My phone" autocomplete="off" /></label>
         <div class="row">
           <label>Width<input class="c-width" type="number" min="200" max="1200" step="1" required /></label>
@@ -109,36 +123,39 @@ const MARKUP = `
           <button class="primary" type="submit">Save</button>
         </div>
       </form>
-      <button class="new" type="button">+ Custom preset</button>
+      <button class="new g-tile" type="button" style="--i:31">
+        <span class="new-plus" aria-hidden="true">+</span>
+        <span>Custom preset</span>
+      </button>
       <div class="shot-bar">
-        <button class="shot" type="button" title="Capture the phone and its name">
+        <button class="shot g-tile" type="button" title="Capture the phone and its name" style="--i:32">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M3 8.5A1.5 1.5 0 0 1 4.5 7H7l1.4-2h7.2L17 7h2.5A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z" />
-            <circle cx="12" cy="13" r="3.2" />
+            <circle class="cam-lens" cx="12" cy="13" r="3.2" />
           </svg>
-          Screenshot
+          <span>Screenshot</span>
         </button>
-        <button class="rec" type="button" title="Record the phone and its name">
+        <button class="rec g-tile" type="button" title="Record the phone and its name" style="--i:33">
           <span class="dot" aria-hidden="true"></span>
           <span class="rec-label">Record</span>
         </button>
         <span class="rec-time" hidden>0:00</span>
       </div>
 
-      <section class="clip-card shot-card" hidden>
+      <section class="clip-card shot-card g-tile" hidden style="--i:34">
         <div class="clip-head">
           <span class="clip-title">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="9" y="9" width="12" height="12" rx="2" />
               <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
             </svg>
-            Screenshot Preview
+            <span>Screenshot Preview</span>
           </span>
           <span class="clip-meta"></span>
         </div>
         <div class="clip-stage">
           <img class="clip-shot" alt="Screenshot preview" />
-          <button class="clip-copy" type="button" title="Copy image" aria-label="Copy image">
+          <button class="clip-copy g-tile" type="button" title="Copy image" aria-label="Copy image">
             <svg class="ico-copy" viewBox="0 0 24 24" aria-hidden="true">
               <rect x="9" y="9" width="12" height="12" rx="2" />
               <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
@@ -149,63 +166,63 @@ const MARKUP = `
           </button>
         </div>
         <div class="clip-actions">
-          <button class="clip-edit primary" type="button">
+          <button class="clip-edit primary g-tile" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 20h9" />
               <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
             </svg>
-            Edit
+            <span>Edit</span>
           </button>
-          <button class="clip-remove" type="button">
+          <button class="clip-remove g-tile" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 6h18" />
               <path d="M8 6V4h8v2" />
               <path d="M19 6l-1 14H6L5 6" />
               <path d="M10 11v6M14 11v6" />
             </svg>
-            Remove
+            <span>Remove</span>
           </button>
-          <button class="clip-download" type="button">
+          <button class="clip-download g-tile" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 3v12" />
               <path d="m7 10 5 5 5-5" />
               <path d="M5 21h14" />
             </svg>
-            Download
+            <span>Download</span>
           </button>
         </div>
       </section>
 
-      <section class="clip-card record-card" hidden>
+      <section class="clip-card record-card g-tile" hidden style="--i:35">
         <div class="clip-head">
           <span class="clip-title">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="2.5" y="6" width="13" height="12" rx="2.5" />
               <path d="m15.5 12 6-3.5v7z" />
             </svg>
-            Recording Preview
+            <span>Recording Preview</span>
           </span>
           <span class="clip-meta"></span>
         </div>
         <iframe class="clip-video" title="Recording preview" allow="fullscreen" allowfullscreen></iframe>
         <video class="clip-player" controls playsinline hidden></video>
         <div class="clip-actions">
-          <button class="clip-download" type="button">
+          <button class="clip-download g-tile" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 3v12" />
               <path d="m7 10 5 5 5-5" />
               <path d="M5 21h14" />
             </svg>
-            Download
+            <span>Download</span>
           </button>
-          <button class="clip-remove" type="button">
+          <button class="clip-remove g-tile" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 6h18" />
               <path d="M8 6V4h8v2" />
               <path d="M19 6l-1 14H6L5 6" />
               <path d="M10 11v6M14 11v6" />
             </svg>
-            Remove
+            <span>Remove</span>
           </button>
         </div>
       </section>
@@ -215,6 +232,8 @@ const MARKUP = `
 
 let host: HTMLElement | null = null
 let view: View | null = null
+let motion: GlassMotionController | null = null
+let presetSeq = 3
 let preset: DevicePreset = DEVICE_PRESETS[0]!
 let customDevices: DevicePreset[] = []
 let savedOverflow = ''
@@ -661,13 +680,22 @@ async function stopLocalRecording(): Promise<void> {
 function presetButton(item: DevicePreset): HTMLButtonElement {
   const button = document.createElement('button')
   button.type = 'button'
-  button.className = 'preset'
+  button.className = 'preset g-tile'
+  button.style.setProperty('--i', String(presetSeq++))
   button.classList.toggle('active', item.id === preset.id)
   button.addEventListener('click', () => selectPreset(item))
 
   const mini = document.createElement('span')
   mini.className = 'mini'
   mini.setAttribute('aria-hidden', 'true')
+  const screen = document.createElement('span')
+  screen.className = 'mini-screen'
+  const notch = document.createElement('span')
+  notch.className = 'mini-notch'
+  const glint = document.createElement('span')
+  glint.className = 'mini-glint'
+  screen.append(notch, glint)
+  mini.append(screen)
   const name = document.createElement('span')
   name.className = 'preset-name'
   name.textContent = item.name
@@ -692,14 +720,20 @@ function group(title: string, items: DevicePreset[]): HTMLElement {
     }
     const row = document.createElement('div')
     row.className = 'custom-row'
+    const presetBtn = presetButton(item)
     const remove = document.createElement('button')
     remove.type = 'button'
-    remove.className = 'remove'
-    remove.textContent = '×'
+    remove.className = 'remove g-tile'
+    remove.style.setProperty('--i', presetBtn.style.getPropertyValue('--i'))
+    const cross = document.createElement('span')
+    cross.className = 'remove-x'
+    cross.setAttribute('aria-hidden', 'true')
+    cross.textContent = '×'
+    remove.append(cross)
     remove.title = `Delete ${item.name}`
     remove.setAttribute('aria-label', `Delete ${item.name}`)
     remove.addEventListener('click', () => void deleteCustom(item))
-    row.append(presetButton(item), remove)
+    row.append(presetBtn, remove)
     section.append(row)
   }
   return section
@@ -707,6 +741,7 @@ function group(title: string, items: DevicePreset[]): HTMLElement {
 
 function renderPresets(): void {
   if (!view) return
+  presetSeq = 3
   const personal = DEVICE_PRESETS.filter((item) => item.personal)
   view.list.replaceChildren(group('Popular phones', DEVICE_PRESETS.filter((item) => !item.personal)))
   if (personal.length) view.list.append(group('My devices', personal))
@@ -860,6 +895,14 @@ async function open(): Promise<void> {
   bind()
   renderPresets()
   applyLayout()
+  motion = wireGlassMotion({
+    root: view.root,
+    cardSelector: '.g-tile',
+    tiltSelector: '.g-tile:not(.device-title)',
+    pulseSelector: 'button',
+    dealMs: 1400,
+  })
+  motion.playDealIn()
   view.frame.src = location.href
 
   document.addEventListener('keydown', onKey, true)
@@ -868,6 +911,8 @@ async function open(): Promise<void> {
 
 function close(): void {
   if (!host) return
+  motion?.cancel()
+  motion = null
   if (recording) void stopRecording()
   if (recTimer !== null) {
     window.clearInterval(recTimer)
