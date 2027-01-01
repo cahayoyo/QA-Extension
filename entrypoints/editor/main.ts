@@ -1,4 +1,5 @@
 import { browser } from 'wxt/browser'
+import { wireGlassMotion } from '../sidepanel/glass-motion'
 import {
   arrowHead,
   boxBetween,
@@ -222,6 +223,14 @@ const ui = {
   contextCopy: el<HTMLButtonElement>('context-copy'),
   contextPaste: el<HTMLButtonElement>('context-paste'),
 }
+
+const glassMotion = wireGlassMotion({
+  root: document.body,
+  cardSelector: '.g-tile',
+  tiltSelector: '.g-tile',
+  pulseSelector: 'button',
+  dealMs: 1500,
+})
 
 const standalone = new URLSearchParams(window.location.search).get('standalone') === '1'
 let sources: ShotSource[] = []
@@ -1839,6 +1848,7 @@ function applySources(
   ui.stage.scrollLeft = 0
   ui.stage.scrollTop = 0
   applyZoom()
+  glassMotion.playDealIn()
 }
 
 function removePhotos(): void {
@@ -1882,6 +1892,7 @@ function removePhotos(): void {
   syncSelectionControls()
   draw()
   applyZoom()
+  glassMotion.playDealIn()
 }
 
 async function showImage(next: ShotEditPayload, generation: number): Promise<void> {
@@ -3013,6 +3024,8 @@ if (standalone) {
   ui.emptyActions.hidden = false
   ui.pasteHint.hidden = false
 }
+
+glassMotion.playDealIn()
 
 void load().catch((error) => {
   setStatus(error instanceof Error ? error.message : String(error), 'error')
